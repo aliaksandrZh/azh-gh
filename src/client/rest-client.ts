@@ -441,11 +441,20 @@ function buildRestUrl(
     } catch {
       throw new GitHubConfigurationError("REST path contains invalid percent encoding");
     }
+    const decodedParts = decoded.split("/");
+    const containsUnsafeEncodedSlash =
+      decoded.includes("/") &&
+      (
+        !/%2f/i.test(segment) ||
+        decodedParts.some(part => part === "" || part === "." || part === "..") ||
+        /%(?:2f|5c)/i.test(decoded)
+      );
+
     if (
       decoded === "." ||
       decoded === ".." ||
-      decoded.includes("/") ||
-      decoded.includes("\\")
+      decoded.includes("\\") ||
+      containsUnsafeEncodedSlash
     ) {
       throw new GitHubConfigurationError("REST path contains an unsafe path segment");
     }
