@@ -1,0 +1,58 @@
+export type GitHubApiRecord = Record<string, unknown>;
+
+export interface GitHubRepository extends GitHubApiRecord {
+  readonly id: number;
+  readonly name: string;
+  readonly full_name: string;
+  readonly private: boolean;
+  readonly html_url: string;
+  readonly default_branch?: string;
+}
+
+export interface GitHubBranch extends GitHubApiRecord {
+  readonly name: string;
+  readonly commit: {
+    readonly sha: string;
+    readonly url?: string;
+  };
+  readonly protected: boolean;
+}
+
+export interface GitHubIssue extends GitHubApiRecord {
+  readonly id: number;
+  readonly number: number;
+  readonly title: string;
+  readonly state: "open" | "closed";
+  readonly html_url: string;
+  readonly body?: string | null;
+}
+
+export interface GitHubIssueComment extends GitHubApiRecord {
+  readonly id: number;
+  readonly body: string;
+  readonly html_url: string;
+}
+
+export interface GitHubPullRequest extends GitHubIssue {
+  readonly draft: boolean;
+  readonly head: GitHubApiRecord;
+  readonly base: GitHubApiRecord;
+  readonly merged?: boolean;
+  readonly mergeable?: boolean | null;
+}
+
+export interface GitHubPullRequestFile extends GitHubApiRecord {
+  readonly filename: string;
+  readonly status: string;
+  readonly additions: number;
+  readonly deletions: number;
+  readonly changes: number;
+  readonly patch?: string;
+}
+
+export interface GitHubPullRequestReview extends GitHubApiRecord {
+  readonly id: number;
+  readonly state: string;
+  readonly body: string;
+  readonly html_url: string;
+}
