@@ -30,3 +30,19 @@ export type {
   GitHubRestRequest,
   GitHubRestResponse,
 } from "./client/github-api-types.ts";
+
+export {
+  GitHubAbortError,
+  GitHubConfigurationError,
+  GitHubCredentialError,
+  GitHubHttpError,
+  GitHubPaginationError,
+  GitHubResponseError,
+  GitHubTimeoutError,
+  GitHubTransportError,
+} from "./client/github-errors.ts";
+
+export type {
+  GitHubHttpErrorOptions,
+  GitHubValidationError,
+} from "./client/github-errors.ts";
