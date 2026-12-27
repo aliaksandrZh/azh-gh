@@ -368,6 +368,12 @@ const releasesOperations = [
       { github, signal },
     ): Promise<GitHubReleaseAsset> => {
       const bytes = decodeReleaseAssetBase64(input.content_base64);
+      const body = new Blob([
+        bytes.buffer.slice(
+          bytes.byteOffset,
+          bytes.byteOffset + bytes.byteLength,
+        ) as ArrayBuffer,
+      ], { type: input.content_type });
       const response = await github.rest.upload<GitHubReleaseAsset>({
         path: `${repositoryPath(input)}/releases/${input.releaseId}/assets`,
         query: {
@@ -375,7 +381,7 @@ const releasesOperations = [
           ...(input.label === undefined ? {} : { label: input.label }),
         },
         contentType: input.content_type,
-        body: bytes,
+        body,
         signal,
       });
       return response.data as GitHubReleaseAsset;
@@ -439,9 +445,13 @@ export function registerReleaseOperations(
   registry.registerMany(releasesOperations);
   const invoke = <TOutput>(
     name: string,
-    input: Record<string, unknown>,
+    input: object,
     signal?: AbortSignal,
-  ): Promise<TOutput> => registry.invoke<TOutput>(name, input, signal);
+  ): Promise<TOutput> => registry.invoke<TOutput>(
+    name,
+    input as Record<string, unknown>,
+    signal,
+  );
 
   return {
     list: (input, signal) =>
