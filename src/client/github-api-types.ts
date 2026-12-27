@@ -177,6 +177,7 @@ import type { GitHubCodespacesApi } from "../operations/codespace/codespace.oper
 import type { GitHubNotificationsApi } from "../operations/notification/notification.operations.ts";
 import type { GitHubWebhooksApi } from "../operations/webhook/webhook.operations.ts";
 import type { GitHubDeploymentsApi } from "../operations/deployment/deployment.operations.ts";
+import type { GitHubEnvironmentsApi } from "../operations/environment/environment.operations.ts";
 import type { GitHubRulesetsApi } from "../operations/ruleset/ruleset.operations.ts";
 import type { GitHubSecretsApi } from "../operations/secret/secret.operations.ts";
 
@@ -207,6 +208,7 @@ export interface GitHubClient {
   readonly notifications: GitHubNotificationsApi;
   readonly webhooks: GitHubWebhooksApi;
   readonly deployments: GitHubDeploymentsApi;
+  readonly environments: GitHubEnvironmentsApi;
   readonly endpoints: Readonly<{
     restBaseUrl: URL;
     graphqlUrl: URL;
