@@ -10,6 +10,7 @@ import type {
   GitHubActionsSecret,
   GitHubActionsSecretList,
   GitHubActionsSecretPublicKey,
+  GitHubActionsSecretRepositoryList,
 } from "../github-domain-types.ts";
 
 export type GitHubSecretTarget =
@@ -62,6 +63,25 @@ type SecretTargetInput = {
   readonly environment?: string;
 };
 
+type OrganizationSecretIdentity = {
+  readonly scope: "organization";
+  readonly organization: string;
+  readonly secretName: string;
+};
+
+type OrganizationSecretListRepositoriesInput = OrganizationSecretIdentity & {
+  readonly per_page?: number;
+  readonly page?: number;
+};
+
+type OrganizationSecretSetRepositoriesInput = OrganizationSecretIdentity & {
+  readonly repositoryIds: readonly number[];
+};
+
+type OrganizationSecretRepositoryInput = OrganizationSecretIdentity & {
+  readonly repositoryId: number;
+};
+
 type SecretSetOperationInput = SecretTargetInput & {
   readonly secretName: string;
   readonly value: string;
@@ -75,6 +95,22 @@ export interface GitHubSecretsApi {
   getPublicKey(input: GitHubSecretTarget, signal?: AbortSignal): Promise<GitHubActionsSecretPublicKey>;
   set(input: GitHubSecretSetInput, signal?: AbortSignal): Promise<void>;
   delete(input: SecretIdentity, signal?: AbortSignal): Promise<void>;
+  listSelectedRepositories(
+    input: OrganizationSecretListRepositoriesInput,
+    signal?: AbortSignal,
+  ): Promise<GitHubActionsSecretRepositoryList>;
+  setSelectedRepositories(
+    input: OrganizationSecretSetRepositoriesInput,
+    signal?: AbortSignal,
+  ): Promise<void>;
+  addSelectedRepository(
+    input: OrganizationSecretRepositoryInput,
+    signal?: AbortSignal,
+  ): Promise<void>;
+  removeSelectedRepository(
+    input: OrganizationSecretRepositoryInput,
+    signal?: AbortSignal,
+  ): Promise<void>;
 }
 
 function secretCollectionPath(input: SecretTargetInput): string {
@@ -325,6 +361,120 @@ const secretOperations = [
     },
   },
   {
+    name: "github_secret_list_selected_repositories",
+    domain: "secret",
+    action: "list-selected-repositories",
+    description: "List repositories allowed to use an organization Actions secret with selected visibility.",
+    access: "read",
+    inputSchema: objectInput(
+      {
+        scope: { type: "string", enum: ["organization"] },
+        organization: stringProperty("Organization login."),
+        secretName: stringProperty("Organization secret name."),
+        per_page: integerProperty("Number of repositories per page.", 1),
+        page: integerProperty("Page number.", 1),
+      },
+      ["scope", "organization", "secretName"],
+    ),
+    execute: async (
+      input: OrganizationSecretListRepositoriesInput,
+      { github, signal },
+    ): Promise<GitHubActionsSecretRepositoryList> => {
+      const response = await github.rest.request<GitHubActionsSecretRepositoryList>({
+        path: `${secretCollectionPath(input)}/${encodeURIComponent(input.secretName)}/repositories`,
+        query: {
+          ...(input.per_page === undefined ? {} : { per_page: input.per_page }),
+          ...(input.page === undefined ? {} : { page: input.page }),
+        },
+        signal,
+      });
+      return response.data as GitHubActionsSecretRepositoryList;
+    },
+  },
+  {
+    name: "github_secret_set_selected_repositories",
+    domain: "secret",
+    action: "set-selected-repositories",
+    description: "Replace the repository allowlist for an organization Actions secret with selected visibility.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        scope: { type: "string", enum: ["organization"] },
+        organization: stringProperty("Organization login."),
+        secretName: stringProperty("Organization secret name."),
+        repositoryIds: {
+          type: "array",
+          items: { type: "integer", minimum: 1 },
+          description: "Complete list of repository IDs allowed to use the secret.",
+        },
+      },
+      ["scope", "organization", "secretName", "repositoryIds"],
+    ),
+    execute: async (
+      input: OrganizationSecretSetRepositoriesInput,
+      { github, signal },
+    ): Promise<void> => {
+      await github.rest.request({
+        method: "PUT",
+        path: `${secretCollectionPath(input)}/${encodeURIComponent(input.secretName)}/repositories`,
+        body: { selected_repository_ids: input.repositoryIds },
+        signal,
+      });
+    },
+  },
+  {
+    name: "github_secret_add_selected_repository",
+    domain: "secret",
+    action: "add-selected-repository",
+    description: "Allow one repository to use an organization Actions secret configured with selected visibility.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        scope: { type: "string", enum: ["organization"] },
+        organization: stringProperty("Organization login."),
+        secretName: stringProperty("Organization secret name."),
+        repositoryId: integerProperty("Repository ID."),
+      },
+      ["scope", "organization", "secretName", "repositoryId"],
+    ),
+    execute: async (
+      input: OrganizationSecretRepositoryInput,
+      { github, signal },
+    ): Promise<void> => {
+      await github.rest.request({
+        method: "PUT",
+        path: `${secretCollectionPath(input)}/${encodeURIComponent(input.secretName)}/repositories/${input.repositoryId}`,
+        signal,
+      });
+    },
+  },
+  {
+    name: "github_secret_remove_selected_repository",
+    domain: "secret",
+    action: "remove-selected-repository",
+    description: "Remove one repository's access to an organization Actions secret.",
+    access: "destructive",
+    inputSchema: objectInput(
+      {
+        scope: { type: "string", enum: ["organization"] },
+        organization: stringProperty("Organization login."),
+        secretName: stringProperty("Organization secret name."),
+        repositoryId: integerProperty("Repository ID."),
+      },
+      ["scope", "organization", "secretName", "repositoryId"],
+    ),
+    execute: async (
+      input: OrganizationSecretRepositoryInput,
+      { github, signal },
+    ): Promise<void> => {
+      await github.rest.request({
+        method: "DELETE",
+        path: `${secretCollectionPath(input)}/${encodeURIComponent(input.secretName)}/repositories/${input.repositoryId}`,
+        signal,
+      });
+    },
+  },
+  {
     name: "github_secret_delete",
     domain: "secret",
     action: "delete",
@@ -366,5 +516,13 @@ export function registerSecretOperations(
       invoke("github_secret_set", input, signal),
     delete: (input, signal) =>
       invoke("github_secret_delete", input, signal),
+    listSelectedRepositories: (input, signal) =>
+      invoke("github_secret_list_selected_repositories", input, signal),
+    setSelectedRepositories: (input, signal) =>
+      invoke("github_secret_set_selected_repositories", input, signal),
+    addSelectedRepository: (input, signal) =>
+      invoke("github_secret_add_selected_repository", input, signal),
+    removeSelectedRepository: (input, signal) =>
+      invoke("github_secret_remove_selected_repository", input, signal),
   };
 }
