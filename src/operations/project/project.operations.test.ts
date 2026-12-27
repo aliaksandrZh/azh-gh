@@ -154,6 +154,152 @@ describe("GitHub Projects V2 operations", () => {
     ).resolves.toBe(true);
   });
 
+  it("manages item archive state, position, custom fields, and repository links", async () => {
+    const calls: Array<{
+      operationName: string;
+      variables: Record<string, unknown>;
+    }> = [];
+    const fetch = vi.fn<typeof globalThis.fetch>(async (_input, init) => {
+      const payload = JSON.parse(String(init?.body)) as {
+        operationName: string;
+        variables: Record<string, unknown>;
+      };
+      calls.push(payload);
+      switch (payload.operationName) {
+        case "UnarchiveProjectV2Item":
+          return Response.json({
+            data: { unarchiveProjectV2Item: { item: { id: "ITEM_1" } } },
+          });
+        case "UpdateProjectV2ItemPosition":
+          return Response.json({
+            data: { updateProjectV2ItemPosition: { items: { nodes: [{ id: "ITEM_1" }] } } },
+          });
+        case "CreateProjectV2Field":
+          return Response.json({
+            data: {
+              createProjectV2Field: {
+                projectV2Field: {
+                  id: "FIELD_1",
+                  name: "Priority",
+                  dataType: "SINGLE_SELECT",
+                },
+              },
+            },
+          });
+        case "DeleteProjectV2Field":
+          return Response.json({
+            data: { deleteProjectV2Field: { projectV2Field: { id: "FIELD_1" } } },
+          });
+        case "LinkProjectV2ToRepository":
+          return Response.json({
+            data: { linkProjectV2ToRepository: { repository: { id: "REPO_NODE" } } },
+          });
+        case "UnlinkProjectV2FromRepository":
+          return Response.json({
+            data: { unlinkProjectV2FromRepository: { repository: { id: "REPO_NODE" } } },
+          });
+        default:
+          throw new Error(`Unexpected GraphQL operation: ${payload.operationName}`);
+      }
+    });
+    const github = createGitHubClient({ ...options, fetch });
+
+    await expect(
+      github.projects.createField({
+        projectId: "PROJECT_NODE",
+        name: "Priority",
+        dataType: "SINGLE_SELECT",
+        singleSelectOptions: [],
+      }),
+    ).rejects.toThrow("SINGLE_SELECT project fields require at least one option");
+    expect(fetch).not.toHaveBeenCalled();
+
+    await expect(
+      github.projects.unarchiveItem({
+        projectId: "PROJECT_NODE",
+        itemId: "ITEM_1",
+      }),
+    ).resolves.toBe(true);
+    await expect(
+      github.projects.updateItemPosition({
+        projectId: "PROJECT_NODE",
+        itemId: "ITEM_1",
+      }),
+    ).resolves.toBe(true);
+    await expect(
+      github.projects.updateItemPosition({
+        projectId: "PROJECT_NODE",
+        itemId: "ITEM_2",
+        afterId: "ITEM_1",
+      }),
+    ).resolves.toBe(true);
+
+    const field = await github.projects.createField({
+      projectId: "PROJECT_NODE",
+      name: "Priority",
+      dataType: "SINGLE_SELECT",
+      singleSelectOptions: [
+        { name: "High", description: "High priority", color: "RED" },
+        { name: "Low", description: "Low priority", color: "GREEN" },
+      ],
+    });
+    await expect(
+      github.projects.deleteField({ fieldId: "FIELD_1" }),
+    ).resolves.toBe(true);
+    await expect(
+      github.projects.linkToRepository({
+        projectId: "PROJECT_NODE",
+        repositoryId: "REPO_NODE",
+      }),
+    ).resolves.toBe(true);
+    await expect(
+      github.projects.unlinkFromRepository({
+        projectId: "PROJECT_NODE",
+        repositoryId: "REPO_NODE",
+      }),
+    ).resolves.toBe(true);
+
+    expect(field).toMatchObject({
+      id: "FIELD_1",
+      name: "Priority",
+      dataType: "SINGLE_SELECT",
+    });
+    expect(calls.map(call => call.operationName)).toEqual([
+      "UnarchiveProjectV2Item",
+      "UpdateProjectV2ItemPosition",
+      "UpdateProjectV2ItemPosition",
+      "CreateProjectV2Field",
+      "DeleteProjectV2Field",
+      "LinkProjectV2ToRepository",
+      "UnlinkProjectV2FromRepository",
+    ]);
+    expect(calls[0]?.variables).toEqual({
+      projectId: "PROJECT_NODE",
+      itemId: "ITEM_1",
+    });
+    expect(calls[1]?.variables).toEqual({
+      projectId: "PROJECT_NODE",
+      itemId: "ITEM_1",
+      afterId: null,
+    });
+    expect(calls[2]?.variables).toEqual({
+      projectId: "PROJECT_NODE",
+      itemId: "ITEM_2",
+      afterId: "ITEM_1",
+    });
+    expect(calls[3]?.variables).toEqual({
+      projectId: "PROJECT_NODE",
+      name: "Priority",
+      dataType: "SINGLE_SELECT",
+      singleSelectOptions: [
+        { name: "High", description: "High priority", color: "RED" },
+        { name: "Low", description: "Low priority", color: "GREEN" },
+      ],
+    });
+    expect(github.operations.get("github_project_delete_field")?.access).toBe("destructive");
+    expect(fetch).toHaveBeenCalledTimes(7);
+  });
+
   it("rejects multiple field values and preserves GraphQL errors", async () => {
     const fetch = vi.fn<typeof globalThis.fetch>(async () =>
       Response.json({
