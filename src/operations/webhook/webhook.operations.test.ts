@@ -65,6 +65,9 @@ describe("GitHub repository webhook operations", () => {
         ...(init?.body === undefined ? {} : { body: JSON.parse(String(init.body)) }),
       });
       if (method === "DELETE") return new Response(null, { status: 204 });
+      if (method === "GET" && url.pathname.endsWith("/hooks")) {
+        return Response.json([webhook]);
+      }
       return Response.json(webhook, { status: method === "POST" ? 201 : 200 });
     });
     const github = createGitHubClient({ ...options, fetch });
@@ -267,6 +270,9 @@ describe("GitHub organization webhook operations", () => {
         ...(init?.body === undefined ? {} : { body: JSON.parse(String(init.body)) }),
       });
       if (method === "DELETE") return new Response(null, { status: 204 });
+      if (method === "GET" && path.endsWith("/hooks")) {
+        return Response.json([{ ...webhook, type: "Organization" }]);
+      }
       return Response.json({ ...webhook, type: "Organization" }, { status: method === "POST" ? 201 : 200 });
     });
     const github = createGitHubClient({ ...options, fetch });
