@@ -170,6 +170,7 @@ export type {
   GitHubOrganization,
   GitHubTeam,
   GitHubUser,
+  GitHubUserEmail,
 } from "./operations/github-domain-types.ts";
 
 export type {
