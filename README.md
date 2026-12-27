@@ -4,7 +4,7 @@ A Node.js/TypeScript library that exposes GitHub functionality to consuming appl
 
 The consumer owns credentials, configuration, authorization of its callers, server lifecycle, and transport selection. This package is a dependency, not a daemon or a CLI executable.
 
-> **Implementation status:** WP-0 package bootstrap is in progress. No GitHub client, domain operation, HTTP endpoint, or MCP tool has been implemented. Work-package status and evidence below are authoritative; keep them current after each implementation slice.
+> **Implementation status:** WP-0 package bootstrap is complete. WP-1 public client/configuration contracts are in progress. No GitHub transport, domain operation, HTTP endpoint, or MCP tool has been implemented yet. Work-package status and evidence below are authoritative; keep them current after each implementation slice.
 
 ## 1. Product goal
 
@@ -217,7 +217,7 @@ const mcpServer = createGitHubMcpServer({ github });
 // await mcpServer.connect(consumerSelectedTransport);
 ```
 
-The example is illustrative; do not begin implementation until the final exported names and types have been written down and reviewed in source-level API design. The package should expose domain namespaces (for example `github.issues`, `github.pullRequests`, `github.repositories`) and generic `rest` and `graphql` clients.
+The package exposes generic `rest` and `graphql` clients from the start. Domain namespaces use plural resource names (for example `github.issues`, `github.pullRequests`, `github.repositories`) and are added incrementally with their typed operations. Core public type contracts are defined in `src/client/github-client-options.ts` and `src/client/github-api-types.ts`.
 
 ### 5.1 Required exports
 
@@ -737,21 +737,21 @@ Execute these work packages in order. Update the checkboxes and progress record 
 - [x] Add scripts for build, typecheck, unit tests, and any required integration-style tests.
 - [x] Ensure generated `dist/` is ignored and not committed.
 - [x] Add the initial CI workflow.
-- [ ] Verify a clean frozen install, typecheck, test run, and build.
+- [x] Verify a clean frozen install, typecheck, test run, and build.
 
-**Exit criteria:** package installs/builds under the target Node/pnpm versions; no runtime behavior is implemented yet.
+**Exit criteria:** complete. CI run [#52134313905](https://github.com/aliaksandrZh/azh-gh/actions/runs/52134313905) passed frozen install, typecheck, tests, build, and the generated-output/ignore check on Node.js 26. No runtime GitHub behavior is implemented in WP-0.
 
 ### WP-1 — Public API and configuration contracts
 
-- [ ] Finalize public export names and domain namespace structure.
-- [ ] Finalize client options and credential-provider signature.
-- [ ] Finalize one-host-per-client behavior and Enterprise URL configuration.
-- [ ] Finalize injectable fetch/transport and cancellation contracts.
-- [ ] Finalize normalized error and pagination types.
-- [ ] Add type-level tests for exported contracts.
-- [ ] Document configuration semantics before implementing transports.
+- [x] Finalize public export names and domain namespace convention (plural resource namespaces; generic `rest` and `graphql`).
+- [x] Finalize client options and credential-provider signature; static token and provider are mutually exclusive.
+- [x] Finalize one-host-per-client behavior; GitHub.com defaults and explicit three-URL Enterprise endpoints.
+- [x] Finalize injectable fetch and per-request AbortSignal contracts.
+- [x] Finalize REST/GraphQL request, response, pagination, and rate-limit types.
+- [x] Add type-level tests for credential option contracts.
+- [x] Document configuration semantics before implementing transports.
 
-**Exit criteria:** public contracts are implemented as types and reviewed; configuration has no implicit environment/local-state dependency.
+**Exit criteria:** core contracts are defined and tested in source. The transport/client implementation in WP-2/WP-3 must honor these types; any public API change requires updating this blueprint and tests.
 
 ### WP-2 — REST transport/client
 
@@ -996,8 +996,8 @@ Update this table and the work-package checkboxes in the same PR whenever a work
 
 | Work package | Status | Completion evidence |
 |---|---|---|
-| WP-0 Repository/package bootstrap | In progress | Package manifest, frozen lockfile, TypeScript configs, source/test entry point, `.gitignore`, and CI workflow added. CI verification pending. |
-| WP-1 Public API/configuration contracts | Not started | |
+| WP-0 Repository/package bootstrap | Completed | CI run [#52134313905](https://github.com/aliaksandrZh/azh-gh/actions/runs/52134313905): frozen install, typecheck, Vitest, build, and generated-output/ignore check all passed. |
+| WP-1 Public API/configuration contracts | In progress | Core options, credential provider, REST/GraphQL request/response, pagination, and client interface types added with type-level tests. CI verification pending. |
 | WP-2 REST transport/client | Not started | |
 | WP-3 GraphQL transport/client | Not started | |
 | WP-4 Operation registry | Not started | |
@@ -1009,7 +1009,7 @@ Update this table and the work-package checkboxes in the same PR whenever a work
 | WP-10 Coverage audit/gap closure | Not started | |
 | WP-11 Documentation/package/final verification | Not started | |
 
-**Current implementation point:** WP-0 package bootstrap is in progress. The next step is to verify the initial CI run, fix any failures, and then proceed to WP-1. Keep implementation changes in `task-1-github-api-mcp` and keep the PR targeting `main`.
+**Current implementation point:** WP-0 is complete. WP-1 public API/configuration contracts are in progress; the next step is to verify the contract/type-level tests, finalize docs, and then proceed to WP-2. Keep implementation changes in `task-1-github-api-mcp` and keep the PR targeting `main`.
 
 ## 20. Development
 

@@ -1,0 +1,154 @@
+import type { GitHubApiKind } from "./github-client-options.ts";
+
+export type GitHubHttpMethod =
+  | "GET"
+  | "HEAD"
+  | "POST"
+  | "PUT"
+  | "PATCH"
+  | "DELETE";
+
+export type GitHubQueryValue =
+  | string
+  | number
+  | boolean
+  | readonly (string | number | boolean)[];
+
+export type GitHubQuery =
+  | URLSearchParams
+  | Readonly<Record<string, GitHubQueryValue | null | undefined>>;
+
+export type GitHubRequestBody =
+  | BodyInit
+  | Readonly<Record<string, unknown>>
+  | readonly unknown[]
+  | null;
+
+export interface GitHubRestRequest {
+  /** API-relative path, for example `/repos/octo-org/octo-repo/issues`. */
+  readonly path: string;
+  readonly method?: GitHubHttpMethod;
+  readonly query?: GitHubQuery;
+  readonly headers?: HeadersInit;
+  readonly body?: GitHubRequestBody;
+  readonly signal?: AbortSignal;
+}
+
+export interface GitHubRateLimit {
+  readonly limit: number | null;
+  readonly remaining: number | null;
+  readonly used: number | null;
+  readonly resetAt: Date | null;
+  readonly resource: string | null;
+  readonly retryAfterMs: number | null;
+}
+
+export interface GitHubResponseMetadata {
+  readonly api: GitHubApiKind;
+  readonly status: number;
+  readonly headers: Headers;
+  readonly requestId: string | null;
+  readonly rateLimit: GitHubRateLimit | null;
+}
+
+export interface GitHubRestResponse<TData> extends GitHubResponseMetadata {
+  readonly api: "rest";
+  readonly data: TData | undefined;
+}
+
+export interface GitHubPaginationBounds {
+  readonly maxPages?: number;
+  readonly maxItems?: number;
+}
+
+export interface GitHubPaginationResult<TItem> {
+  readonly items: readonly TItem[];
+  readonly pages: number;
+  readonly hasMore: boolean;
+  readonly nextUrl: string | null;
+}
+
+export interface GitHubRestPaginationOptions<TPage, TItem>
+  extends GitHubPaginationBounds {
+  /** Extract items from one REST page. Defaults to treating the page as an array. */
+  readonly getItems?: (page: TPage) => readonly TItem[];
+}
+
+export interface GitHubRestClient {
+  request<TData = unknown>(
+    request: GitHubRestRequest,
+  ): Promise<GitHubRestResponse<TData>>;
+
+  /**
+   * Returns the upstream response without consuming its body. The caller
+   * owns and must consume or cancel the returned response body.
+   */
+  requestRaw(request: GitHubRestRequest): Promise<Response>;
+
+  paginate<TPage = unknown, TItem = unknown>(
+    request: GitHubRestRequest,
+    options?: GitHubRestPaginationOptions<TPage, TItem>,
+  ): Promise<GitHubPaginationResult<TItem>>;
+}
+
+export interface GitHubGraphQLRequest {
+  readonly query: string;
+  readonly operationName?: string;
+  readonly variables?: Readonly<Record<string, unknown>>;
+  readonly signal?: AbortSignal;
+}
+
+export interface GitHubGraphQLErrorLocation {
+  readonly line: number;
+  readonly column: number;
+}
+
+export interface GitHubGraphQLErrorDetail {
+  readonly message: string;
+  readonly locations?: readonly GitHubGraphQLErrorLocation[];
+  readonly path?: readonly (string | number)[];
+  readonly extensions?: Readonly<Record<string, unknown>>;
+}
+
+export interface GitHubGraphQLResponse<TData> extends GitHubResponseMetadata {
+  readonly api: "graphql";
+  /** Partial data is retained when GitHub returns data together with errors. */
+  readonly data: TData | null;
+  readonly errors: readonly GitHubGraphQLErrorDetail[];
+}
+
+export interface GitHubGraphQLPageInfo {
+  readonly endCursor: string | null;
+  readonly hasNextPage: boolean;
+}
+
+export interface GitHubGraphQLPaginationOptions<TData, TItem>
+  extends GitHubPaginationBounds {
+  readonly getItems: (data: TData) => readonly TItem[];
+  readonly getPageInfo: (data: TData) => GitHubGraphQLPageInfo;
+  readonly withCursor: (
+    variables: Readonly<Record<string, unknown>>,
+    cursor: string,
+  ) => Readonly<Record<string, unknown>>;
+}
+
+export interface GitHubGraphQLClient {
+  request<TData = unknown>(
+    request: GitHubGraphQLRequest,
+  ): Promise<GitHubGraphQLResponse<TData>>;
+
+  paginate<TData, TItem>(
+    request: GitHubGraphQLRequest,
+    options: GitHubGraphQLPaginationOptions<TData, TItem>,
+  ): Promise<GitHubPaginationResult<TItem>>;
+}
+
+export interface GitHubClient {
+  readonly rest: GitHubRestClient;
+  readonly graphql: GitHubGraphQLClient;
+  readonly endpoints: Readonly<{
+    restBaseUrl: URL;
+    graphqlUrl: URL;
+    webBaseUrl: URL;
+  }>;
+}

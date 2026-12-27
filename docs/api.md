@@ -1,0 +1,59 @@
+# Public API contracts
+
+This page records the stable core types introduced in WP-1. Runtime factories and domain namespaces are implemented in later work packages; do not treat a type-only export as an implemented runtime method.
+
+## Client configuration
+
+`createGitHubClient` will accept `GitHubClientOptions`. Exactly one credential source is required:
+
+- `token`: a static string supplied by the consumer;
+- `tokenProvider`: a synchronous or asynchronous function called for each upstream request.
+
+The two options are mutually exclusive. The provider receives `api` (`rest` or `graphql`), the request host, and the optional abort signal. It does not receive arbitrary request headers or an arbitrary upstream URL.
+
+`endpoints` may be omitted for GitHub.com. GitHub Enterprise consumers supply all three URLs: `restBaseUrl`, `graphqlUrl`, and `webBaseUrl`. The client represents one configured host; consumers create multiple clients when they need separate hosts or credentials.
+
+The consumer may supply:
+
+- `apiVersion` and `userAgent`;
+- `fetch` for custom networking or deterministic tests;
+- `timeoutMs`;
+- `retry` options or `false` to disable retries.
+
+Defaults and validation behavior are implemented and tested with the transport in WP-2.
+
+## REST contract
+
+`GitHubRestClient` exposes:
+
+- `request<TData>(request)` for JSON API responses;
+- `requestRaw(request)` for an unconsumed Fetch `Response`, which the caller must consume or cancel;
+- `paginate<TPage, TItem>(request, options)` for bounded REST Link-header pagination.
+
+REST paths are API-relative paths, never arbitrary absolute URLs. Query parameters, request headers, body, and cancellation are explicit. The implementation is responsible for preventing caller-supplied headers from overriding authentication or host configuration.
+
+A typed response includes `data`, HTTP status, response headers, request ID, and parsed rate-limit metadata.
+
+## GraphQL contract
+
+`GitHubGraphQLClient` exposes:
+
+- `request<TData>(request)` with query, variables, operation name, and signal;
+- `paginate<TData, TItem>(request, options)` with explicit `getItems`, `getPageInfo`, and `withCursor` callbacks plus optional page/item bounds.
+
+GraphQL responses preserve partial data and the complete safe error detail list when GitHub returns both. An HTTP-level failure is surfaced as a typed GitHub API error.
+
+## Common types
+
+- `GitHubRateLimit`: limit, remaining, used, reset time, resource, and retry-after metadata.
+- `GitHubPaginationResult<T>`: returned items, page count, whether more data exists, and the next URL/cursor where applicable.
+- `GitHubRetryOptions`: bounded retry count, initial/max delay, and retryable status codes. Implementations must not replay mutations by default.
+- `GitHubClient`: one client exposing the REST and GraphQL clients and normalized configured endpoints.
+
+## Domain namespace convention
+
+Typed domain operations use plural namespaces on `GitHubClient`: `repositories`, `issues`, `pullRequests`, `reviews`, `comments`, `discussions`, `projects`, `actions`, `workflows`, `releases`, `gists`, `search`, `organizations`, `users`, `secrets`, `variables`, `keys`, `rulesets`, `codespaces`, and other remote API domains from the coverage inventory. A namespace is exported only when its operation implementation is added; no empty placeholder namespaces are exposed.
+
+## Current implementation state
+
+WP-1 defines the core types only. The client factory, transport behavior, domain operation methods, HTTP handler, and MCP server factory are implemented in their respective work packages. See the [implementation progress table](../README.md#19-progress-tracking).
