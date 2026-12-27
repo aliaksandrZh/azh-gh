@@ -448,6 +448,42 @@ await github.variables.set({
 The set operation checks whether the variable exists and then calls the appropriate create/update endpoint. Secrets are a separate namespace and require GitHub public-key encryption.
 
 
+## Actions secrets
+
+The `github.secrets` namespace supports listing, reading metadata, setting, and deleting repository, organization, and environment secrets. For write operations, the package retrieves the scope-specific public key and calls the consumer-provided `secretEncryptionProvider.seal(publicKey, plaintext, signal)`. The provider must implement GitHub's LibSodium sealed-box construction and return standard Base64 ciphertext. The package does not implement cryptography or store secret values.
+
+Organization secrets support explicit visibility and selected-repository allowlists:
+
+```ts
+const selected = await github.secrets.listSelectedRepositories({
+  scope: "organization",
+  organization: "octo-org",
+  secretName: "DEPLOY_TOKEN",
+  per_page: 50,
+});
+
+await github.secrets.setSelectedRepositories({
+  scope: "organization",
+  organization: "octo-org",
+  secretName: "DEPLOY_TOKEN",
+  repositoryIds: [123, 456],
+});
+
+await github.secrets.addSelectedRepository({
+  scope: "organization",
+  organization: "octo-org",
+  secretName: "DEPLOY_TOKEN",
+  repositoryId: 789,
+});
+
+await github.secrets.removeSelectedRepository({
+  scope: "organization",
+  organization: "octo-org",
+  secretName: "DEPLOY_TOKEN",
+  repositoryId: 789,
+});
+```
+
 ## Labels and milestones
 
 ```ts
