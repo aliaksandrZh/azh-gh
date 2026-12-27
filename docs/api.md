@@ -294,3 +294,89 @@ Project creation resolves the organization node ID before calling `createProject
 `createGitHubMcpTools({ github })` returns the complete operation catalog and a `call(name, arguments, signal)` dispatcher. `registerGitHubMcpTools(registrar, { github })` can register the same tools through a small consumer-defined callback interface.
 
 The package does not create or connect an MCP server. The consumer maps its chosen MCP SDK's `tools/list` request to `tools.list()` and `tools/call` request to `tools.call(name, arguments)`. See [mcp.md](mcp.md) for a complete integration example and output limits.
+
+
+## Issue hierarchy and issue types
+
+The `github.issues` namespace covers issue parent/sub-issue relationships, ordering, dependencies, and issue types in addition to issue lifecycle and comments.
+
+```ts
+const parent = await github.issues.getParentIssue({
+  owner: "octo-org",
+  repo: "octo-repo",
+  issueNumber: 123,
+});
+
+const children = await github.issues.listSubIssues({
+  owner: "octo-org",
+  repo: "octo-repo",
+  issueNumber: 123,
+});
+
+await github.issues.addSubIssue({
+  owner: "octo-org",
+  repo: "octo-repo",
+  issueNumber: 123,
+  sub_issue_id: child.id,
+});
+
+const blockedBy = await github.issues.listBlockedBy({
+  owner: "octo-org",
+  repo: "octo-repo",
+  issueNumber: 123,
+});
+
+const issueTypes = await github.issues.listIssueTypesForRepository({
+  owner: "octo-org",
+  repo: "octo-repo",
+});
+
+await github.issues.setIssueType({
+  owner: "octo-org",
+  repo: "octo-repo",
+  issueNumber: 123,
+  issueTypeNodeId: issueTypes[0]!.node_id,
+});
+
+// Clear the issue type by passing null.
+await github.issues.setIssueType({
+  owner: "octo-org",
+  repo: "octo-repo",
+  issueNumber: 123,
+  issueTypeNodeId: null,
+});
+```
+
+Sub-issue and dependency endpoints use GitHub's numeric database IDs. Issue-type assignment uses GraphQL node IDs. Reprioritization requires exactly one of `after_id` or `before_id`.
+
+## Pull request automation and checks
+
+The `github.pullRequests` namespace supports revert PR creation, auto-merge controls, and check metadata on the current head commit.
+
+```ts
+await github.pullRequests.enableAutoMerge({
+  owner: "octo-org",
+  repo: "octo-repo",
+  pullRequestNumber: 123,
+  mergeMethod: "SQUASH",
+  expectedHeadSha: pullRequest.head.sha,
+});
+
+const checkRuns = await github.pullRequests.listCheckRuns({
+  owner: "octo-org",
+  repo: "octo-repo",
+  pullRequestNumber: 123,
+});
+
+const combinedStatus = await github.pullRequests.getCommitStatus({
+  owner: "octo-org",
+  repo: "octo-repo",
+  pullRequestNumber: 123,
+});
+```
+
+Check-run and combined-status methods first read the pull request head SHA, then query the check/status endpoint for that immutable commit. GraphQL auto-merge methods resolve the pull request node ID before calling the mutation.
+
+## Review comments and reactions
+
+`github.reviews.listThreadComments({ threadId })` returns the nested comments for a GraphQL review-thread node using bounded cursor pagination. Inline review-comment reactions are available through `listCommentReactions`, `addCommentReaction`, and `deleteCommentReaction`.
