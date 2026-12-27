@@ -219,8 +219,15 @@ The remaining typed Actions work is a cancellable bounded watch/poll helper and 
 | `github_gist_create_comment` | `POST /gists/{gist_id}/comments` | Built-in |
 | `github_gist_update_comment` | `PATCH /gists/{gist_id}/comments/{comment_id}` | Built-in |
 | `github_gist_delete_comment` | `DELETE /gists/{gist_id}/comments/{comment_id}` | Built-in |
+| `github_gist_list_public` | `GET /gists/public` | Built-in |
+| `github_gist_list_starred` | `GET /gists/starred` | Built-in |
+| `github_gist_list_for_user` | `GET /users/{username}/gists` | Built-in |
+| `github_gist_list_forks` / `github_gist_fork` | `GET/POST /gists/{gist_id}/forks` | Built-in |
+| `github_gist_list_commits` | `GET /gists/{gist_id}/commits` | Built-in |
+| `github_gist_get_revision` | `GET /gists/{gist_id}/{sha}` | Built-in |
+| `github_gist_is_starred` / `github_gist_star` / `github_gist_unstar` | `GET/PUT/DELETE /gists/{gist_id}/star` | Built-in |
 
-Gist file rename is supported through `github.gists.update`: set the old filename to a null content value and add the new filename with its replacement content. Remaining Gist coverage includes public/user/starred collections, forks, revisions, and commit history. Local clone remains excluded.
+Gist file rename is supported through `github.gists.update`: set the old filename to a null content value and add the new filename with its replacement content. All remote Gist REST resource families used by the direct client are now covered. Local clone remains excluded because it is a local Git operation.
 
 ### Releases
 
