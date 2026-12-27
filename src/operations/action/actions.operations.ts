@@ -98,6 +98,11 @@ export interface GitHubActionsApi {
   listJobs(input: JobListInput, signal?: AbortSignal): Promise<JobList>;
   getJob(input: JobIdentity, signal?: AbortSignal): Promise<GitHubWorkflowJob>;
   listArtifacts(input: ArtifactListInput, signal?: AbortSignal): Promise<ArtifactList>;
+  downloadArtifact(
+    input: RepositoryCoordinates & { readonly artifactId: number },
+    signal?: AbortSignal,
+  ): Promise<Response>;
+  downloadRunLogs(input: RunIdentity, signal?: AbortSignal): Promise<Response>;
 }
 
 const workflowIdentitySchema = objectInput(
@@ -433,6 +438,46 @@ const workflowOperations = [
       return response.data as ArtifactList;
     },
   },
+  {
+    name: "github_actions_download_artifact",
+    domain: "actions",
+    action: "download-artifact",
+    description: "Download an Actions artifact archive. Redirects are validated and GitHub credentials are never forwarded to storage hosts.",
+    access: "read",
+    inputSchema: objectInput(
+      {
+        ...ownerRepoProperties,
+        artifactId: integerProperty("Artifact ID."),
+      },
+      ["owner", "repo", "artifactId"],
+    ),
+    execute: async (
+      input: RepositoryCoordinates & { readonly artifactId: number },
+      { github, signal },
+    ): Promise<Response> => {
+      return github.rest.download({
+        path: `${repositoryPath(input)}/actions/artifacts/${input.artifactId}/zip`,
+        signal,
+      });
+    },
+  },
+  {
+    name: "github_actions_download_run_logs",
+    domain: "actions",
+    action: "download-run-logs",
+    description: "Download the logs archive for a workflow run. Redirects are validated and GitHub credentials are never forwarded to storage hosts.",
+    access: "read",
+    inputSchema: runIdentitySchema,
+    execute: async (
+      input: RunIdentity,
+      { github, signal },
+    ): Promise<Response> => {
+      return github.rest.download({
+        path: `${repositoryPath(input)}/actions/runs/${input.runId}/logs`,
+        signal,
+      });
+    },
+  },
 ] satisfies readonly GitHubOperationDefinition<never, unknown>[];
 
 export function registerActionsOperations(
@@ -472,5 +517,9 @@ export function registerActionsOperations(
       invoke("github_actions_get_job", input, signal),
     listArtifacts: (input, signal) =>
       invoke("github_actions_list_artifacts", input, signal),
+    downloadArtifact: (input, signal) =>
+      invoke("github_actions_download_artifact", input, signal),
+    downloadRunLogs: (input, signal) =>
+      invoke("github_actions_download_run_logs", input, signal),
   };
 }
