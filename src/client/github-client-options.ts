@@ -36,6 +36,12 @@ export interface GitHubClientBaseOptions {
   readonly fetch?: typeof globalThis.fetch;
   readonly timeoutMs?: number;
   /**
+   * Allowed hostnames for external download redirects. Exact hostnames are
+   * matched exactly; entries starting with "." allow that DNS suffix.
+   * Defaults cover GitHub's documented asset and Actions storage hosts.
+   */
+  readonly downloadHosts?: readonly string[];
+  /**
    * Set to false to disable retries. When enabled, retries apply only to
    * retry-safe requests; mutations are not automatically replayed.
    */
