@@ -819,7 +819,8 @@ Execute these work packages in order. Update the checkboxes and progress record 
 - [ ] Releases: asset upload, verify/attestation flows, and upload-host allowlist.
 - [x] Gists: list/get/create/update/delete, including file add/update/delete via the Gists API.
 - [x] Gists: list/get/create/update/delete comments; rename files through the Gist update endpoint's file map.
-- [ ] Gists: public/user/starred listings, forks, revisions, and commit history where needed for CLI parity.
+- [x] Gists: public/user/starred listings, forks, revisions, commit history, and star/unstar state.
+- [ ] Gists remaining: local clone is intentionally excluded because it is a local Git operation.
 - [x] Search repositories, code, issues, pull requests, commits, and users with typed qualifiers and result metadata.
 - [ ] Add schemas, types, tests, and gh command mappings for each operation.
 
@@ -1013,7 +1014,7 @@ Update this table and the work-package checkboxes in the same PR whenever a work
 | WP-3 GraphQL transport/client | Completed | CI run [#52136805268](https://github.com/aliaksandrZh/azh-gh/actions/runs/52136805268) passed. Covers query/mutation, variables, partial data/errors, feature headers, cursor pagination, rate-limit retries for queries, Enterprise endpoints, abort/timeout, and composed client factory. |
 | WP-4 Operation registry | Completed | CI run [#52137332982](https://github.com/aliaksandrZh/azh-gh/actions/runs/52137332982) passed. Covers typed descriptors, JSON Schema validation, duplicate/unknown operations, invocation, immutable metadata, sync/async handlers, and heterogeneous batch registration. |
 | WP-5 Domain operations A: repositories/issues/PR/reviews | Completed | 123 typed operations: `repositories` 46, `issues` 39, `pullRequests` 25, `reviews` 13. CI run [#52143217677](https://github.com/aliaksandrZh/azh-gh/actions/runs/52143217677) passed. Extended rulesets/security administration remains in WP-7. |
-| WP-6 Domain operations B: discussions/projects/Actions/releases/gists/search | In progress | Added six Search, sixteen Actions, ten Gist, ten Release, eleven Discussion, and twenty-two Projects V2 operations. Includes bounded run watching; artifact/log/release asset downloads through validated redirects; Gist comment lifecycle; Project V2 field/item/repository/template lifecycle. Remaining gaps are recorded in the WP-6 checklist and `docs/coverage.md`. |
+| WP-6 Domain operations B: discussions/projects/Actions/releases/gists/search | In progress | Added six Search, sixteen Actions, twenty Gist, ten Release, eleven Discussion, and twenty-two Projects V2 operations. Gists now cover all remote REST resource families; Project V2 covers project/item/field/repository/template lifecycle. Actions has bounded run watching and credential-safe artifact/log downloads. CI run [#52145394187](https://github.com/aliaksandrZh/azh-gh/actions/runs/52145394187) passed. Remaining domain gaps are listed in the WP-6 checklist and `docs/coverage.md`. |
 | WP-7 Domain operations C: administration/extended API | In progress | Added 2 user operations and 10 organization/team operations. Secrets/variables, keys, rulesets, Codespaces, attestations, and remaining administration domains are pending. |
 | WP-8 HTTP adapter | In progress | Added `createGitHubHttpHandler`, health/catalog/operation routes, generic REST and GraphQL routes, body limits, error mapping, cancellation, and streamed JSON/binary responses. Tests cover local Node server requests; CI and route/security audit pending. |
 | WP-9 MCP adapter | In progress | Added `createGitHubMcpTools` and `registerGitHubMcpTools`, registry/tool parity, generic REST/GraphQL tools, annotations, binary embedded resources, bounded streaming, and tests. CI and consumer SDK integration audit pending. |
@@ -1048,13 +1049,13 @@ This section is the current implementation handoff snapshot. The detailed work-p
 | Actions variables | 4 | `github.variables` |
 | Labels | 5 | `github.labels` |
 | Milestones | 5 | `github.milestones` |
-| Gists | 10 | `github.gists` |
+| Gists | 20 | `github.gists` |
 | Releases | 10 | `github.releases` |
 | Discussions | 11 | `github.discussions` |
 | Projects V2 | 22 | `github.projects` |
-| **Total built-in operations** | **230** | **17 namespaces** |
+| **Total built-in operations** | **240** | **17 namespaces** |
 
-The generic REST and GraphQL clients are additional API access surfaces. The MCP catalog exposes all 230 built-in operations plus `github_rest_request` and `github_graphql_query`.
+The generic REST and GraphQL clients are additional API access surfaces. The MCP catalog exposes all 240 built-in operations plus `github_rest_request` and `github_graphql_query`.
 
 ### Adapter implementation
 
