@@ -43,13 +43,16 @@ export function createGitHubRestClient(options: GitHubClientOptions): GitHubRest
   const normalized = normalizeGitHubClientOptions(options);
 
   return {
-    request<TData = unknown>(input) {
+    request<TData = unknown>(input: GitHubRestRequest) {
       return request<TData>(normalized, input);
     },
-    requestRaw(input) {
+    requestRaw(input: GitHubRestRequest) {
       return requestRaw(normalized, input);
     },
-    paginate<TPage = unknown, TItem = unknown>(input, paginationOptions) {
+    paginate<TPage = unknown, TItem = unknown>(
+      input: GitHubRestRequest,
+      paginationOptions?: GitHubRestPaginationOptions<TPage, TItem>,
+    ) {
       return paginate<TPage, TItem>(normalized, input, paginationOptions);
     },
   };
@@ -63,7 +66,7 @@ async function request<TData>(
   const requestId = response.headers.get("x-github-request-id");
   let data: TData | undefined;
 
-  if (response.status !== 204 && response.status !== 205 && input.method !== "HEAD") {
+  if (response.status !== 204 && response.status !== 205 && response.status !== 304 && input.method !== "HEAD") {
     const contentType = response.headers.get("content-type") ?? "";
     if (!isJsonContentType(contentType)) {
       await response.body?.cancel();
