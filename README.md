@@ -4,7 +4,7 @@ A Node.js/TypeScript library that exposes GitHub functionality to consuming appl
 
 The consumer owns credentials, configuration, authorization of its callers, server lifecycle, and transport selection. This package is a dependency, not a daemon or a CLI executable.
 
-> **Plan status:** planning only. The branch and pull request contain the plan. No GitHub client, domain operation, HTTP endpoint, MCP tool, test infrastructure, or CI implementation has started. Keep this status accurate as work progresses.
+> **Implementation status:** WP-0 package bootstrap is in progress. No GitHub client, domain operation, HTTP endpoint, or MCP tool has been implemented. Work-package status and evidence below are authoritative; keep them current after each implementation slice.
 
 ## 1. Product goal
 
@@ -731,12 +731,12 @@ Execute these work packages in order. Update the checkboxes and progress record 
 
 ### WP-0 — Repository and package bootstrap
 
-- [ ] Inspect the current repository and existing branch/PR state before modifying files.
-- [ ] Mirror the relevant package conventions of `azh-ts-toolkit`: package name, ESM, Node 26, pnpm 12.30.1, TypeScript strict settings, build output, exports, and GitHub Packages publishing.
-- [ ] Create `package.json`, `pnpm-lock.yaml`, TypeScript configs, `.gitignore`, and initial `src/index.ts`.
-- [ ] Add scripts for build, typecheck, unit tests, and any required integration-style tests.
-- [ ] Ensure generated `dist/` is ignored and not committed.
-- [ ] Add the initial CI workflow.
+- [x] Inspect the current repository and existing branch/PR state before modifying files.
+- [x] Mirror the relevant package conventions of `azh-ts-toolkit`: package name, ESM, Node 26, pnpm 12.30.1, TypeScript strict settings, build output, exports, and GitHub Packages publishing.
+- [x] Create `package.json`, `pnpm-lock.yaml`, TypeScript configs, `.gitignore`, and initial `src/index.ts`.
+- [x] Add scripts for build, typecheck, unit tests, and any required integration-style tests.
+- [x] Ensure generated `dist/` is ignored and not committed.
+- [x] Add the initial CI workflow.
 - [ ] Verify a clean frozen install, typecheck, test run, and build.
 
 **Exit criteria:** package installs/builds under the target Node/pnpm versions; no runtime behavior is implemented yet.
@@ -996,7 +996,7 @@ Update this table and the work-package checkboxes in the same PR whenever a work
 
 | Work package | Status | Completion evidence |
 |---|---|---|
-| WP-0 Repository/package bootstrap | Not started | |
+| WP-0 Repository/package bootstrap | In progress | Package manifest, frozen lockfile, TypeScript configs, source/test entry point, `.gitignore`, and CI workflow added. CI verification pending. |
 | WP-1 Public API/configuration contracts | Not started | |
 | WP-2 REST transport/client | Not started | |
 | WP-3 GraphQL transport/client | Not started | |
@@ -1009,7 +1009,7 @@ Update this table and the work-package checkboxes in the same PR whenever a work
 | WP-10 Coverage audit/gap closure | Not started | |
 | WP-11 Documentation/package/final verification | Not started | |
 
-**Current stopping point:** plan and PR only. The next implementation session starts at WP-0, after the plan itself is accepted. Keep implementation changes in `task-1-github-api-mcp` and keep the PR targeting `main`.
+**Current implementation point:** WP-0 package bootstrap is in progress. The next step is to verify the initial CI run, fix any failures, and then proceed to WP-1. Keep implementation changes in `task-1-github-api-mcp` and keep the PR targeting `main`.
 
 ## 20. Development
 
