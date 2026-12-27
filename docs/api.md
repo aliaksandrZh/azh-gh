@@ -640,3 +640,42 @@ const created = await github.rulesets.create({
 ```
 
 Organization scope does not accept a repository name. Repository scope requires one. The ruleset object is passed through to GitHub so the complete native rules/conditions schema stays available without duplicating every ruleset rule in the local type model.
+
+
+## Organization repositories, invitations, and memberships
+
+The `github.organizations` namespace covers organization repository discovery, pending invitations, and membership role changes in addition to team membership.
+
+```ts
+const repositories = await github.organizations.listRepositories({
+  organization: "octo-org",
+  type: "private",
+  sort: "updated",
+  direction: "desc",
+  per_page: 50,
+});
+
+const invitations = await github.organizations.listInvitations({
+  organization: "octo-org",
+});
+
+const invitation = await github.organizations.createInvitation({
+  organization: "octo-org",
+  email: "new-member@example.test",
+  role: "direct_member",
+  team_ids: [12, 26],
+});
+
+await github.organizations.cancelInvitation({
+  organization: "octo-org",
+  invitationId: invitation.id,
+});
+
+await github.organizations.setMembership({
+  organization: "octo-org",
+  username: "octocat",
+  role: "admin",
+});
+```
+
+Invitation creation requires exactly one of `invitee_id` or `email`; the caller must have organization-owner privileges. Organization membership is distinct from team membership. Removing membership is a destructive operation.
