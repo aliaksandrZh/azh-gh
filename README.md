@@ -1047,13 +1047,15 @@ This section is the current implementation handoff snapshot. The detailed work-p
 | SSH keys | 3 | `github.sshKeys` |
 | GPG keys | 3 | `github.gpgKeys` |
 | Actions variables | 4 | `github.variables` |
+| Labels | 5 | `github.labels` |
+| Milestones | 5 | `github.milestones` |
 | Gists | 5 | `github.gists` |
 | Releases | 10 | `github.releases` |
 | Discussions | 11 | `github.discussions` |
 | Projects V2 | 12 | `github.projects` |
-| **Total built-in operations** | **141** | **15 namespaces** |
+| **Total built-in operations** | **151** | **17 namespaces** |
 
-The generic REST and GraphQL clients are additional API access surfaces. The MCP catalog exposes all 141 built-in operations plus `github_rest_request` and `github_graphql_query`.
+The generic REST and GraphQL clients are additional API access surfaces. The MCP catalog exposes all 151 built-in operations plus `github_rest_request` and `github_graphql_query`.
 
 ### Adapter implementation
 
