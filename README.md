@@ -834,7 +834,8 @@ Execute these work packages in order. Update the checkboxes and progress record 
 - [ ] Actions Secrets: list/get/delete metadata and set with GitHub public-key sealed-box encryption; never store or return plaintext.
 - [x] SSH and GPG public keys: list/add/delete for the authenticated account.
 - [ ] Local key generation and file management are excluded; further account key metadata/verification operations remain subject to API availability.
-- [ ] Rulesets.
+- [x] Repository and organization rulesets: list/get/create/update/delete with typed scope handling (5 registered operations).
+- [ ] Rulesets remaining: condition/rule builder convenience types and further policy metadata; generic payloads currently preserve GitHub's full documented ruleset schema.
 - [ ] Codespaces remote lifecycle, logs, and ports.
 - [ ] Attestations and artifact verification flows.
 - [ ] Agent-task and Copilot operations where documented/available.
@@ -1015,7 +1016,7 @@ Update this table and the work-package checkboxes in the same PR whenever a work
 | WP-4 Operation registry | Completed | CI run [#52137332982](https://github.com/aliaksandrZh/azh-gh/actions/runs/52137332982) passed. Covers typed descriptors, JSON Schema validation, duplicate/unknown operations, invocation, immutable metadata, sync/async handlers, and heterogeneous batch registration. |
 | WP-5 Domain operations A: repositories/issues/PR/reviews | Completed | 123 typed operations: `repositories` 46, `issues` 39, `pullRequests` 25, `reviews` 13. CI run [#52143217677](https://github.com/aliaksandrZh/azh-gh/actions/runs/52143217677) passed. Extended rulesets/security administration remains in WP-7. |
 | WP-6 Domain operations B: discussions/projects/Actions/releases/gists/search | In progress | Added six Search, sixteen Actions, twenty Gist, ten Release, eleven Discussion, and twenty-two Projects V2 operations. Gists now cover all remote REST resource families; Project V2 covers project/item/field/repository/template lifecycle. Actions has bounded run watching and credential-safe artifact/log downloads. CI run [#52145394187](https://github.com/aliaksandrZh/azh-gh/actions/runs/52145394187) passed. Remaining domain gaps are listed in the WP-6 checklist and `docs/coverage.md`. |
-| WP-7 Domain operations C: administration/extended API | In progress | Added 2 user operations and 10 organization/team operations. Secrets/variables, keys, rulesets, Codespaces, attestations, and remaining administration domains are pending. |
+| WP-7 Domain operations C: administration/extended API | In progress | Added users/org/team operations, Actions variables, SSH/GPG keys, and 5 typed repository/organization ruleset operations. CI run [#52146269933](https://github.com/aliaksandrZh/azh-gh/actions/runs/52146269933) passed. Actions Secrets with sealed-box encryption, Codespaces, attestations, and broader administration remain. |
 | WP-8 HTTP adapter | In progress | Added `createGitHubHttpHandler`, health/catalog/operation routes, generic REST and GraphQL routes, body limits, error mapping, cancellation, and streamed JSON/binary responses. Tests cover local Node server requests; CI and route/security audit pending. |
 | WP-9 MCP adapter | In progress | Added `createGitHubMcpTools` and `registerGitHubMcpTools`, registry/tool parity, generic REST/GraphQL tools, annotations, binary embedded resources, bounded streaming, and tests. CI and consumer SDK integration audit pending. |
 | WP-10 Coverage audit/gap closure | Not started | |
@@ -1053,9 +1054,10 @@ This section is the current implementation handoff snapshot. The detailed work-p
 | Releases | 10 | `github.releases` |
 | Discussions | 11 | `github.discussions` |
 | Projects V2 | 22 | `github.projects` |
-| **Total built-in operations** | **240** | **17 namespaces** |
+| Rulesets | 5 | `github.rulesets` |
+| **Total built-in operations** | **245** | **18 namespaces** |
 
-The generic REST and GraphQL clients are additional API access surfaces. The MCP catalog exposes all 240 built-in operations plus `github_rest_request` and `github_graphql_query`.
+The generic REST and GraphQL clients are additional API access surfaces. The MCP catalog exposes all 245 built-in operations plus `github_rest_request` and `github_graphql_query`.
 
 ### Adapter implementation
 
@@ -1065,7 +1067,7 @@ The generic REST and GraphQL clients are additional API access surfaces. The MCP
 
 ### Remaining work
 
-- Finish the unimplemented typed operations recorded as Planned in `docs/coverage.md`, especially classic Projects, asset uploads, org/user administration, secrets/variables, keys, rulesets, Codespaces, attestations, and extended repo/issue/PR APIs.
+- Finish the unimplemented typed operations recorded as Planned in `docs/coverage.md`, especially classic Projects, asset uploads, org/user administration, encrypted Actions secrets, Codespaces, attestations, and extended repo/issue/PR APIs.
 - Verify and complete HTTP/MCP adapter tests and run all checks on the latest branch head.
 - Audit operation coverage against the current `gh` remote command families and the current GitHub REST API inventory.
 - Finish security review, package consumer fixture, full documentation, and CI verification before the PR is considered complete.
