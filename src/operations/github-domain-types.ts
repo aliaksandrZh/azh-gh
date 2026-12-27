@@ -176,3 +176,25 @@ export interface GitHubDiscussionComment extends GitHubApiRecord {
   readonly createdAt: string;
   readonly author?: { readonly login: string } | null;
 }
+
+export interface GitHubProjectV2 extends GitHubApiRecord {
+  readonly id: string;
+  readonly number: number;
+  readonly title: string;
+  readonly shortDescription?: string | null;
+  readonly url: string;
+  readonly closed: boolean;
+  readonly public: boolean;
+}
+
+export interface GitHubProjectV2Field extends GitHubApiRecord {
+  readonly id: string;
+  readonly name: string;
+  readonly dataType?: string;
+}
+
+export interface GitHubProjectV2Item extends GitHubApiRecord {
+  readonly id: string;
+  readonly type: string;
+  readonly content?: GitHubApiRecord | null;
+}
