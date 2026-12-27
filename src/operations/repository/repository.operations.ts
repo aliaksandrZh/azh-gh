@@ -247,6 +247,11 @@ const repositoryIdentitySchema = objectInput(
   ownerRepoRequired,
 );
 
+const paginationProperties = {
+  per_page: integerProperty("Number of items per page.", 1),
+  page: integerProperty("Page number.", 1),
+};
+
 const querySchema = {
   type: "object" as const,
   properties: {
@@ -1182,7 +1187,7 @@ const repositoryOperations = [
       { github, signal },
     ): Promise<GitHubApiRecord> => {
       const response = await github.rest.request<GitHubApiRecord>({
-        path: `${repositoryPath(input)}/branches/${encodeBranch(input.branch)}/protection`,
+        path: `${repositoryPath(input)}/branches/${encodeRepositoryPath(input.branch)}/protection`,
         signal,
       });
       return response.data as GitHubApiRecord;
@@ -1212,7 +1217,7 @@ const repositoryOperations = [
     ): Promise<GitHubApiRecord> => {
       const response = await github.rest.request<GitHubApiRecord>({
         method: "PUT",
-        path: `${repositoryPath(input)}/branches/${encodeBranch(input.branch)}/protection`,
+        path: `${repositoryPath(input)}/branches/${encodeRepositoryPath(input.branch)}/protection`,
         body: input.protection,
         signal,
       });
@@ -1235,7 +1240,7 @@ const repositoryOperations = [
     ): Promise<void> => {
       await github.rest.request({
         method: "DELETE",
-        path: `${repositoryPath(input)}/branches/${encodeBranch(input.branch)}/protection`,
+        path: `${repositoryPath(input)}/branches/${encodeRepositoryPath(input.branch)}/protection`,
         signal,
       });
     },
