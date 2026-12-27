@@ -65,6 +65,8 @@ export interface GitHubPaginationResult<TItem> {
   readonly items: readonly TItem[];
   readonly pages: number;
   readonly hasMore: boolean;
+  /** True when a page/item bound stopped pagination before all data was returned. */
+  readonly truncated: boolean;
   readonly nextUrl: string | null;
 }
 
