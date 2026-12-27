@@ -160,32 +160,55 @@ export async function resolveGitHubToken(
   signal.throwIfAborted();
   let token: string | undefined;
   try {
-    token = await Promise.race([
-      options.tokenProvider({
-        api,
-        host: url.hostname,
-        signal,
-      }),
-      rejectOnAbort(signal),
-    ]);
+    token = await resolveWithAbort(
+      Promise.resolve().then(() =>
+        options.tokenProvider?.({
+          api,
+          host: url.hostname,
+          signal,
+        }),
+      ),
+      signal,
+    );
   } catch {
     if (signal.aborted) throw signal.reason;
     throw new GitHubCredentialError("The GitHub token provider failed");
   }
 
   signal.throwIfAborted();
-  if (token !== undefined && (token.trim() === "" || /[\r\n]/.test(token))) {
+  if (token !== undefined && (
+    typeof token !== "string" ||
+    token.trim() === "" ||
+    /[\r\n]/.test(token)
+  )) {
     throw new GitHubCredentialError("The GitHub token provider returned an invalid token");
   }
   return token;
 }
 
-function rejectOnAbort(signal: AbortSignal): Promise<never> {
-  return new Promise((_, reject) => {
+function resolveWithAbort<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const cleanup = (): void => signal.removeEventListener("abort", onAbort);
+    const onAbort = (): void => {
+      cleanup();
+      reject(signal.reason);
+    };
+
     if (signal.aborted) {
       reject(signal.reason);
       return;
     }
-    signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+
+    signal.addEventListener("abort", onAbort, { once: true });
+    promise.then(
+      value => {
+        cleanup();
+        resolve(value);
+      },
+      error => {
+        cleanup();
+        reject(error);
+      },
+    );
   });
 }
