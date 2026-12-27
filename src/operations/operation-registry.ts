@@ -73,16 +73,18 @@ export class GitHubOperationRegistry {
     if (issues.length > 0) throw new GitHubOperationInputError(name, issues);
     signal?.throwIfAborted();
 
-    return operation.execute(input as Record<string, unknown>, {
+    const output = await operation.execute(input as Record<string, unknown>, {
       github: this.github,
       ...(signal === undefined ? {} : { signal }),
-    }) as Promise<TOutput>;
+    });
+    return output as TOutput;
   }
 }
 
-function validateDefinition(
-  definition: GitHubOperationDefinition,
-): void {
+function validateDefinition<
+  TInput extends Record<string, unknown>,
+  TOutput,
+>(definition: GitHubOperationDefinition<TInput, TOutput>): void {
   if (!/^github_[a-z][a-z0-9_]*$/.test(definition.name)) {
     throw new Error(`Invalid GitHub operation name: ${definition.name}`);
   }
