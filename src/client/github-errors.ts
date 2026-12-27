@@ -88,7 +88,7 @@ export class GitHubResponseError extends Error {
   readonly requestId: string | null;
 
   constructor(status: number, requestId: string | null) {
-    super(`GitHub returned a non-JSON response for a JSON REST request (HTTP ${status})`);
+    super(`GitHub returned a non-JSON response for a JSON API request (HTTP ${status})`);
     this.name = "GitHubResponseError";
     this.status = status;
     this.requestId = requestId;
