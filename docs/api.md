@@ -230,3 +230,30 @@ const archive = await github.releases.downloadAsset({
 ```
 
 Release asset downloads return an unconsumed Fetch `Response`; use `arrayBuffer()`, `text()`, or stream `body` according to the asset type. Redirect handling uses the same configured download host allowlist as Actions artifacts.
+
+
+## Discussions
+
+The `github.discussions` namespace covers repository discussion categories, cursor-paginated discussion listing, get/create/update, cursor-paginated comments, comment creation/replies, accepted-answer transitions, and reactions.
+
+```ts
+const categories = await github.discussions.listCategories({
+  owner: "octo-org",
+  repo: "octo-repo",
+});
+
+const discussions = await github.discussions.list({
+  owner: "octo-org",
+  repo: "octo-repo",
+  categoryId: categories[0]!.id,
+});
+
+const comment = await github.discussions.createComment({
+  discussionId: discussions[0]!.id,
+  body: "A useful detail.",
+});
+
+await github.discussions.markCommentAsAnswer({ commentId: comment.id });
+```
+
+Discussion creation accepts a category node ID; the client resolves the repository node ID before calling the GraphQL mutation.
