@@ -12,6 +12,7 @@ import type { GitHubDiscussionsApi } from "../operations/discussion/discussion.o
 import type { GitHubProjectsApi } from "../operations/project/project.operations.ts";
 import type { GitHubUsersApi } from "../operations/user/user.operations.ts";
 import type { GitHubOrganizationsApi } from "../operations/organization/organization.operations.ts";
+import type { GitHubSshKeysApi, GitHubGpgKeysApi } from "../operations/key/key.operations.ts";
 
 export type GitHubHttpMethod =
   | "GET"
@@ -185,6 +186,8 @@ export interface GitHubClient {
   readonly projects: GitHubProjectsApi;
   readonly users: GitHubUsersApi;
   readonly organizations: GitHubOrganizationsApi;
+  readonly sshKeys: GitHubSshKeysApi;
+  readonly gpgKeys: GitHubGpgKeysApi;
   readonly endpoints: Readonly<{
     restBaseUrl: URL;
     graphqlUrl: URL;
