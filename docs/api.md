@@ -484,6 +484,68 @@ await github.secrets.removeSelectedRepository({
 });
 ```
 
+## Webhooks
+
+The `github.webhooks` namespace separates repository and organization webhook administration. Both scopes support list/create/get/update/delete, independent configuration reads and partial configuration updates, delivery listing and inspection, delivery redelivery, and ping. Repository scope also supports the dedicated push-test endpoint.
+
+```ts
+const repositoryHooks = await github.webhooks.repository.list({
+  owner: "octo-org",
+  repo: "octo-repo",
+});
+
+const repositoryHook = await github.webhooks.repository.create({
+  owner: "octo-org",
+  repo: "octo-repo",
+  config: {
+    url: "https://hooks.example.test/github",
+    content_type: "json",
+    secret: signingSecret,
+  },
+  events: ["push", "pull_request"],
+});
+
+await github.webhooks.repository.update({
+  owner: "octo-org",
+  repo: "octo-repo",
+  hookId: repositoryHook.id,
+  add_events: ["issues"],
+});
+
+const deliveries = await github.webhooks.repository.listDeliveries({
+  owner: "octo-org",
+  repo: "octo-repo",
+  hookId: repositoryHook.id,
+  per_page: 50,
+  status: "failure",
+});
+
+await github.webhooks.repository.redeliverDelivery({
+  owner: "octo-org",
+  repo: "octo-repo",
+  hookId: repositoryHook.id,
+  deliveryId: deliveries[0]!.id,
+});
+
+await github.webhooks.repository.ping({
+  owner: "octo-org",
+  repo: "octo-repo",
+  hookId: repositoryHook.id,
+});
+
+await github.webhooks.repository.testPush({
+  owner: "octo-org",
+  repo: "octo-repo",
+  hookId: repositoryHook.id,
+});
+```
+
+Organization hooks use the parallel `github.webhooks.organization` methods and an `organization` target property. Organization webhooks additionally accept basic-auth `username` and `password` configuration. The organization endpoints require organization-owner access; classic PATs need `admin:org_hook`, and fine-grained tokens need the organization Webhooks permission.
+
+Webhook secrets and organization basic-auth passwords are only sent in write request bodies. GitHub masks stored secrets in configuration responses. Updating a whole webhook without including a previously configured signing secret removes that secret; pass the existing or a replacement secret when using `update`. Use `updateConfig` for a partial configuration change. Delivery pagination uses the cursor from the response Link header. Redelivery is limited by GitHub to deliveries from the previous three days.
+
+The package only configures remote GitHub webhooks and inspects/redelivers their deliveries. It does not start an inbound webhook receiver or process HTTP POST payloads; the consumer owns the receiver, signature verification, retries, and event processing.
+
 ## Notifications
 
 The `github.notifications` namespace exposes the authenticated user's notification inbox and thread subscriptions.
