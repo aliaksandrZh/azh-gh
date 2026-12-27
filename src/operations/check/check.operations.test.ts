@@ -43,7 +43,7 @@ const annotation = {
   path: "src/index.ts",
   start_line: 10,
   end_line: 10,
-  annotation_level: "warning",
+  annotation_level: "warning" as const,
   message: "Unused import",
   title: "Lint warning",
   raw_details: "Remove the import.",
