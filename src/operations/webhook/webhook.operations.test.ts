@@ -259,6 +259,15 @@ describe("GitHub repository webhook operations", () => {
 });
 
 describe("GitHub organization webhook operations", () => {
+  const organizationWebhook = {
+    ...webhook,
+    type: "Organization",
+    config: {
+      ...webhook.config,
+      url: "https://hooks.example.test/org",
+    },
+  };
+
   it("lists, creates, gets, updates, and deletes organization webhooks", async () => {
     const calls: Array<{ path: string; method: string; body?: unknown }> = [];
     const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
@@ -271,9 +280,9 @@ describe("GitHub organization webhook operations", () => {
       });
       if (method === "DELETE") return new Response(null, { status: 204 });
       if (method === "GET" && path.endsWith("/hooks")) {
-        return Response.json([{ ...webhook, type: "Organization" }]);
+        return Response.json([organizationWebhook]);
       }
-      return Response.json({ ...webhook, type: "Organization" }, { status: method === "POST" ? 201 : 200 });
+      return Response.json(organizationWebhook, { status: method === "POST" ? 201 : 200 });
     });
     const github = createGitHubClient({ ...options, fetch });
     const target = { organization: "octo-org" };
