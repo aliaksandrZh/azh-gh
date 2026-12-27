@@ -446,3 +446,35 @@ await github.variables.set({
 ```
 
 The set operation checks whether the variable exists and then calls the appropriate create/update endpoint. Secrets are a separate namespace and require GitHub public-key encryption.
+
+
+## Labels and milestones
+
+```ts
+const labels = await github.labels.list({
+  owner: "octo-org",
+  repo: "octo-repo",
+});
+
+await github.labels.create({
+  owner: "octo-org",
+  repo: "octo-repo",
+  name: "needs-triage",
+  color: "ededed",
+  description: "Requires triage",
+});
+
+const milestone = await github.milestones.create({
+  owner: "octo-org",
+  repo: "octo-repo",
+  title: "v2.0",
+  due_on: "2027-01-01T00:00:00Z",
+});
+
+await github.milestones.update({
+  owner: "octo-org",
+  repo: "octo-repo",
+  milestoneNumber: milestone.number,
+  state: "closed",
+});
+```
