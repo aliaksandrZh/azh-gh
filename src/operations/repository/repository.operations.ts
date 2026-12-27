@@ -72,6 +72,7 @@ type RepositoryContentInput = RepositoryIdentity & {
 type RepositoryFileWriteInput = RepositoryIdentity & {
   readonly path: string;
   readonly content: string;
+  readonly contentEncoding?: "utf8" | "base64";
   readonly message: string;
   readonly sha?: string;
   readonly branch?: string;
@@ -442,7 +443,12 @@ const repositoryOperations = [
       {
         ...ownerRepoProperties,
         path: stringProperty("Repository-relative file path."),
-        content: stringProperty("File content encoded as Base64 or UTF-8 according to the GitHub API contract."),
+        content: stringProperty("UTF-8 file content by default, or an already Base64-encoded string."),
+        contentEncoding: {
+          type: "string",
+          enum: ["utf8", "base64"],
+          description: "Encoding of content. Defaults to utf8; GitHub's contents API receives Base64.",
+        },
         message: stringProperty("Commit message."),
         sha: stringProperty("Existing file blob SHA when updating."),
         branch: stringProperty("Optional target branch."),
@@ -458,7 +464,9 @@ const repositoryOperations = [
         path: `${repositoryPath(input)}/contents/${encodeRepositoryPath(input.path)}`,
         body: {
           message: input.message,
-          content: input.content,
+          content: input.contentEncoding === "base64"
+            ? input.content
+            : Buffer.from(input.content, "utf8").toString("base64"),
           ...(input.sha === undefined ? {} : { sha: input.sha }),
           ...(input.branch === undefined ? {} : { branch: input.branch }),
         },
