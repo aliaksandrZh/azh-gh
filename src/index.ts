@@ -250,3 +250,21 @@ export type {
   GitHubDeployment,
   GitHubDeploymentStatus,
 } from "./operations/github-domain-types.ts";
+
+export type {
+  GitHubEnvironmentsApi,
+  GitHubEnvironmentTarget,
+  GitHubEnvironmentIdentity,
+  GitHubEnvironmentReviewer,
+  GitHubEnvironmentDeploymentBranchPolicy,
+  GitHubEnvironmentCreateOrUpdateInput,
+  GitHubEnvironmentBranchPolicyIdentity,
+  GitHubEnvironmentBranchPolicyInput,
+  GitHubEnvironmentBranchPolicyUpdateInput,
+} from "./operations/environment/environment.operations.ts";
+export type {
+  GitHubDeploymentEnvironment,
+  GitHubDeploymentEnvironmentList,
+  GitHubDeploymentBranchPolicy,
+  GitHubDeploymentBranchPolicyList,
+} from "./operations/github-domain-types.ts";
