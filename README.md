@@ -1022,3 +1022,41 @@ Update this table and the work-package checkboxes in the same PR whenever a work
 ## 20. Development
 
 Use Node.js 26 and pnpm 12.30.1. Generated files belong in `dist/` and are not committed. Keep source filenames singular and preserve the repository's existing formatting conventions.
+
+
+## 21. Current implementation snapshot
+
+This section is the current implementation handoff snapshot. The detailed work-package checklists and `docs/coverage.md` remain authoritative for individual operations.
+
+### Implemented built-in domains
+
+| Domain | Registered operations | Consumer TypeScript namespace |
+|---|---:|---|
+| Repositories | 15 | `github.repositories` |
+| Issues | 18 | `github.issues` |
+| Pull requests | 17 | `github.pullRequests` |
+| Reviews | 9 | `github.reviews` |
+| Search | 6 | `github.search` |
+| Actions | 16 | `github.actions` |
+| Gists | 5 | `github.gists` |
+| Releases | 10 | `github.releases` |
+| Discussions | 11 | `github.discussions` |
+| Projects V2 | 12 | `github.projects` |
+| **Total built-in operations** | **119** | **10 namespaces** |
+
+The generic REST and GraphQL clients are additional API access surfaces. The MCP catalog exposes all 119 built-in operations plus `github_rest_request` and `github_graphql_query`.
+
+### Adapter implementation
+
+- HTTP: consumer-mounted Node `RequestListener`, operation catalog/dispatch, generic REST and GraphQL routes, JSON error mapping, request body limits, and streaming upstream responses.
+- MCP: transport-independent tool catalog/dispatcher, read/write/destructive annotations, generic REST/GraphQL tools, bounded outputs, embedded binary resources, and a registrar callback.
+- The consumer owns the HTTP server, MCP server, transport selection, authorization, credentials, and lifecycle. No daemon is started by the package.
+
+### Remaining work
+
+- Finish the unimplemented typed operations recorded as Planned in `docs/coverage.md`, especially classic Projects, asset uploads, org/user administration, secrets/variables, keys, rulesets, Codespaces, attestations, and extended repo/issue/PR APIs.
+- Verify and complete HTTP/MCP adapter tests and run all checks on the latest branch head.
+- Audit operation coverage against the current `gh` remote command families and the current GitHub REST API inventory.
+- Finish security review, package consumer fixture, full documentation, and CI verification before the PR is considered complete.
+
+The presence of generic REST/GraphQL access does not mean a command family is complete: every retained remote `gh` operation still requires an explicit coverage status in `docs/coverage.md`.
