@@ -1,4 +1,5 @@
 import { GitHubGraphQLExecutionError } from "../../client/github-errors.ts";
+import type { GitHubGraphQLPageInfo } from "../../client/github-api-types.ts";
 import type { GitHubOperationDefinition } from "../operation.ts";
 import { GitHubOperationRegistry } from "../operation-registry.ts";
 import {
@@ -105,6 +106,27 @@ type PullRequestCheckRunsInput = PullRequestIdentity & {
 
 type PullRequestChecksInput = PullRequestIdentity;
 
+type PullRequestCheckSuitesInput = PullRequestIdentity & {
+  readonly app_id?: number;
+  readonly check_name?: string;
+  readonly per_page?: number;
+  readonly page?: number;
+};
+
+type PullRequestStatusRollupPage = {
+  readonly repository: {
+    readonly pullRequest: {
+      readonly statusCheckRollup: {
+        readonly state: string;
+        readonly contexts: {
+          readonly nodes: readonly GitHubApiRecord[];
+          readonly pageInfo: GitHubGraphQLPageInfo;
+        };
+      } | null;
+    } | null;
+  } | null;
+};
+
 export interface GitHubPullRequestsApi {
   get(input: PullRequestIdentity, signal?: AbortSignal): Promise<GitHubPullRequest>;
   list(input: PullRequestListInput, signal?: AbortSignal): Promise<readonly GitHubPullRequest[]>;
@@ -128,6 +150,15 @@ export interface GitHubPullRequestsApi {
   disableAutoMerge(input: PullRequestAutoMergeToggleInput, signal?: AbortSignal): Promise<GitHubApiRecord>;
   listCheckRuns(input: PullRequestCheckRunsInput, signal?: AbortSignal): Promise<GitHubApiRecord>;
   getCommitStatus(input: PullRequestChecksInput, signal?: AbortSignal): Promise<GitHubApiRecord>;
+  getMergeMetadata(input: PullRequestIdentity, signal?: AbortSignal): Promise<GitHubApiRecord>;
+  listStatusCheckRollupContexts(
+    input: PullRequestIdentity,
+    signal?: AbortSignal,
+  ): Promise<readonly GitHubApiRecord[]>;
+  listCheckSuites(
+    input: PullRequestCheckSuitesInput,
+    signal?: AbortSignal,
+  ): Promise<GitHubApiRecord>;
 }
 
 const pullRequestIdentitySchema = objectInput(
@@ -937,6 +968,196 @@ const pullRequestOperations = [
       return response.data as GitHubApiRecord;
     },
   },
+  {
+    name: "github_pull_request_get_merge_metadata",
+    domain: "pull-request",
+    action: "get-merge-metadata",
+    description: "Get GraphQL mergeability, merge-state, review-decision, merge commit, and auto-merge metadata for a pull request.",
+    access: "read",
+    inputSchema: pullRequestIdentitySchema,
+    execute: async (
+      input: PullRequestIdentity,
+      { github, signal },
+    ): Promise<GitHubApiRecord> => {
+      const result = await github.graphql.request<{
+        repository?: {
+          pullRequest?: GitHubApiRecord | null;
+        } | null;
+      }>({
+        query: `query PullRequestMergeMetadata(
+          $owner: String!,
+          $repo: String!,
+          $number: Int!
+        ) {
+          repository(owner: $owner, name: $repo) {
+            pullRequest(number: $number) {
+              id
+              number
+              isDraft
+              merged
+              mergedAt
+              mergedBy { login }
+              mergeable
+              mergeStateStatus
+              reviewDecision
+              mergeCommit { oid url }
+              autoMergeRequest { mergeMethod enabledAt }
+            }
+          }
+        }`,
+        operationName: "PullRequestMergeMetadata",
+        variables: {
+          owner: input.owner,
+          repo: input.repo,
+          number: input.pullRequestNumber,
+        },
+        signal,
+      });
+      if (
+        result.errors.length > 0 ||
+        result.data?.repository?.pullRequest == null
+      ) {
+        throw new GitHubGraphQLExecutionError(
+          result.data,
+          result.errors.length > 0
+            ? result.errors
+            : [{ message: "GitHub did not return the requested pull request merge metadata" }],
+        );
+      }
+      return result.data.repository.pullRequest;
+    },
+  },
+  {
+    name: "github_pull_request_list_status_check_rollup_contexts",
+    domain: "pull-request",
+    action: "list-status-check-rollup-contexts",
+    description: "List every check run and commit status context in the pull request status rollup using bounded GraphQL cursor pagination.",
+    access: "read",
+    inputSchema: pullRequestIdentitySchema,
+    execute: async (
+      input: PullRequestIdentity,
+      { github, signal },
+    ): Promise<readonly GitHubApiRecord[]> => {
+      const result = await github.graphql.paginate<
+        PullRequestStatusRollupPage,
+        GitHubApiRecord
+      >(
+        {
+          query: `query PullRequestStatusCheckRollup(
+            $owner: String!,
+            $repo: String!,
+            $number: Int!,
+            $after: String
+          ) {
+            repository(owner: $owner, name: $repo) {
+              pullRequest(number: $number) {
+                statusCheckRollup {
+                  state
+                  contexts(first: 100, after: $after) {
+                    nodes {
+                      __typename
+                      ... on CheckRun {
+                        id
+                        name
+                        status
+                        conclusion
+                        detailsUrl
+                      }
+                      ... on StatusContext {
+                        id
+                        context
+                        state
+                        targetUrl
+                      }
+                    }
+                    pageInfo { endCursor hasNextPage }
+                  }
+                }
+              }
+            }
+          }`,
+          operationName: "PullRequestStatusCheckRollup",
+          variables: {
+            owner: input.owner,
+            repo: input.repo,
+            number: input.pullRequestNumber,
+            after: null,
+          },
+          signal,
+        },
+        {
+          maxPages: 20,
+          maxItems: 2_000,
+          getItems: data => {
+            const pullRequest = data.repository?.pullRequest;
+            if (pullRequest === null || pullRequest === undefined) {
+              throw new GitHubGraphQLExecutionError(null, [{
+                message: "GitHub did not return the requested pull request",
+              }]);
+            }
+            return pullRequest.statusCheckRollup?.contexts.nodes ?? [];
+          },
+          getPageInfo: data => {
+            const pullRequest = data.repository?.pullRequest;
+            if (pullRequest === null || pullRequest === undefined) {
+              throw new GitHubGraphQLExecutionError(null, [{
+                message: "GitHub did not return the requested pull request",
+              }]);
+            }
+            return pullRequest.statusCheckRollup?.contexts.pageInfo ?? {
+              endCursor: null,
+              hasNextPage: false,
+            };
+          },
+          withCursor: (variables, cursor) => ({ ...variables, after: cursor }),
+        },
+      );
+      return result.items;
+    },
+  },
+  {
+    name: "github_pull_request_list_check_suites",
+    domain: "pull-request",
+    action: "list-check-suites",
+    description: "List check suites associated with the current pull request head commit.",
+    access: "read",
+    inputSchema: objectInput(
+      {
+        ...ownerRepoProperties,
+        pullRequestNumber: integerProperty("Pull request number."),
+        app_id: integerProperty("Filter check suites for an app ID."),
+        check_name: stringProperty("Filter check suites by check name."),
+        ...paginationProperties,
+      },
+      ["owner", "repo", "pullRequestNumber"],
+    ),
+    execute: async (
+      input: PullRequestCheckSuitesInput,
+      { github, signal },
+    ): Promise<GitHubApiRecord> => {
+      const pullRequest = await github.rest.request<{ head?: { sha?: string } }>({
+        path: pullRequestPath(input),
+        signal,
+      });
+      const headSha = pullRequest.data?.head?.sha;
+      if (typeof headSha !== "string" || headSha === "") {
+        throw new GitHubGraphQLExecutionError(pullRequest.data ?? null, [{
+          message: "GitHub did not return the pull request head SHA required to list check suites",
+        }]);
+      }
+      const response = await github.rest.request<GitHubApiRecord>({
+        path: `${repositoryPath(input)}/commits/${encodeURIComponent(headSha)}/check-suites`,
+        query: {
+          ...(input.app_id === undefined ? {} : { app_id: input.app_id }),
+          ...(input.check_name === undefined ? {} : { check_name: input.check_name }),
+          ...(input.per_page === undefined ? {} : { per_page: input.per_page }),
+          ...(input.page === undefined ? {} : { page: input.page }),
+        },
+        signal,
+      });
+      return response.data as GitHubApiRecord;
+    },
+  },
 ] satisfies readonly GitHubOperationDefinition<never, unknown>[];
 
 export function registerPullRequestOperations(
@@ -995,5 +1216,11 @@ export function registerPullRequestOperations(
       invoke("github_pull_request_list_check_runs", input, signal),
     getCommitStatus: (input, signal) =>
       invoke("github_pull_request_get_commit_status", input, signal),
+    getMergeMetadata: (input, signal) =>
+      invoke("github_pull_request_get_merge_metadata", input, signal),
+    listStatusCheckRollupContexts: (input, signal) =>
+      invoke("github_pull_request_list_status_check_rollup_contexts", input, signal),
+    listCheckSuites: (input, signal) =>
+      invoke("github_pull_request_list_check_suites", input, signal),
   };
 }
