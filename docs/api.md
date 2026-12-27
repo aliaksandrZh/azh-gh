@@ -484,6 +484,47 @@ await github.secrets.removeSelectedRepository({
 });
 ```
 
+## Notifications
+
+The `github.notifications` namespace exposes the authenticated user's notification inbox and thread subscriptions.
+
+```ts
+const inbox = await github.notifications.list({
+  all: false,
+  participating: true,
+  per_page: 50,
+});
+
+const repositoryInbox = await github.notifications.listForRepository({
+  owner: "octo-org",
+  repo: "octo-repo",
+  all: true,
+});
+
+const thread = await github.notifications.getThread({
+  threadId: inbox[0]!.id,
+});
+
+await github.notifications.markThreadAsRead({ threadId: thread.id });
+await github.notifications.markThreadAsDone({ threadId: thread.id });
+
+const subscription = await github.notifications.getThreadSubscription({
+  threadId: thread.id,
+});
+
+await github.notifications.setThreadSubscription({
+  threadId: thread.id,
+  ignored: true,
+});
+
+await github.notifications.markRepositoryAsRead({
+  owner: "octo-org",
+  repo: "octo-repo",
+});
+```
+
+The namespace also supports marking all notifications as read and deleting a thread subscription. List filters include `all`, `is_done`, `participating`, `since`, and `before`. Notifications endpoints use GitHub's documented notification permissions; several write endpoints do not support fine-grained personal access tokens. The consumer supplies a token with the required permissions.
+
 ## Codespaces
 
 The `github.codespaces` namespace covers documented remote REST operations. Creation can start from a repository ID, repository, or pull request. Shared creation options map to GitHub's REST payload fields (`ref`, `geo`, `location`, `machine`, `devcontainer_path`, `working_directory`, idle timeout, display name, retention period, and multi-repository permission opt-out).
