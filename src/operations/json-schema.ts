@@ -8,7 +8,7 @@ export type GitHubJsonSchemaType =
   | "string";
 
 export interface GitHubJsonSchema {
-  readonly type?: GitHubJsonSchemaType;
+  readonly type?: GitHubJsonSchemaType | readonly GitHubJsonSchemaType[];
   readonly title?: string;
   readonly description?: string;
   readonly enum?: readonly (string | number | boolean | null)[];
@@ -37,14 +37,21 @@ export function validateGitHubJsonSchema(
 ): readonly GitHubJsonSchemaValidationIssue[] {
   const issues: GitHubJsonSchemaValidationIssue[] = [];
 
+  const expectedTypes =
+    schema.type === undefined
+      ? []
+      : Array.isArray(schema.type)
+        ? schema.type
+        : [schema.type];
+
   if (
-    schema.type !== undefined &&
+    expectedTypes.length > 0 &&
     !(schema.nullable === true && value === null) &&
-    !matchesType(schema.type, value)
+    !expectedTypes.some(type => matchesType(type, value))
   ) {
     return [{
       path,
-      message: `Expected ${schema.type}, received ${describeType(value)}`,
+      message: `Expected ${expectedTypes.join(" or ")}, received ${describeType(value)}`,
     }];
   }
 
