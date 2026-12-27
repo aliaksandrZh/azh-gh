@@ -129,3 +129,11 @@ export type {
   GitHubDiscussionCategory,
   GitHubDiscussionComment,
 } from "./operations/github-domain-types.ts";
+
+export type { GitHubProjectsApi } from "./operations/project/project.operations.ts";
+
+export type {
+  GitHubProjectV2,
+  GitHubProjectV2Field,
+  GitHubProjectV2Item,
+} from "./operations/github-domain-types.ts";
