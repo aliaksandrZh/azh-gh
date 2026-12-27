@@ -424,7 +424,7 @@ export function registerPackagesOperations(
   function createScopeApi<TTarget extends object>(
     scope: PackageScope,
   ): GitHubPackageScopeApi<TTarget> {
-    const prefix = `github_package_${scope}`;
+    const prefix = `github_package_${scopeSlug(scope)}`;
     return {
       list: (input, signal) =>
         invoke(`${prefix}_list`, input, signal),
