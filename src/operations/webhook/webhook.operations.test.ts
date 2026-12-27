@@ -230,6 +230,7 @@ describe("GitHub repository webhook operations", () => {
       deliveryId: 99,
     });
     await github.webhooks.repository.ping(target);
+    await github.webhooks.repository.testPush(target);
 
     expect(deliveries[0]?.guid).toBe("delivery-guid");
     expect(fetched.request?.payload).toEqual({ ref: "refs/heads/main" });
@@ -251,6 +252,11 @@ describe("GitHub repository webhook operations", () => {
       },
       {
         path: "/api/v3/repos/octo-org/octo-repo/hooks/12/pings",
+        method: "POST",
+        query: "",
+      },
+      {
+        path: "/api/v3/repos/octo-org/octo-repo/hooks/12/tests",
         method: "POST",
         query: "",
       },
@@ -459,10 +465,11 @@ describe("GitHub organization webhook operations", () => {
     const github = createGitHubClient(options);
     const webhooks = github.operations.list().filter(operation => operation.domain === "webhook");
 
-    expect(webhooks).toHaveLength(22);
-    expect(new Set(webhooks.map(operation => operation.name)).size).toBe(22);
+    expect(webhooks).toHaveLength(23);
+    expect(new Set(webhooks.map(operation => operation.name)).size).toBe(23);
     expect(github.operations.get("github_webhook_repository_delete")?.access).toBe("destructive");
     expect(github.operations.get("github_webhook_organization_delete")?.access).toBe("destructive");
     expect(github.operations.get("github_webhook_repository_ping")?.access).toBe("write");
+    expect(github.operations.get("github_webhook_repository_test_push")?.access).toBe("write");
   });
 });
