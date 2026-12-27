@@ -236,3 +236,17 @@ export type {
   GitHubWebhookConfig,
   GitHubWebhookDelivery,
 } from "./operations/github-domain-types.ts";
+
+export type {
+  GitHubDeploymentsApi,
+  GitHubDeploymentTarget,
+  GitHubDeploymentListOptions,
+  GitHubDeploymentCreateInput,
+  GitHubDeploymentIdentity,
+  GitHubDeploymentStatusCreateInput,
+  GitHubDeploymentStatusState,
+} from "./operations/deployment/deployment.operations.ts";
+export type {
+  GitHubDeployment,
+  GitHubDeploymentStatus,
+} from "./operations/github-domain-types.ts";
