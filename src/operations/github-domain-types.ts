@@ -148,3 +148,31 @@ export interface GitHubReleaseAsset extends GitHubApiRecord {
   readonly content_type: string;
   readonly browser_download_url: string;
 }
+
+export interface GitHubDiscussionCategory extends GitHubApiRecord {
+  readonly id: string;
+  readonly name: string;
+  readonly emoji: string;
+  readonly description: string;
+  readonly isAnswerable: boolean;
+}
+
+export interface GitHubDiscussion extends GitHubApiRecord {
+  readonly id: string;
+  readonly number: number;
+  readonly title: string;
+  readonly body: string;
+  readonly url: string;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly isAnswered: boolean;
+  readonly category: GitHubDiscussionCategory;
+}
+
+export interface GitHubDiscussionComment extends GitHubApiRecord {
+  readonly id: string;
+  readonly body: string;
+  readonly url: string;
+  readonly createdAt: string;
+  readonly author?: { readonly login: string } | null;
+}
