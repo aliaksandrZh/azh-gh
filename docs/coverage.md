@@ -358,3 +358,24 @@ Key generation and local key-file management are excluded; the consumer supplies
 | `github_variable_delete` | `DELETE {variables_collection}/{name}` | Built-in |
 
 The variable namespace validates scope-specific target fields and supports repository, organization, and environment scopes. Actions secrets remain pending until GitHub's required public-key sealed-box encryption path is implemented and tested.
+
+
+### Repository labels
+
+| Operation name | GitHub API | Status |
+|---|---|---|
+| `github_label_list` | `GET /repos/{owner}/{repo}/labels` | Built-in |
+| `github_label_get` | `GET /repos/{owner}/{repo}/labels/{name}` | Built-in |
+| `github_label_create` | `POST /repos/{owner}/{repo}/labels` | Built-in |
+| `github_label_update` | `PATCH /repos/{owner}/{repo}/labels/{name}` | Built-in |
+| `github_label_delete` | `DELETE /repos/{owner}/{repo}/labels/{name}` | Built-in |
+
+### Milestones
+
+| Operation name | GitHub API | Status |
+|---|---|---|
+| `github_milestone_list` | `GET /repos/{owner}/{repo}/milestones` | Built-in |
+| `github_milestone_get` | `GET /repos/{owner}/{repo}/milestones/{number}` | Built-in |
+| `github_milestone_create` | `POST /repos/{owner}/{repo}/milestones` | Built-in |
+| `github_milestone_update` | `PATCH /repos/{owner}/{repo}/milestones/{number}` | Built-in |
+| `github_milestone_delete` | `DELETE /repos/{owner}/{repo}/milestones/{number}` | Built-in |
