@@ -197,7 +197,7 @@ function createScopeOperations(
     {
       name: `${prefix}_list`,
       domain: "package",
-      action: `${scope}-list`,
+      action: `${scopeSlug(scope)}-list`,
       description: `List GitHub Packages in the ${scope === "authenticatedUser" ? "authenticated user's" : scope === "organization" ? "organization's" : "user's"} namespace for one package type.`,
       access: "read",
       inputSchema: objectInput(
@@ -234,7 +234,7 @@ function createScopeOperations(
     {
       name: `${prefix}_get`,
       domain: "package",
-      action: `${scope}-get`,
+      action: `${scopeSlug(scope)}-get`,
       description: `Get package metadata from the ${scope} namespace.`,
       access: "read",
       inputSchema: objectInput(packageIdentity, packageRequired),
@@ -252,7 +252,7 @@ function createScopeOperations(
     {
       name: `${prefix}_delete`,
       domain: "package",
-      action: `${scope}-delete`,
+      action: `${scopeSlug(scope)}-delete`,
       description: `Delete a package from the ${scope} namespace. Public packages with a version exceeding GitHub's 5,000 download limit cannot be deleted through this endpoint.`,
       access: "destructive",
       inputSchema: objectInput(packageIdentity, packageRequired),
@@ -270,7 +270,7 @@ function createScopeOperations(
     {
       name: `${prefix}_restore`,
       domain: "package",
-      action: `${scope}-restore`,
+      action: `${scopeSlug(scope)}-restore`,
       description: `Restore a deleted package in the ${scope} namespace. GitHub allows restoration within 30 days when the package namespace is still available.`,
       access: "write",
       inputSchema: objectInput(
@@ -295,7 +295,7 @@ function createScopeOperations(
     {
       name: `${prefix}_list_versions`,
       domain: "package",
-      action: `${scope}-list-versions`,
+      action: `${scopeSlug(scope)}-list-versions`,
       description: `List active or deleted versions of a package in the ${scope} namespace.`,
       access: "read",
       inputSchema: objectInput(
@@ -330,7 +330,7 @@ function createScopeOperations(
     {
       name: `${prefix}_get_version`,
       domain: "package",
-      action: `${scope}-get-version`,
+      action: `${scopeSlug(scope)}-get-version`,
       description: `Get package version metadata from the ${scope} namespace.`,
       access: "read",
       inputSchema: objectInput(versionIdentity, versionRequired),
@@ -348,7 +348,7 @@ function createScopeOperations(
     {
       name: `${prefix}_delete_version`,
       domain: "package",
-      action: `${scope}-delete-version`,
+      action: `${scopeSlug(scope)}-delete-version`,
       description: `Delete a package version in the ${scope} namespace. Public versions with more than 5,000 downloads cannot be deleted.`,
       access: "destructive",
       inputSchema: objectInput(versionIdentity, versionRequired),
@@ -366,7 +366,7 @@ function createScopeOperations(
     {
       name: `${prefix}_restore_version`,
       domain: "package",
-      action: `${scope}-restore-version`,
+      action: `${scopeSlug(scope)}-restore-version`,
       description: `Restore a deleted package version in the ${scope} namespace. GitHub allows restoration within 30 days when the version is still available.`,
       access: "write",
       inputSchema: objectInput(versionIdentity, versionRequired),
@@ -384,7 +384,7 @@ function createScopeOperations(
     {
       name: `${prefix}_list_docker_migration_conflicts`,
       domain: "package",
-      action: `${scope}-list-docker-migration-conflicts`,
+      action: `${scopeSlug(scope)}-list-docker-migration-conflicts`,
       description: `List packages in the ${scope} namespace that encountered conflicts during Docker registry migration.`,
       access: "read",
       inputSchema: objectInput(properties, required),
