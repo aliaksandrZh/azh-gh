@@ -77,3 +77,10 @@ export type {
   GitHubBranch,
   GitHubRepository,
 } from "./operations/github-domain-types.ts";
+
+export type { GitHubIssuesApi } from "./operations/issue/issue.operations.ts";
+
+export type {
+  GitHubIssue,
+  GitHubIssueComment,
+} from "./operations/github-domain-types.ts";
