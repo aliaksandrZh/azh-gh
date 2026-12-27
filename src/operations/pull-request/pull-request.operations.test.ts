@@ -474,6 +474,193 @@ describe("GitHub pull request operations", () => {
     });
   });
 
+  it("returns merge state, review decision, merge commit, and auto-merge metadata", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async (_input, init) => {
+      const payload = JSON.parse(String(init?.body)) as {
+        operationName: string;
+        variables: Record<string, unknown>;
+      };
+      expect(payload.operationName).toBe("PullRequestMergeMetadata");
+      expect(payload.variables).toEqual({
+        owner: "octo-org",
+        repo: "octo-repo",
+        number: 17,
+      });
+      return Response.json({
+        data: {
+          repository: {
+            pullRequest: {
+              id: "PR_NODE_17",
+              number: 17,
+              isDraft: false,
+              merged: false,
+              mergedAt: null,
+              mergedBy: null,
+              mergeable: "MERGEABLE",
+              mergeStateStatus: "CLEAN",
+              reviewDecision: "APPROVED",
+              mergeCommit: null,
+              autoMergeRequest: {
+                mergeMethod: "SQUASH",
+                enabledAt: "2026-12-27T00:00:00Z",
+              },
+            },
+          },
+        },
+      });
+    });
+    const github = createGitHubClient({ ...options, fetch });
+
+    const metadata = await github.pullRequests.getMergeMetadata({
+      owner: "octo-org",
+      repo: "octo-repo",
+      pullRequestNumber: 17,
+    });
+
+    expect(metadata).toMatchObject({
+      mergeable: "MERGEABLE",
+      mergeStateStatus: "CLEAN",
+      reviewDecision: "APPROVED",
+      autoMergeRequest: { mergeMethod: "SQUASH" },
+    });
+  });
+
+  it("paginates the GraphQL check and status context rollup", async () => {
+    const cursors: Array<string | null> = [];
+    const fetch = vi.fn<typeof globalThis.fetch>(async (_input, init) => {
+      const payload = JSON.parse(String(init?.body)) as {
+        operationName: string;
+        variables: {
+          owner: string;
+          repo: string;
+          number: number;
+          after: string | null;
+        };
+      };
+      expect(payload.operationName).toBe("PullRequestStatusCheckRollup");
+      expect(payload.variables).toMatchObject({
+        owner: "octo-org",
+        repo: "octo-repo",
+        number: 18,
+      });
+      cursors.push(payload.variables.after);
+      const isFirstPage = payload.variables.after === null;
+      return Response.json({
+        data: {
+          repository: {
+            pullRequest: {
+              statusCheckRollup: {
+                state: "SUCCESS",
+                contexts: {
+                  nodes: isFirstPage
+                    ? [
+                        {
+                          __typename: "CheckRun",
+                          id: "CHECK_1",
+                          name: "CI",
+                          status: "COMPLETED",
+                          conclusion: "SUCCESS",
+                        },
+                      ]
+                    : [
+                        {
+                          __typename: "StatusContext",
+                          id: "STATUS_1",
+                          context: "deploy",
+                          state: "SUCCESS",
+                          targetUrl: "https://ci.example.test/deploy",
+                        },
+                      ],
+                  pageInfo: isFirstPage
+                    ? { endCursor: "rollup-cursor-1", hasNextPage: true }
+                    : { endCursor: null, hasNextPage: false },
+                },
+              },
+            },
+          },
+        },
+      });
+    });
+    const github = createGitHubClient({ ...options, fetch });
+
+    const contexts = await github.pullRequests.listStatusCheckRollupContexts({
+      owner: "octo-org",
+      repo: "octo-repo",
+      pullRequestNumber: 18,
+    });
+
+    expect(contexts).toEqual([
+      {
+        __typename: "CheckRun",
+        id: "CHECK_1",
+        name: "CI",
+        status: "COMPLETED",
+        conclusion: "SUCCESS",
+      },
+      {
+        __typename: "StatusContext",
+        id: "STATUS_1",
+        context: "deploy",
+        state: "SUCCESS",
+        targetUrl: "https://ci.example.test/deploy",
+      },
+    ]);
+    expect(cursors).toEqual([null, "rollup-cursor-1"]);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("returns an empty list when the pull request has no status check rollup", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () =>
+      Response.json({
+        data: {
+          repository: {
+            pullRequest: { statusCheckRollup: null },
+          },
+        },
+      }),
+    );
+    const github = createGitHubClient({ ...options, fetch });
+
+    await expect(
+      github.pullRequests.listStatusCheckRollupContexts({
+        owner: "octo-org",
+        repo: "octo-repo",
+        pullRequestNumber: 19,
+      }),
+    ).resolves.toEqual([]);
+  });
+
+  it("lists check suites for the pull request head ref", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(Response.json({ head: { sha: "head-sha-20" } }))
+      .mockImplementationOnce(async input => {
+        const url = new URL(String(input));
+        expect(url.pathname).toBe(
+          "/api/v3/repos/octo-org/octo-repo/commits/head-sha-20/check-suites",
+        );
+        expect(url.searchParams.get("app_id")).toBe("123");
+        expect(url.searchParams.get("per_page")).toBe("50");
+        return Response.json({
+          total_count: 1,
+          check_suites: [{ id: 401, app: { id: 123 }, status: "completed" }],
+        });
+      });
+    const github = createGitHubClient({ ...options, fetch });
+
+    const checkSuites = await github.pullRequests.listCheckSuites({
+      owner: "octo-org",
+      repo: "octo-repo",
+      pullRequestNumber: 20,
+      app_id: 123,
+      per_page: 50,
+    });
+
+    expect(checkSuites).toMatchObject({
+      total_count: 1,
+      check_suites: [{ id: 401, status: "completed" }],
+    });
+  });
+
   it("validates pull request inputs before calling GitHub", async () => {
     const fetch = vi.fn<typeof globalThis.fetch>();
     const github = createGitHubClient({ ...options, fetch });
