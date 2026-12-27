@@ -123,6 +123,17 @@ export interface GitHubWorkflowArtifact extends GitHubApiRecord {
   readonly archive_download_url: string;
 }
 
+export interface GitHubRuleset extends GitHubApiRecord {
+  readonly id: number;
+  readonly name: string;
+  readonly target: string;
+  readonly source: string;
+  readonly enforcement: "active" | "evaluate" | "disabled";
+  readonly rules?: readonly GitHubApiRecord[];
+  readonly conditions?: GitHubApiRecord;
+  readonly bypass_actors?: readonly GitHubApiRecord[];
+}
+
 export interface GitHubGist extends GitHubApiRecord {
   readonly id: string;
   readonly description: string | null;
