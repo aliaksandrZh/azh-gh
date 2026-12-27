@@ -273,10 +273,11 @@ describe("GitHub issue operations", () => {
       };
       operations.push(payload.query);
       expect(payload.variables.issueId).toBe("ISSUE_NODE_43");
+      const isUnpin = payload.query.includes("unpinIssue");
       return Response.json({
         data: {
-          [payload.query.includes("pinIssue") ? "pinIssue" : "unpinIssue"]: {
-            issue: { id: "ISSUE_NODE_43", isPinned: payload.query.includes("pinIssue") },
+          [isUnpin ? "unpinIssue" : "pinIssue"]: {
+            issue: { id: "ISSUE_NODE_43", isPinned: !isUnpin },
           },
         },
       });
