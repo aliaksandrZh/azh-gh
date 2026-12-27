@@ -261,6 +261,217 @@ describe("GitHub pull request operations", () => {
     });
   });
 
+  it("creates a revert pull request through the GraphQL revert mutation", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>()
+      .mockImplementationOnce(async () =>
+        Response.json({
+          node_id: "PR_NODE_12",
+          number: 12,
+          title: "Merged feature",
+          state: "closed",
+          draft: false,
+          head: { ref: "feature" },
+          base: { ref: "main" },
+          html_url: "https://example.test/pulls/12",
+        }),
+      )
+      .mockImplementationOnce(async (_input, init) => {
+        const payload = JSON.parse(String(init?.body)) as {
+          operationName: string;
+          variables: { pullRequestId: string; title: string; body: string; draft: boolean };
+        };
+        expect(payload.operationName).toBe("RevertPullRequest");
+        expect(payload.variables).toEqual({
+          pullRequestId: "PR_NODE_12",
+          title: "Revert feature",
+          body: "Revert description",
+          draft: true,
+        });
+        return Response.json({
+          data: {
+            revertPullRequest: {
+              revertPullRequest: {
+                number: 13,
+                title: "Revert feature",
+                state: "open",
+                draft: true,
+                head: { ref: "revert-12" },
+                base: { ref: "main" },
+                html_url: "https://example.test/pulls/13",
+              },
+            },
+          },
+        });
+      });
+    const github = createGitHubClient({ ...options, fetch });
+
+    const revert = await github.pullRequests.revert({
+      owner: "octo-org",
+      repo: "octo-repo",
+      pullRequestNumber: 12,
+      title: "Revert feature",
+      body: "Revert description",
+      draft: true,
+    });
+
+    expect(revert.number).toBe(13);
+    expect(revert.draft).toBe(true);
+    expect(github.operations.get("github_pull_request_revert")?.access).toBe("write");
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("enables and disables auto-merge through GraphQL", async () => {
+    const calls: Array<{ operationName: string; variables: Record<string, unknown> }> = [];
+    const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
+      const url = new URL(String(input));
+      if (url.pathname.endsWith("/pulls/14")) {
+        return Response.json({
+          node_id: "PR_NODE_14",
+          number: 14,
+          title: "Auto merge",
+          state: "open",
+          draft: false,
+          head: { sha: "expected-head" },
+          base: { ref: "main" },
+          html_url: "https://example.test/pulls/14",
+        });
+      }
+
+      const payload = JSON.parse(String(init?.body)) as {
+        operationName: string;
+        variables: Record<string, unknown>;
+      };
+      calls.push(payload);
+      if (payload.operationName === "EnablePullRequestAutoMerge") {
+        return Response.json({
+          data: {
+            enablePullRequestAutoMerge: {
+              pullRequest: {
+                id: "PR_NODE_14",
+                autoMergeRequest: { mergeMethod: "SQUASH", enabledAt: "2026-12-27T00:00:00Z" },
+              },
+            },
+          },
+        });
+      }
+      return Response.json({
+        data: {
+          disablePullRequestAutoMerge: {
+            pullRequest: { id: "PR_NODE_14", autoMergeRequest: null },
+          },
+        },
+      });
+    });
+    const github = createGitHubClient({ ...options, fetch });
+    const identity = {
+      owner: "octo-org",
+      repo: "octo-repo",
+      pullRequestNumber: 14,
+    };
+
+    const enabled = await github.pullRequests.enableAutoMerge({
+      ...identity,
+      mergeMethod: "SQUASH",
+      expectedHeadSha: "expected-head",
+      commitHeadline: "Squash feature",
+      includeStack: false,
+    });
+    const disabled = await github.pullRequests.disableAutoMerge(identity);
+
+    expect(enabled).toMatchObject({
+      enablePullRequestAutoMerge: {
+        pullRequest: { autoMergeRequest: { mergeMethod: "SQUASH" } },
+      },
+    });
+    expect(disabled).toMatchObject({
+      disablePullRequestAutoMerge: {
+        pullRequest: { autoMergeRequest: null },
+      },
+    });
+    expect(calls).toEqual([
+      {
+        operationName: "EnablePullRequestAutoMerge",
+        variables: {
+          pullRequestId: "PR_NODE_14",
+          mergeMethod: "SQUASH",
+          expectedHeadOid: "expected-head",
+          commitHeadline: "Squash feature",
+          includeStack: false,
+        },
+      },
+      {
+        operationName: "DisablePullRequestAutoMerge",
+        variables: { pullRequestId: "PR_NODE_14" },
+      },
+    ]);
+  });
+
+  it("lists check runs for the pull request head ref", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>()
+      .mockImplementationOnce(async input => {
+        expect(String(input)).toBe(
+          "https://api.example.test/api/v3/repos/octo-org/octo-repo/pulls/15",
+        );
+        return Response.json({ head: { sha: "head-sha-15" } });
+      })
+      .mockImplementationOnce(async input => {
+        const url = new URL(String(input));
+        expect(url.pathname).toBe(
+          "/api/v3/repos/octo-org/octo-repo/commits/head-sha-15/check-runs",
+        );
+        expect(url.searchParams.get("check_name")).toBe("CI");
+        expect(url.searchParams.get("status")).toBe("completed");
+        expect(url.searchParams.get("filter")).toBe("all");
+        return Response.json({
+          total_count: 1,
+          check_runs: [{ id: 21, name: "CI", status: "completed", conclusion: "success" }],
+        });
+      });
+    const github = createGitHubClient({ ...options, fetch });
+
+    const checks = await github.pullRequests.listCheckRuns({
+      owner: "octo-org",
+      repo: "octo-repo",
+      pullRequestNumber: 15,
+      check_name: "CI",
+      status: "completed",
+      filter: "all",
+    });
+
+    expect(checks).toMatchObject({
+      total_count: 1,
+      check_runs: [{ name: "CI", conclusion: "success" }],
+    });
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("gets the combined commit status for the pull request head", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(Response.json({ head: { sha: "head-sha-16" } }))
+      .mockImplementationOnce(async input => {
+        expect(new URL(String(input)).pathname).toBe(
+          "/api/v3/repos/octo-org/octo-repo/commits/head-sha-16/status",
+        );
+        return Response.json({
+          state: "success",
+          total_count: 2,
+          statuses: [{ context: "build", state: "success" }],
+        });
+      });
+    const github = createGitHubClient({ ...options, fetch });
+
+    const status = await github.pullRequests.getCommitStatus({
+      owner: "octo-org",
+      repo: "octo-repo",
+      pullRequestNumber: 16,
+    });
+
+    expect(status).toMatchObject({
+      state: "success",
+      total_count: 2,
+    });
+  });
+
   it("validates pull request inputs before calling GitHub", async () => {
     const fetch = vi.fn<typeof globalThis.fetch>();
     const github = createGitHubClient({ ...options, fetch });
