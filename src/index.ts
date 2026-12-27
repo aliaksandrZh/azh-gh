@@ -328,3 +328,25 @@ export type {
   GitHubPackage,
   GitHubPackageVersion,
 } from "./operations/github-domain-types.ts";
+
+export type {
+  GitHubAttestationsApi,
+  GitHubRepositoryAttestationsApi,
+  GitHubAttestationScopeApi,
+  GitHubOrganizationAttestationsApi,
+  GitHubRepositoryAttestationTarget,
+  GitHubOrganizationAttestationTarget,
+  GitHubUserAttestationTarget,
+  GitHubAttestationListOptions,
+  GitHubAttestationSubjectDigestInput,
+  GitHubAttestationBulkInput,
+  GitHubAttestationDeleteByIdInput,
+  GitHubRepositoryAttestationCreateInput,
+} from "./operations/attestation/attestation.operations.ts";
+export type {
+  GitHubAttestation,
+  GitHubAttestationList,
+  GitHubAttestationCreated,
+  GitHubAttestationRepository,
+  GitHubSigstoreBundle,
+} from "./operations/github-domain-types.ts";
