@@ -1,6 +1,7 @@
 import type { GitHubRestClient, GitHubQuery } from "../../client/github-api-types.ts";
 import type { GitHubOperationDefinition } from "../operation.ts";
 import { GitHubOperationRegistry } from "../operation-registry.ts";
+import { encodeRepositoryPath, repositoryPath } from "../github-paths.ts";
 import {
   integerProperty,
   objectInput,
@@ -547,21 +548,6 @@ const repositoryOperations = [
     },
   },
 ] satisfies readonly GitHubOperationDefinition<never, unknown>[];
-
-function repositoryPath(input: RepositoryIdentity): string {
-  return `/repos/${encodeURIComponent(input.owner)}/${encodeURIComponent(input.repo)}`;
-}
-
-function encodeRepositoryPath(path: string): string {
-  if (
-    path.startsWith("/") ||
-    path.endsWith("/") ||
-    path.split("/").some(segment => segment === "" || segment === "." || segment === "..")
-  ) {
-    throw new Error("Repository content path must be a relative path without empty or traversal segments");
-  }
-  return path.split("/").map(segment => encodeURIComponent(segment)).join("/");
-}
 
 export function registerRepositoryOperations(
   registry: GitHubOperationRegistry,
