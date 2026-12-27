@@ -124,6 +124,98 @@ describe("GitHub REST client", () => {
     expect(fetch).toHaveBeenCalledOnce();
   });
 
+  it("downloads a redirected GitHub asset without forwarding credentials", async () => {
+    const binary = new Uint8Array([0, 255, 42]);
+    const fetch = vi.fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(
+        new Response(null, {
+          status: 302,
+          headers: {
+            location: "https://objects.githubusercontent.com/github-production/asset.zip?signature=signed",
+          },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(binary, {
+          status: 200,
+          headers: { "content-type": "application/zip" },
+        }),
+      );
+    const client = createGitHubRestClient({ ...baseOptions, fetch });
+
+    const response = await client.download({
+      path: "/repos/a/b/actions/artifacts/123/zip",
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("application/zip");
+    expect([...new Uint8Array(await response.arrayBuffer())]).toEqual([0, 255, 42]);
+    expect(new Headers(fetch.mock.calls[0]?.[1]?.headers).get("authorization")).toBe(
+      "Bearer consumer-token",
+    );
+    expect(new Headers(fetch.mock.calls[1]?.[1]?.headers).get("authorization")).toBeNull();
+    expect(fetch.mock.calls[1]?.[1]?.credentials).toBe("omit");
+    expect(fetch.mock.calls[1]?.[1]?.redirect).toBe("manual");
+  });
+
+  it("rejects download redirects to hosts outside the allowlist", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () =>
+      new Response(null, {
+        status: 302,
+        headers: { location: "https://attacker.example/payload.zip?signature=secret" },
+      }),
+    );
+    const client = createGitHubRestClient({ ...baseOptions, fetch });
+
+    await expect(
+      client.download({ path: "/repos/a/b/actions/artifacts/123/zip" }),
+    ).rejects.toBeInstanceOf(GitHubConfigurationError);
+
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  it("rejects insecure or credential-bearing download redirects", async () => {
+    for (const location of [
+      "http://objects.githubusercontent.com/asset.zip",
+      "https://user:pass@objects.githubusercontent.com/asset.zip",
+      "https://objects.githubusercontent.com:8443/asset.zip",
+    ]) {
+      const fetch = vi.fn<typeof globalThis.fetch>(async () =>
+        new Response(null, { status: 302, headers: { location } }),
+      );
+      const client = createGitHubRestClient({ ...baseOptions, fetch });
+
+      await expect(
+        client.download({ path: "/repos/a/b/actions/artifacts/123/zip" }),
+      ).rejects.toBeInstanceOf(GitHubConfigurationError);
+      expect(fetch).toHaveBeenCalledOnce();
+    }
+  });
+
+  it("supports consumer-configured download hosts", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(
+        new Response(null, {
+          status: 302,
+          headers: { location: "https://downloads.enterprise.example/asset.zip?sig=abc" },
+        }),
+      )
+      .mockResolvedValueOnce(new Response("asset"));
+    const client = createGitHubRestClient({
+      ...baseOptions,
+      downloadHosts: ["downloads.enterprise.example"],
+      fetch,
+    });
+
+    const response = await client.download({
+      path: "/repos/a/b/actions/artifacts/123/zip",
+    });
+
+    await expect(response.text()).resolves.toBe("asset");
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(new Headers(fetch.mock.calls[1]?.[1]?.headers).get("authorization")).toBeNull();
+  });
+
   it("preserves text and binary responses through requestRaw", async () => {
     const binary = new Uint8Array([0, 255, 42]);
     const fetch = vi.fn<typeof globalThis.fetch>(async input => {
