@@ -5,7 +5,7 @@ import {
   objectInput,
   stringProperty,
 } from "../input-schema.ts";
-import type { GitHubGist } from "../github-domain-types.ts";
+import type { GitHubGist, GitHubGistComment } from "../github-domain-types.ts";
 
 type GistIdentity = { readonly gistId: string };
 
@@ -26,12 +26,34 @@ type GistListInput = {
   readonly page?: number;
 };
 
+type GistCommentListInput = GistIdentity & {
+  readonly per_page?: number;
+  readonly page?: number;
+};
+
+type GistCommentIdentity = GistIdentity & {
+  readonly commentId: number;
+};
+
+type GistCommentCreateInput = GistIdentity & {
+  readonly body: string;
+};
+
+type GistCommentUpdateInput = GistCommentIdentity & {
+  readonly body: string;
+};
+
 export interface GitHubGistsApi {
   list(input?: GistListInput, signal?: AbortSignal): Promise<readonly GitHubGist[]>;
   get(input: GistIdentity, signal?: AbortSignal): Promise<GitHubGist>;
   create(input: GistCreateInput, signal?: AbortSignal): Promise<GitHubGist>;
   update(input: GistUpdateInput, signal?: AbortSignal): Promise<GitHubGist>;
   delete(input: GistIdentity, signal?: AbortSignal): Promise<void>;
+  listComments(input: GistCommentListInput, signal?: AbortSignal): Promise<readonly GitHubGistComment[]>;
+  getComment(input: GistCommentIdentity, signal?: AbortSignal): Promise<GitHubGistComment>;
+  createComment(input: GistCommentCreateInput, signal?: AbortSignal): Promise<GitHubGistComment>;
+  updateComment(input: GistCommentUpdateInput, signal?: AbortSignal): Promise<GitHubGistComment>;
+  deleteComment(input: GistCommentIdentity, signal?: AbortSignal): Promise<void>;
 }
 
 const gistIdentitySchema = objectInput(
@@ -179,6 +201,136 @@ const gistOperations = [
       });
     },
   },
+  {
+    name: "github_gist_list_comments",
+    domain: "gist",
+    action: "list-comments",
+    description: "List comments on a gist with pagination.",
+    access: "read",
+    inputSchema: objectInput(
+      {
+        gistId: stringProperty("Gist ID."),
+        per_page: integerProperty("Number of comments per page.", 1),
+        page: integerProperty("Page number.", 1),
+      },
+      ["gistId"],
+    ),
+    execute: async (
+      input: GistCommentListInput,
+      { github, signal },
+    ): Promise<readonly GitHubGistComment[]> => {
+      const response = await github.rest.request<readonly GitHubGistComment[]>({
+        path: `/gists/${encodeURIComponent(input.gistId)}/comments`,
+        query: {
+          ...(input.per_page === undefined ? {} : { per_page: input.per_page }),
+          ...(input.page === undefined ? {} : { page: input.page }),
+        },
+        signal,
+      });
+      return response.data ?? [];
+    },
+  },
+  {
+    name: "github_gist_get_comment",
+    domain: "gist",
+    action: "get-comment",
+    description: "Get a comment on a gist.",
+    access: "read",
+    inputSchema: objectInput(
+      {
+        gistId: stringProperty("Gist ID."),
+        commentId: integerProperty("Gist comment ID."),
+      },
+      ["gistId", "commentId"],
+    ),
+    execute: async (
+      input: GistCommentIdentity,
+      { github, signal },
+    ): Promise<GitHubGistComment> => {
+      const response = await github.rest.request<GitHubGistComment>({
+        path: `/gists/${encodeURIComponent(input.gistId)}/comments/${input.commentId}`,
+        signal,
+      });
+      return response.data as GitHubGistComment;
+    },
+  },
+  {
+    name: "github_gist_create_comment",
+    domain: "gist",
+    action: "create-comment",
+    description: "Create a comment on a gist.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        gistId: stringProperty("Gist ID."),
+        body: stringProperty("Comment text."),
+      },
+      ["gistId", "body"],
+    ),
+    execute: async (
+      input: GistCommentCreateInput,
+      { github, signal },
+    ): Promise<GitHubGistComment> => {
+      const response = await github.rest.request<GitHubGistComment>({
+        method: "POST",
+        path: `/gists/${encodeURIComponent(input.gistId)}/comments`,
+        body: { body: input.body },
+        signal,
+      });
+      return response.data as GitHubGistComment;
+    },
+  },
+  {
+    name: "github_gist_update_comment",
+    domain: "gist",
+    action: "update-comment",
+    description: "Update a comment on a gist.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        gistId: stringProperty("Gist ID."),
+        commentId: integerProperty("Gist comment ID."),
+        body: stringProperty("Replacement comment text."),
+      },
+      ["gistId", "commentId", "body"],
+    ),
+    execute: async (
+      input: GistCommentUpdateInput,
+      { github, signal },
+    ): Promise<GitHubGistComment> => {
+      const response = await github.rest.request<GitHubGistComment>({
+        method: "PATCH",
+        path: `/gists/${encodeURIComponent(input.gistId)}/comments/${input.commentId}`,
+        body: { body: input.body },
+        signal,
+      });
+      return response.data as GitHubGistComment;
+    },
+  },
+  {
+    name: "github_gist_delete_comment",
+    domain: "gist",
+    action: "delete-comment",
+    description: "Delete a comment from a gist.",
+    access: "destructive",
+    inputSchema: objectInput(
+      {
+        gistId: stringProperty("Gist ID."),
+        commentId: integerProperty("Gist comment ID."),
+      },
+      ["gistId", "commentId"],
+    ),
+    execute: async (
+      input: GistCommentIdentity,
+      { github, signal },
+    ): Promise<void> => {
+      await github.rest.request({
+        method: "DELETE",
+        path: `/gists/${encodeURIComponent(input.gistId)}/comments/${input.commentId}`,
+        signal,
+      });
+    },
+  },
 ] satisfies readonly GitHubOperationDefinition<never, unknown>[];
 
 export function registerGistOperations(
@@ -202,5 +354,15 @@ export function registerGistOperations(
       invoke("github_gist_update", input, signal),
     delete: (input, signal) =>
       invoke("github_gist_delete", input, signal),
+    listComments: (input, signal) =>
+      invoke("github_gist_list_comments", input, signal),
+    getComment: (input, signal) =>
+      invoke("github_gist_get_comment", input, signal),
+    createComment: (input, signal) =>
+      invoke("github_gist_create_comment", input, signal),
+    updateComment: (input, signal) =>
+      invoke("github_gist_update_comment", input, signal),
+    deleteComment: (input, signal) =>
+      invoke("github_gist_delete_comment", input, signal),
   };
 }
