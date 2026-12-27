@@ -156,7 +156,11 @@ describe("GitHub MCP tools", () => {
     });
 
     expect(result.isError).toBe(true);
-    expect(result.content[0]?.text).toContain("output limit");
+    const output = result.content[0];
+    expect(output?.type).toBe("text");
+    if (output?.type === "text") {
+      expect(output.text).toContain("output limit");
+    }
   });
 
   it("returns a tool error for unknown tool names and invalid inputs", async () => {
