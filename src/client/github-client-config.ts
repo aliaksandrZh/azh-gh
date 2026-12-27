@@ -34,6 +34,7 @@ export interface NormalizedGitHubClientOptions {
   readonly restBaseUrl: URL;
   readonly graphqlUrl: URL;
   readonly webBaseUrl: URL;
+  readonly uploadBaseUrl: URL;
   readonly apiVersion: string;
   readonly userAgent: string;
   readonly fetch: typeof globalThis.fetch;
@@ -49,6 +50,11 @@ export function normalizeGitHubClientOptions(
   const restBaseUrl = normalizeEndpoint(endpoints.restBaseUrl, "REST");
   const graphqlUrl = normalizeEndpoint(endpoints.graphqlUrl, "GraphQL");
   const webBaseUrl = normalizeEndpoint(endpoints.webBaseUrl, "web");
+  const uploadBaseUrl = endpoints.uploadBaseUrl === undefined
+    ? restBaseUrl.hostname === "api.github.com"
+      ? normalizeEndpoint("https://uploads.github.com", "upload")
+      : restBaseUrl
+    : normalizeEndpoint(endpoints.uploadBaseUrl, "upload");
 
   const timeoutMs = options.timeoutMs ?? 30_000;
   if (!Number.isInteger(timeoutMs) || timeoutMs <= 0 || timeoutMs > 2_147_483_647) {
@@ -77,6 +83,7 @@ export function normalizeGitHubClientOptions(
     restBaseUrl,
     graphqlUrl,
     webBaseUrl,
+    uploadBaseUrl,
     apiVersion,
     userAgent,
     fetch: options.fetch ?? globalThis.fetch,
