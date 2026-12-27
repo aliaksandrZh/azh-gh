@@ -122,3 +122,29 @@ export interface GitHubWorkflowArtifact extends GitHubApiRecord {
   readonly size_in_bytes: number;
   readonly archive_download_url: string;
 }
+
+export interface GitHubGist extends GitHubApiRecord {
+  readonly id: string;
+  readonly description: string | null;
+  readonly public: boolean;
+  readonly html_url: string;
+  readonly files: Readonly<Record<string, GitHubApiRecord>>;
+}
+
+export interface GitHubRelease extends GitHubApiRecord {
+  readonly id: number;
+  readonly tag_name: string;
+  readonly name: string | null;
+  readonly draft: boolean;
+  readonly prerelease: boolean;
+  readonly html_url: string;
+  readonly upload_url: string;
+}
+
+export interface GitHubReleaseAsset extends GitHubApiRecord {
+  readonly id: number;
+  readonly name: string;
+  readonly size: number;
+  readonly content_type: string;
+  readonly browser_download_url: string;
+}
