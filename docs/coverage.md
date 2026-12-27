@@ -176,3 +176,33 @@ Credential storage and authentication flows, shell/browser/editor interaction, l
 | `github_actions_download_run_logs` | `GET .../actions/runs/{run_id}/logs` with safe redirect handling | Built-in |
 
 The remaining typed Actions work is a cancellable bounded watch/poll helper and additional run/job metadata. Generic REST covers other documented Actions endpoints.
+
+
+### Gists
+
+| Operation name | GitHub API | Status |
+|---|---|---|
+| `github_gist_list` | `GET /gists` | Built-in |
+| `github_gist_get` | `GET /gists/{gist_id}` | Built-in |
+| `github_gist_create` | `POST /gists` | Built-in |
+| `github_gist_update` | `PATCH /gists/{gist_id}` | Built-in |
+| `github_gist_delete` | `DELETE /gists/{gist_id}` | Built-in |
+
+Remaining Gist work: rename and comment operations where supported by the remote API. Local clone remains excluded.
+
+### Releases
+
+| Operation name | GitHub API | Status |
+|---|---|---|
+| `github_release_list` | `GET /repos/{owner}/{repo}/releases` | Built-in |
+| `github_release_get` | `GET .../releases/{release_id}` | Built-in |
+| `github_release_get_by_tag` | `GET .../releases/tags/{tag_name}` | Built-in |
+| `github_release_get_latest` | `GET .../releases/latest` | Built-in |
+| `github_release_create` | `POST .../releases` | Built-in |
+| `github_release_update` | `PATCH .../releases/{release_id}` | Built-in |
+| `github_release_delete` | `DELETE .../releases/{release_id}` | Built-in |
+| `github_release_list_assets` | `GET .../releases/{release_id}/assets` | Built-in |
+| `github_release_delete_asset` | `DELETE .../releases/assets/{asset_id}` | Built-in |
+| `github_release_download_asset` | `GET .../releases/assets/{asset_id}` with safe redirect handling | Built-in |
+
+Remaining Release work: upload assets, verify/attestation flows, and dedicated upload-host validation.
