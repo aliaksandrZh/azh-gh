@@ -382,16 +382,186 @@ describe("GitHub repository operations", () => {
     ]);
   });
 
+  it("gets and replaces branch protection for branch names containing slashes", async () => {
+    const calls: Array<{ path: string; method?: string; body?: unknown }> = [];
+    const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
+      const url = new URL(String(input));
+      calls.push({
+        path: url.pathname,
+        method: init?.method,
+        ...(init?.body === undefined ? {} : { body: JSON.parse(String(init.body)) }),
+      });
+      if (init?.method === "DELETE") return new Response(null, { status: 204 });
+      return Response.json({
+        required_status_checks: { strict: true, contexts: ["ci"] },
+        enforce_admins: { enabled: true },
+      });
+    });
+    const github = createGitHubClient({ ...options, fetch });
+    const branchIdentity = {
+      owner: "octo-org",
+      repo: "octo-repo",
+      branch: "feature/one",
+    };
+
+    const protection = await github.repositories.getBranchProtection(branchIdentity);
+    const updated = await github.repositories.updateBranchProtection({
+      ...branchIdentity,
+      protection: {
+        required_status_checks: { strict: true, contexts: ["ci", "security"] },
+        enforce_admins: true,
+        required_pull_request_reviews: { required_approving_review_count: 2 },
+      },
+    });
+    await github.repositories.deleteBranchProtection(branchIdentity);
+
+    expect(protection).toMatchObject({
+      required_status_checks: { strict: true, contexts: ["ci"] },
+    });
+    expect(updated).toMatchObject({
+      required_status_checks: { strict: true, contexts: ["ci"] },
+    });
+    expect(calls).toEqual([
+      {
+        path: "/api/v3/repos/octo-org/octo-repo/branches/feature/one/protection",
+        method: "GET",
+      },
+      {
+        path: "/api/v3/repos/octo-org/octo-repo/branches/feature/one/protection",
+        method: "PUT",
+        body: {
+          required_status_checks: { strict: true, contexts: ["ci", "security"] },
+          enforce_admins: true,
+          required_pull_request_reviews: { required_approving_review_count: 2 },
+        },
+      },
+      {
+        path: "/api/v3/repos/octo-org/octo-repo/branches/feature/one/protection",
+        method: "DELETE",
+      },
+    ]);
+  });
+
+  it("gets repository languages and lists contributors with pagination", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async input => {
+      const url = new URL(String(input));
+      if (url.pathname.endsWith("/languages")) {
+        return Response.json({ TypeScript: 10000, JavaScript: 2500 });
+      }
+      expect(url.pathname).toBe("/api/v3/repos/octo-org/octo-repo/contributors");
+      expect(url.searchParams.get("anon")).toBe("1");
+      expect(url.searchParams.get("per_page")).toBe("25");
+      return Response.json([{ login: "octocat", contributions: 50 }]);
+    });
+    const github = createGitHubClient({ ...options, fetch });
+
+    const languages = await github.repositories.getLanguages({
+      owner: "octo-org",
+      repo: "octo-repo",
+    });
+    const contributors = await github.repositories.listContributors({
+      owner: "octo-org",
+      repo: "octo-repo",
+      anon: "1",
+      per_page: 25,
+    });
+
+    expect(languages).toEqual({ TypeScript: 10000, JavaScript: 2500 });
+    expect(contributors).toMatchObject([{ login: "octocat", contributions: 50 }]);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("checks vulnerability and Dependabot security settings", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async input => {
+      const url = new URL(String(input));
+      if (url.pathname.endsWith("/vulnerability-alerts")) {
+        if (url.pathname.includes("/enabled/")) return new Response(null, { status: 204 });
+        return Response.json({ message: "Not Found" }, { status: 404 });
+      }
+      if (url.pathname.endsWith("/automated-security-fixes")) {
+        if (url.pathname.includes("/enabled/")) {
+          return Response.json({ enabled: true, paused: false });
+        }
+        return Response.json({ message: "Not Found" }, { status: 404 });
+      }
+      throw new Error(`Unexpected request path: ${url.pathname}`);
+    });
+    const github = createGitHubClient({ ...options, fetch });
+
+    const enabledIdentity = {
+      owner: "octo-org",
+      repo: "enabled",
+    };
+    const disabledIdentity = {
+      owner: "octo-org",
+      repo: "disabled",
+    };
+
+    await expect(
+      github.repositories.areVulnerabilityAlertsEnabled(enabledIdentity),
+    ).resolves.toBe(true);
+    await expect(
+      github.repositories.areVulnerabilityAlertsEnabled(disabledIdentity),
+    ).resolves.toBe(false);
+    await expect(
+      github.repositories.areAutomatedSecurityFixesEnabled(enabledIdentity),
+    ).resolves.toBe(true);
+    await expect(
+      github.repositories.areAutomatedSecurityFixesEnabled(disabledIdentity),
+    ).resolves.toBe(false);
+    expect(fetch).toHaveBeenCalledTimes(4);
+  });
+
+  it("enables and disables vulnerability alerts and Dependabot security updates", async () => {
+    const calls: Array<{ path: string; method?: string }> = [];
+    const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
+      calls.push({
+        path: new URL(String(input)).pathname,
+        method: init?.method,
+      });
+      return new Response(null, { status: 204 });
+    });
+    const github = createGitHubClient({ ...options, fetch });
+    const identity = { owner: "octo-org", repo: "octo-repo" };
+
+    await github.repositories.enableVulnerabilityAlerts(identity);
+    await github.repositories.disableVulnerabilityAlerts(identity);
+    await github.repositories.enableAutomatedSecurityFixes(identity);
+    await github.repositories.disableAutomatedSecurityFixes(identity);
+
+    expect(calls).toEqual([
+      {
+        path: "/api/v3/repos/octo-org/octo-repo/vulnerability-alerts",
+        method: "PUT",
+      },
+      {
+        path: "/api/v3/repos/octo-org/octo-repo/vulnerability-alerts",
+        method: "DELETE",
+      },
+      {
+        path: "/api/v3/repos/octo-org/octo-repo/automated-security-fixes",
+        method: "PUT",
+      },
+      {
+        path: "/api/v3/repos/octo-org/octo-repo/automated-security-fixes",
+        method: "DELETE",
+      },
+    ]);
+  });
+
   it("registers repository operations with stable unique names", () => {
     const github = createGitHubClient(options);
     const repositoryOperations = github.operations
       .list()
       .filter(operation => operation.domain === "repository");
 
-    expect(repositoryOperations.length).toBeGreaterThan(10);
+    expect(repositoryOperations.length).toBe(47);
     expect(new Set(repositoryOperations.map(operation => operation.name)).size).toBe(
       repositoryOperations.length,
     );
     expect(repositoryOperations.every(operation => operation.name.startsWith("github_repository_"))).toBe(true);
+    expect(github.operations.get("github_repository_update_branch_protection")?.access).toBe("write");
+    expect(github.operations.get("github_repository_delete_branch_protection")?.access).toBe("destructive");
+    expect(github.operations.get("github_repository_disable_vulnerability_alerts")?.access).toBe("destructive");
   });
 });
