@@ -131,6 +131,8 @@ export type {
 } from "./operations/github-domain-types.ts";
 
 export type { GitHubProjectsApi } from "./operations/project/project.operations.ts";
+export type { GitHubRulesetsApi } from "./operations/ruleset/ruleset.operations.ts";
+export type { GitHubRuleset } from "./operations/github-domain-types.ts";
 
 export type {
   GitHubProjectV2,
