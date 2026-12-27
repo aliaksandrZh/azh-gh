@@ -15,6 +15,7 @@ import type {
   GitHubApiRecord,
   GitHubReviewComment,
   GitHubReviewThread,
+  GitHubReviewThreadComment,
 } from "../github-domain-types.ts";
 
 type PullRequestIdentity = {
@@ -57,6 +58,23 @@ type ReviewThreadIdentity = {
   readonly threadId: string;
 };
 
+type ReviewCommentReactionInput = ReviewCommentIdentity & {
+  readonly content: "+1" | "-1" | "laugh" | "confused" | "heart" | "hooray" | "rocket" | "eyes";
+};
+
+type ReviewCommentReactionDeleteInput = ReviewCommentIdentity & {
+  readonly reactionId: number;
+};
+
+type ReviewThreadCommentListResult = {
+  readonly node: {
+    readonly comments: {
+      readonly nodes: readonly GitHubReviewThreadComment[];
+      readonly pageInfo: GitHubGraphQLPageInfo;
+    };
+  } | null;
+};
+
 type ReviewThreadListResult = {
   readonly repository: {
     readonly pullRequest: {
@@ -93,6 +111,22 @@ export interface GitHubReviewsApi {
   ): Promise<readonly GitHubReviewThread[]>;
   resolveThread(input: ReviewThreadIdentity, signal?: AbortSignal): Promise<GitHubApiRecord>;
   unresolveThread(input: ReviewThreadIdentity, signal?: AbortSignal): Promise<GitHubApiRecord>;
+  listCommentReactions(
+    input: ReviewCommentIdentity,
+    signal?: AbortSignal,
+  ): Promise<readonly GitHubApiRecord[]>;
+  addCommentReaction(
+    input: ReviewCommentReactionInput,
+    signal?: AbortSignal,
+  ): Promise<GitHubApiRecord>;
+  deleteCommentReaction(
+    input: ReviewCommentReactionDeleteInput,
+    signal?: AbortSignal,
+  ): Promise<void>;
+  listThreadComments(
+    input: ReviewThreadIdentity,
+    signal?: AbortSignal,
+  ): Promise<readonly GitHubReviewThreadComment[]>;
 }
 
 const pullRequestIdentitySchema = objectInput(
@@ -382,6 +416,134 @@ const reviewOperations = [
       return response.data?.unresolveReviewThread?.thread ?? {};
     },
   },
+  {
+    name: "github_review_list_comment_reactions",
+    domain: "review",
+    action: "list-comment-reactions",
+    description: "List reactions on an inline pull request review comment.",
+    access: "read",
+    inputSchema: commentIdentitySchema,
+    execute: async (
+      input: ReviewCommentIdentity,
+      { github, signal },
+    ): Promise<readonly GitHubApiRecord[]> => {
+      const response = await github.rest.request<readonly GitHubApiRecord[]>({
+        path: `${repositoryPath(input)}/pulls/comments/${input.commentId}/reactions`,
+        signal,
+      });
+      return response.data ?? [];
+    },
+  },
+  {
+    name: "github_review_add_comment_reaction",
+    domain: "review",
+    action: "add-comment-reaction",
+    description: "Add a reaction to an inline pull request review comment.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        ...ownerRepoProperties,
+        commentId: integerProperty("Inline review comment database ID."),
+        content: {
+          type: "string",
+          enum: ["+1", "-1", "laugh", "confused", "heart", "hooray", "rocket", "eyes"],
+        },
+      },
+      ["owner", "repo", "commentId", "content"],
+    ),
+    execute: async (
+      input: ReviewCommentReactionInput,
+      { github, signal },
+    ): Promise<GitHubApiRecord> => {
+      const response = await github.rest.request<GitHubApiRecord>({
+        method: "POST",
+        path: `${repositoryPath(input)}/pulls/comments/${input.commentId}/reactions`,
+        body: { content: input.content },
+        signal,
+      });
+      return response.data as GitHubApiRecord;
+    },
+  },
+  {
+    name: "github_review_delete_comment_reaction",
+    domain: "review",
+    action: "delete-comment-reaction",
+    description: "Remove a reaction from an inline pull request review comment.",
+    access: "destructive",
+    inputSchema: objectInput(
+      {
+        ...ownerRepoProperties,
+        commentId: integerProperty("Inline review comment database ID."),
+        reactionId: integerProperty("Reaction ID."),
+      },
+      ["owner", "repo", "commentId", "reactionId"],
+    ),
+    execute: async (
+      input: ReviewCommentReactionDeleteInput,
+      { github, signal },
+    ): Promise<void> => {
+      await github.rest.request({
+        method: "DELETE",
+        path: `${repositoryPath(input)}/pulls/comments/${input.commentId}/reactions/${input.reactionId}`,
+        signal,
+      });
+    },
+  },
+  {
+    name: "github_review_list_thread_comments",
+    domain: "review",
+    action: "list-thread-comments",
+    description: "List every comment in a review thread using bounded GraphQL cursor pagination.",
+    access: "read",
+    inputSchema: objectInput(
+      { threadId: stringProperty("GraphQL node ID of the pull request review thread.") },
+      ["threadId"],
+    ),
+    execute: async (
+      input: ReviewThreadIdentity,
+      { github, signal },
+    ): Promise<readonly GitHubReviewThreadComment[]> => {
+      const result = await github.graphql.paginate<ReviewThreadCommentListResult, GitHubReviewThreadComment>(
+        {
+          query: `query PullRequestReviewThreadComments($threadId: ID!, $after: String) {
+            node(id: $threadId) {
+              ... on PullRequestReviewThread {
+                comments(first: 100, after: $after) {
+                  nodes { id databaseId body path line side url }
+                  pageInfo { endCursor hasNextPage }
+                }
+              }
+            }
+          }`,
+          operationName: "PullRequestReviewThreadComments",
+          variables: { threadId: input.threadId, after: null },
+          signal,
+        },
+        {
+          maxPages: 20,
+          maxItems: 2_000,
+          getItems: data => {
+            if (data.node === null) {
+              throw new GitHubGraphQLExecutionError(null, [{
+                message: "GitHub did not return the requested review thread",
+              }]);
+            }
+            return data.node.comments.nodes;
+          },
+          getPageInfo: data => {
+            if (data.node === null) {
+              throw new GitHubGraphQLExecutionError(null, [{
+                message: "GitHub did not return the requested review thread",
+              }]);
+            }
+            return data.node.comments.pageInfo;
+          },
+          withCursor: (variables, cursor) => ({ ...variables, after: cursor }),
+        },
+      );
+      return result.items;
+    },
+  },
 ] satisfies readonly GitHubOperationDefinition<never, unknown>[];
 
 export function registerReviewOperations(
@@ -414,5 +576,13 @@ export function registerReviewOperations(
       invoke("github_review_resolve_thread", input, signal),
     unresolveThread: (input, signal) =>
       invoke("github_review_unresolve_thread", input, signal),
+    listCommentReactions: (input, signal) =>
+      invoke("github_review_list_comment_reactions", input, signal),
+    addCommentReaction: (input, signal) =>
+      invoke("github_review_add_comment_reaction", input, signal),
+    deleteCommentReaction: (input, signal) =>
+      invoke("github_review_delete_comment_reaction", input, signal),
+    listThreadComments: (input, signal) =>
+      invoke("github_review_list_thread_comments", input, signal),
   };
 }
