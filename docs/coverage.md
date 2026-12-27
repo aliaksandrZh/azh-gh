@@ -4,7 +4,7 @@ This document tracks the implementation coverage for the remote GitHub functiona
 
 **Implementation branch:** `task-1-github-api-mcp`
 
-**Coverage status:** 359 typed operations across 26 namespaces are implemented, including repository/organization rulesets, organization administration, and authenticated user email management. Generic REST/GraphQL remains available for untyped API operations. HTTP and MCP adapters are implemented over the same operation registry; CI has passed, while adapter test expansion and the full CLI/API coverage audit remain in progress.
+**Coverage status:** 360 typed operations across 26 namespaces are implemented, including repository/organization rulesets, organization administration, and authenticated user email management. Generic REST/GraphQL remains available for untyped API operations. HTTP and MCP adapters are implemented over the same operation registry; CI has passed, while adapter test expansion and the full CLI/API coverage audit remain in progress.
 
 ## Coverage levels
 
@@ -149,7 +149,7 @@ All GitHub REST methods and relative paths can be called through `github.rest.re
 | `gh discussion` | Generic API only; typed operations planned in WP-6 |
 | `gh gist` | Generic API only; typed operations planned in WP-6 |
 | `gh project` | Generic API only; typed operations planned in WP-6 |
-| `gh release` | Generic API only; typed operations planned in WP-6 |
+| `gh release` | Typed release CRUD and asset list/upload/download/delete |
 | `gh run` / `gh workflow` | Generic API only; typed operations planned in WP-6 |
 | `gh search` | Generic API only; typed operations planned in WP-6 |
 | `gh org` / `gh status` | Generic API only; typed operations planned in WP-7 |
@@ -244,8 +244,9 @@ Gist file rename is supported through `github.gists.update`: set the old filenam
 | `github_release_list_assets` | `GET .../releases/{release_id}/assets` | Built-in |
 | `github_release_delete_asset` | `DELETE .../releases/assets/{asset_id}` | Built-in |
 | `github_release_download_asset` | `GET .../releases/assets/{asset_id}` with safe redirect handling | Built-in |
+| `github_release_upload_asset` | `POST .../releases/{release_id}/assets?name={name}&label={label}` to the configured upload endpoint | Built-in |
 
-Remaining Release work: upload assets, verify/attestation flows, and dedicated upload-host validation.
+Remaining Release work: verify/attestation flows. Asset uploads use a separately configured upload endpoint (GitHub.com defaults to `uploads.github.com`; GHES defaults to its REST endpoint).
 
 
 ### Discussions
