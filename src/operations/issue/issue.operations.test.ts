@@ -344,6 +344,232 @@ describe("GitHub issue operations", () => {
     });
   });
 
+  it("gets the parent issue and lists sub-issues", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async input => {
+      const url = new URL(String(input));
+      if (url.pathname.endsWith("/issues/21/parent")) {
+        return Response.json({ id: 20, number: 20, title: "Parent", state: "open" });
+      }
+      expect(url.pathname).toBe(
+        "/api/v3/repos/octo-org/octo-repo/issues/20/sub_issues",
+      );
+      expect(url.searchParams.get("per_page")).toBe("50");
+      return Response.json([
+        { id: 21, number: 21, title: "Child A", state: "open" },
+        { id: 22, number: 22, title: "Child B", state: "open" },
+      ]);
+    });
+    const github = createGitHubClient({ ...options, fetch });
+
+    const parent = await github.issues.getParentIssue({
+      owner: "octo-org",
+      repo: "octo-repo",
+      issueNumber: 21,
+    });
+    const children = await github.issues.listSubIssues({
+      owner: "octo-org",
+      repo: "octo-repo",
+      issueNumber: 20,
+      per_page: 50,
+    });
+
+    expect(parent.number).toBe(20);
+    expect(children.map(issue => issue.number)).toEqual([21, 22]);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("adds, removes, and reprioritizes sub-issues", async () => {
+    const calls: Array<{ path: string; method?: string; body?: unknown }> = [];
+    const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
+      const url = new URL(String(input));
+      calls.push({
+        path: url.pathname,
+        method: init?.method,
+        ...(init?.body === undefined ? {} : { body: JSON.parse(String(init.body)) }),
+      });
+      return Response.json({ id: 20, number: 20, title: "Parent", state: "open" });
+    });
+    const github = createGitHubClient({ ...options, fetch });
+    const identity = {
+      owner: "octo-org",
+      repo: "octo-repo",
+      issueNumber: 20,
+    };
+
+    await github.issues.addSubIssue({
+      ...identity,
+      sub_issue_id: 21,
+      replace_parent: true,
+    });
+    await github.issues.removeSubIssue({
+      ...identity,
+      sub_issue_id: 21,
+    });
+    await github.issues.reprioritizeSubIssue({
+      ...identity,
+      sub_issue_id: 22,
+      after_id: 21,
+    });
+
+    await expect(
+      github.issues.reprioritizeSubIssue({
+        ...identity,
+        sub_issue_id: 22,
+      }),
+    ).rejects.toThrow("Exactly one of after_id or before_id must be provided");
+
+    await expect(
+      github.issues.reprioritizeSubIssue({
+        ...identity,
+        sub_issue_id: 22,
+        after_id: 21,
+        before_id: 23,
+      }),
+    ).rejects.toThrow("Exactly one of after_id or before_id must be provided");
+
+    expect(calls).toEqual([
+      {
+        path: "/api/v3/repos/octo-org/octo-repo/issues/20/sub_issues",
+        method: "POST",
+        body: { sub_issue_id: 21, replace_parent: true },
+      },
+      {
+        path: "/api/v3/repos/octo-org/octo-repo/issues/20/sub_issue",
+        method: "DELETE",
+        body: { sub_issue_id: 21 },
+      },
+      {
+        path: "/api/v3/repos/octo-org/octo-repo/issues/20/sub_issues/priority",
+        method: "PATCH",
+        body: { sub_issue_id: 22, after_id: 21 },
+      },
+    ]);
+    expect(fetch).toHaveBeenCalledTimes(3);
+  });
+
+  it("lists and updates issue dependencies", async () => {
+    const calls: Array<{ path: string; method?: string; body?: unknown }> = [];
+    const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
+      const url = new URL(String(input));
+      calls.push({
+        path: url.pathname,
+        method: init?.method,
+        ...(init?.body === undefined ? {} : { body: JSON.parse(String(init.body)) }),
+      });
+      if (init?.method === "GET") {
+        return Response.json([{ id: 3, number: 3, title: "Blocking issue", state: "open" }]);
+      }
+      return Response.json({ id: 4, number: 4, title: "Current issue", state: "open" });
+    });
+    const github = createGitHubClient({ ...options, fetch });
+    const identity = {
+      owner: "octo-org",
+      repo: "octo-repo",
+      issueNumber: 4,
+    };
+
+    const blockedBy = await github.issues.listBlockedBy(identity);
+    const blocking = await github.issues.listBlocking(identity);
+    await github.issues.addBlockedBy({ ...identity, issue_id: 3 });
+    await github.issues.removeBlockedBy({ ...identity, issue_id: 3 });
+
+    expect(blockedBy[0]?.number).toBe(3);
+    expect(blocking[0]?.number).toBe(3);
+    expect(calls).toEqual([
+      {
+        path: "/api/v3/repos/octo-org/octo-repo/issues/4/dependencies/blocked_by",
+        method: "GET",
+      },
+      {
+        path: "/api/v3/repos/octo-org/octo-repo/issues/4/dependencies/blocking",
+        method: "GET",
+      },
+      {
+        path: "/api/v3/repos/octo-org/octo-repo/issues/4/dependencies/blocked_by",
+        method: "POST",
+        body: { issue_id: 3 },
+      },
+      {
+        path: "/api/v3/repos/octo-org/octo-repo/issues/4/dependencies/blocked_by/3",
+        method: "DELETE",
+      },
+    ]);
+  });
+
+  it("lists repository and authenticated-user issue types", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async input => {
+      const path = new URL(String(input)).pathname;
+      if (path === "/api/v3/repos/octo-org/octo-repo/issue-types") {
+        return Response.json([{ id: 410, node_id: "IT_410", name: "Task", is_enabled: true }]);
+      }
+      expect(path).toBe("/api/v3/user/issue-types");
+      return Response.json([{ id: 411, node_id: "IT_411", name: "Bug", is_enabled: true }]);
+    });
+    const github = createGitHubClient({ ...options, fetch });
+
+    const repositoryTypes = await github.issues.listIssueTypesForRepository({
+      owner: "octo-org",
+      repo: "octo-repo",
+    });
+    const availableTypes = await github.issues.listAvailableIssueTypes();
+
+    expect(repositoryTypes).toMatchObject([{ id: 410, node_id: "IT_410", name: "Task" }]);
+    expect(availableTypes).toMatchObject([{ id: 411, node_id: "IT_411", name: "Bug" }]);
+  });
+
+  it("sets and clears an issue type with GraphQL node IDs", async () => {
+    const calls: Array<{ operationName: string; variables: Record<string, unknown> }> = [];
+    const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
+      const url = new URL(String(input));
+      if (url.pathname.endsWith("/issues/30")) {
+        return Response.json({ node_id: "ISSUE_NODE_30", number: 30 });
+      }
+      const payload = JSON.parse(String(init?.body)) as {
+        operationName: string;
+        variables: Record<string, unknown>;
+      };
+      calls.push(payload);
+      return Response.json({
+        data: {
+          updateIssueIssueType: {
+            issue: {
+              id: "ISSUE_NODE_30",
+              issueType: payload.variables.issueTypeId === null
+                ? null
+                : { id: payload.variables.issueTypeId, name: "Task" },
+            },
+          },
+        },
+      });
+    });
+    const github = createGitHubClient({ ...options, fetch });
+    const identity = {
+      owner: "octo-org",
+      repo: "octo-repo",
+      issueNumber: 30,
+    };
+
+    const assigned = await github.issues.setIssueType({
+      ...identity,
+      issueTypeNodeId: "ISSUE_TYPE_NODE",
+    });
+    const cleared = await github.issues.setIssueType({
+      ...identity,
+      issueTypeNodeId: null,
+    });
+
+    expect(assigned).toMatchObject({
+      updateIssueIssueType: { issue: { issueType: { id: "ISSUE_TYPE_NODE" } } },
+    });
+    expect(cleared).toMatchObject({
+      updateIssueIssueType: { issue: { issueType: null } },
+    });
+    expect(calls.map(call => call.variables)).toEqual([
+      { issueId: "ISSUE_NODE_30", issueTypeId: "ISSUE_TYPE_NODE" },
+      { issueId: "ISSUE_NODE_30", issueTypeId: null },
+    ]);
+  });
+
   it("registers issue operations with correct destructive classifications", () => {
     const github = createGitHubClient(options);
 
@@ -352,5 +578,8 @@ describe("GitHub issue operations", () => {
     expect(github.operations.get("github_issue_add_labels")?.access).toBe("write");
     expect(github.operations.get("github_issue_delete_milestone")?.access).toBe("destructive");
     expect(github.operations.get("github_issue_pin")?.access).toBe("write");
+    expect(github.operations.get("github_issue_remove_sub_issue")?.access).toBe("write");
+    expect(github.operations.get("github_issue_list_blocked_by")?.access).toBe("read");
+    expect(github.operations.get("github_issue_set_issue_type")?.access).toBe("write");
   });
 });
