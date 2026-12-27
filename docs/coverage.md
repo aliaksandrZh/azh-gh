@@ -4,7 +4,7 @@ This document tracks the implementation coverage for the remote GitHub functiona
 
 **Implementation branch:** `task-1-github-api-mcp`
 
-**Coverage status:** 270 typed operations across 19 namespaces are implemented, including repository/organization rulesets, organization administration, and authenticated user email management. Generic REST/GraphQL remains available for untyped API operations. HTTP and MCP adapters are implemented over the same operation registry; CI has passed, while adapter test expansion and the full CLI/API coverage audit remain in progress.
+**Coverage status:** 288 typed operations across 20 namespaces are implemented, including repository/organization rulesets, organization administration, and authenticated user email management. Generic REST/GraphQL remains available for untyped API operations. HTTP and MCP adapters are implemented over the same operation registry; CI has passed, while adapter test expansion and the full CLI/API coverage audit remain in progress.
 
 ## Coverage levels
 
@@ -156,7 +156,8 @@ All GitHub REST methods and relative paths can be called through `github.rest.re
 | `gh secret` / `gh variable` | Generic API only; typed operations planned in WP-7 |
 | `gh ssh-key` / `gh gpg-key` | Generic API only; typed operations planned in WP-7 |
 | `gh ruleset` | Typed repository and organization ruleset list/get/create/update/delete; generic API remains available for advanced payloads |
-| `gh codespace` / `gh attestation` / `gh agent-task` / `gh copilot` | Generic API where available; availability/permission/preview review planned in WP-7 |
+| `gh codespace` | Typed remote lifecycle, creation, machines, devcontainer metadata, export, and publish operations built-in; local SSH/editor/tunnel actions excluded; logs and port visibility remain planned |
+| `gh attestation` / `gh agent-task` / `gh copilot` | Generic API where available; availability/permission/preview review planned in WP-7 |
 
 ## Excluded CLI behavior
 
@@ -462,3 +463,29 @@ The `github.rulesets` namespace selects repository or organization scope explici
 | `github_secret_delete` | `DELETE .../actions/secrets/{secret_name}` | Built-in |
 
 The `github.secrets` namespace supports repository, organization, and environment targets. `set` requires a caller-supplied `GitHubSecretEncryptionProvider` that implements GitHub's LibSodium sealed-box algorithm. The package retrieves the public key and sends only Base64 ciphertext and key ID in the write request; it does not implement crypto primitives, persist secrets, or return plaintext. Organization writes also require explicit visibility; selected visibility requires repository IDs. Organization-wide selected-repository assignment management remains a separate operation gap.
+
+
+### Codespaces
+
+| Operation name | GitHub API | Status |
+|---|---|---|
+| `github_codespace_list` | `GET /user/codespaces` | Built-in |
+| `github_codespace_list_repository` | `GET /repos/{owner}/{repo}/codespaces` | Built-in |
+| `github_codespace_create` | `POST /user/codespaces` | Built-in |
+| `github_codespace_create_repository` | `POST /repos/{owner}/{repo}/codespaces` | Built-in |
+| `github_codespace_create_from_pull_request` | `POST /repos/{owner}/{repo}/pulls/{pull_number}/codespaces` | Built-in |
+| `github_codespace_get` | `GET /user/codespaces/{codespace_name}` | Built-in |
+| `github_codespace_update` | `PATCH /user/codespaces/{codespace_name}` | Built-in |
+| `github_codespace_delete` | `DELETE /user/codespaces/{codespace_name}` | Built-in |
+| `github_codespace_start` | `POST /user/codespaces/{codespace_name}/start` | Built-in |
+| `github_codespace_stop` | `POST /user/codespaces/{codespace_name}/stop` | Built-in |
+| `github_codespace_list_repository_machines` | `GET /repos/{owner}/{repo}/codespaces/machines` | Built-in |
+| `github_codespace_list_machines` | `GET /user/codespaces/{codespace_name}/machines` | Built-in |
+| `github_codespace_list_devcontainer_configs` | `GET /repos/{owner}/{repo}/codespaces/devcontainers` | Built-in |
+| `github_codespace_get_default_attributes` | `GET /repos/{owner}/{repo}/codespaces/new` | Built-in |
+| `github_codespace_check_devcontainer_permissions` | `GET /repos/{owner}/{repo}/codespaces/permissions_check` | Built-in |
+| `github_codespace_export` | `POST /user/codespaces/{codespace_name}/exports` | Built-in |
+| `github_codespace_get_export` | `GET /user/codespaces/{codespace_name}/exports/{export_id}` | Built-in |
+| `github_codespace_publish` | `POST /user/codespaces/{codespace_name}/publish` | Built-in |
+
+The 18 typed operations cover remote REST lifecycle and repository/devcontainer metadata. SSH session attachment, editor launch, and local port forwarding are client-side behavior and excluded. Codespace logs and port visibility/forwarding configuration are still planned and must not be inferred from these endpoints.
