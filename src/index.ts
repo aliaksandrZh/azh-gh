@@ -137,3 +137,11 @@ export type {
   GitHubProjectV2Field,
   GitHubProjectV2Item,
 } from "./operations/github-domain-types.ts";
+
+export {
+  createGitHubHttpHandler,
+} from "./http/github-http-handler.ts";
+
+export type {
+  GitHubHttpHandlerOptions,
+} from "./http/github-http-handler.ts";
