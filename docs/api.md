@@ -478,3 +478,45 @@ await github.milestones.update({
   state: "closed",
 });
 ```
+
+
+## Repository protection and security settings
+
+Repository administration includes branch protection and dependency security switches.
+
+```ts
+const branchProtection = await github.repositories.getBranchProtection({
+  owner: "octo-org",
+  repo: "octo-repo",
+  branch: "main",
+});
+
+await github.repositories.updateBranchProtection({
+  owner: "octo-org",
+  repo: "octo-repo",
+  branch: "main",
+  protection: {
+    required_status_checks: { strict: true, contexts: ["CI"] },
+    enforce_admins: true,
+    required_pull_request_reviews: { required_approving_review_count: 2 },
+    restrictions: null,
+  },
+});
+
+const alertsEnabled = await github.repositories.areVulnerabilityAlertsEnabled({
+  owner: "octo-org",
+  repo: "octo-repo",
+});
+
+const dependabotUpdatesEnabled =
+  await github.repositories.areAutomatedSecurityFixesEnabled({
+    owner: "octo-org",
+    repo: "octo-repo",
+  });
+```
+
+The check methods return `false` when GitHub reports HTTP 404 for a disabled feature; other API errors are propagated. Enable/disable methods use the corresponding repository PUT/DELETE endpoints. Branch-protection payload is passed through as supplied and validated as an object; GitHub remains the authority for its supported protection fields.
+
+## Pull request merge and checks metadata
+
+`github.pullRequests.getMergeMetadata` returns GraphQL mergeability, merge-state status, review decision, merge commit, merged actor/time, and auto-merge state. `listStatusCheckRollupContexts` follows the nested GraphQL cursor connection and returns both CheckRun and StatusContext nodes, bounded to 20 pages/2,000 contexts per call. `listCheckSuites` reads check suites for the current PR head SHA.
