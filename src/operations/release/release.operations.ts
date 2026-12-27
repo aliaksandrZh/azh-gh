@@ -1,3 +1,4 @@
+import { Buffer } from "node:buffer";
 import type { GitHubOperationDefinition } from "../operation.ts";
 import { GitHubOperationRegistry } from "../operation-registry.ts";
 import {
@@ -59,6 +60,13 @@ type ReleaseAssetListInput = ReleaseIdentity & {
   readonly page?: number;
 };
 
+export interface GitHubReleaseAssetUploadInput extends ReleaseIdentity {
+  readonly name: string;
+  readonly content_type: string;
+  readonly content_base64: string;
+  readonly label?: string;
+}
+
 type ReleaseList = {
   readonly total_count?: number;
   readonly releases?: readonly GitHubRelease[];
@@ -74,7 +82,24 @@ export interface GitHubReleasesApi {
   delete(input: ReleaseIdentity, signal?: AbortSignal): Promise<void>;
   listAssets(input: ReleaseAssetListInput, signal?: AbortSignal): Promise<readonly GitHubReleaseAsset[]>;
   deleteAsset(input: ReleaseAssetIdentity, signal?: AbortSignal): Promise<void>;
+  uploadAsset(input: GitHubReleaseAssetUploadInput, signal?: AbortSignal): Promise<GitHubReleaseAsset>;
   downloadAsset(input: ReleaseAssetIdentity, signal?: AbortSignal): Promise<Response>;
+}
+
+function decodeReleaseAssetBase64(value: string): Buffer {
+  const validBase64 =
+    value.length > 0 &&
+    value.length % 4 === 0 &&
+    /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value);
+  if (!validBase64) {
+    throw new Error("content_base64 must contain non-empty canonical Base64 data");
+  }
+
+  const bytes = Buffer.from(value, "base64");
+  if (bytes.length === 0 || bytes.toString("base64") !== value) {
+    throw new Error("content_base64 must contain non-empty canonical Base64 data");
+  }
+  return bytes;
 }
 
 const releaseIdentitySchema = objectInput(
@@ -317,6 +342,46 @@ const releasesOperations = [
     },
   },
   {
+    name: "github_release_upload_asset",
+    domain: "release",
+    action: "upload-asset",
+    description: "Upload a binary asset to a release. The binary payload is provided as Base64; the client decodes it and sends the bytes to the configured GitHub uploads endpoint without trusting upload_url from API responses.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        ...ownerRepoProperties,
+        releaseId: integerProperty("Release ID."),
+        name: stringProperty("Filename to assign to the uploaded asset."),
+        content_type: stringProperty("MIME type of the asset contents."),
+        content_base64: {
+          type: "string",
+          minLength: 4,
+          maxLength: 2_863_311_530,
+          description: "Non-empty Base64-encoded binary file contents. Maximum size is GitHub's 2 GiB release asset limit.",
+        },
+        label: stringProperty("Optional display label for the asset.", 0),
+      },
+      ["owner", "repo", "releaseId", "name", "content_type", "content_base64"],
+    ),
+    execute: async (
+      input: GitHubReleaseAssetUploadInput,
+      { github, signal },
+    ): Promise<GitHubReleaseAsset> => {
+      const bytes = decodeReleaseAssetBase64(input.content_base64);
+      const response = await github.rest.upload<GitHubReleaseAsset>({
+        path: `${repositoryPath(input)}/releases/${input.releaseId}/assets`,
+        query: {
+          name: input.name,
+          ...(input.label === undefined ? {} : { label: input.label }),
+        },
+        contentType: input.content_type,
+        body: bytes,
+        signal,
+      });
+      return response.data as GitHubReleaseAsset;
+    },
+  },
+  {
     name: "github_release_delete_asset",
     domain: "release",
     action: "delete-asset",
@@ -397,6 +462,8 @@ export function registerReleaseOperations(
       invoke("github_release_list_assets", input, signal),
     deleteAsset: (input, signal) =>
       invoke("github_release_delete_asset", input, signal),
+    uploadAsset: (input, signal) =>
+      invoke("github_release_upload_asset", input, signal),
     downloadAsset: (input, signal) =>
       invoke("github_release_download_asset", input, signal),
   };
