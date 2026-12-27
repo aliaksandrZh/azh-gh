@@ -400,3 +400,24 @@ const membership = await github.organizations.getTeamMembership({
 ```
 
 Organization team membership writes require the corresponding GitHub organization permissions. The API response retains GitHub's membership state and role.
+
+
+## SSH and GPG keys
+
+The authenticated account's public keys are available through separate namespaces:
+
+```ts
+const sshKeys = await github.sshKeys.list();
+const gpgKeys = await github.gpgKeys.list();
+
+await github.sshKeys.add({
+  title: "Workstation",
+  key: "ssh-ed25519 AAAA...",
+});
+
+await github.gpgKeys.add({
+  armoredPublicKey: "-----BEGIN PGP PUBLIC KEY BLOCK-----...",
+});
+```
+
+The consumer supplies public-key text. This package does not generate private keys or read local key files.
