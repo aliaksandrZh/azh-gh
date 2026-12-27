@@ -4,7 +4,7 @@ This document tracks the implementation coverage for the remote GitHub functiona
 
 **Implementation branch:** `task-1-github-api-mcp`
 
-**Coverage status:** core repositories/issues/pull-request/review workflows are implemented as typed operations. All GitHub REST/GraphQL resources remain reachable through the generic clients. HTTP and MCP adapters are planned in WP-8/WP-9 and are not implemented yet.
+**Coverage status:** 245 typed operations across 18 namespaces are implemented, including the repository/organization rulesets domain. Generic REST/GraphQL remains available for untyped API operations. HTTP and MCP adapters are implemented over the same operation registry; CI has passed, while adapter test expansion and the full CLI/API coverage audit remain in progress.
 
 ## Coverage levels
 
@@ -304,7 +304,7 @@ The initial consumer-mounted Node `RequestListener` is implemented in `src/http/
 - request body limit, input/error mapping, caller-header allowlist;
 - response header allowlist and streamed upstream/binary responses.
 
-HTTP route tests are in `src/http/github-http-handler.test.ts`. Status: implementation and test suite added; latest-branch CI verification and security audit remain pending.
+HTTP route tests are in `src/http/github-http-handler.test.ts`. Status: implementation and tests are present; CI run [#52146269933](https://github.com/aliaksandrZh/azh-gh/actions/runs/52146269933) passed. Broader route/error/cancellation test coverage and the security audit remain.
 
 ### MCP
 
@@ -317,7 +317,7 @@ The transport-independent MCP tool catalog/dispatcher is implemented in `src/mcp
 - JSON/text/binary output is bounded and streamed to a size-limited buffer;
 - `registerGitHubMcpTools` exposes a small registrar interface for consumer-owned MCP servers.
 
-MCP tool tests are in `src/mcp/github-mcp-tools.test.ts`. Status: implementation and test suite added; latest-branch CI verification and consumer SDK integration audit remain.
+MCP tool tests are in `src/mcp/github-mcp-tools.test.ts`. Status: implementation and tests are present; CI run [#52146269933](https://github.com/aliaksandrZh/azh-gh/actions/runs/52146269933) passed. Consumer SDK integration and security audit remain.
 
 
 ### Users
