@@ -683,7 +683,7 @@ export function registerCodespacesOperations(
 
   const invoke = <TOutput>(
     name: string,
-    input: Record<string, unknown> = {},
+    input: object = {},
     signal?: AbortSignal,
   ): Promise<TOutput> => registry.invoke<TOutput>(name, input, signal);
 
