@@ -388,7 +388,9 @@ describe("GitHub pull request operations", () => {
         pullRequest: { autoMergeRequest: null },
       },
     });
-    expect(calls).toEqual([
+    expect(
+      calls.map(({ operationName, variables }) => ({ operationName, variables })),
+    ).toEqual([
       {
         operationName: "EnablePullRequestAutoMerge",
         variables: {
