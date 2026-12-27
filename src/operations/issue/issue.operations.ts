@@ -1,3 +1,4 @@
+import { GitHubGraphQLExecutionError } from "../../client/github-errors.ts";
 import type { GitHubOperationDefinition } from "../operation.ts";
 import { GitHubOperationRegistry } from "../operation-registry.ts";
 import { integerProperty, objectInput, ownerRepoProperties, stringArrayProperty, stringProperty } from "../input-schema.ts";
@@ -315,8 +316,10 @@ const issueOperations = [
         variables: { issueId: nodeId },
         signal,
       });
-      if (result.errors.length > 0) {
-        throw new Error(result.errors.map(error => error.message).join("; "));
+      if (result.errors.length > 0 || result.data?.deleteIssue === undefined || result.data.deleteIssue === null) {
+        throw new GitHubGraphQLExecutionError(result.data, result.errors.length > 0
+          ? result.errors
+          : [{ message: "GitHub did not confirm issue deletion" }]);
       }
     },
   },
