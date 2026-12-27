@@ -78,3 +78,47 @@ Typed domain operations use plural namespaces on `GitHubClient`: `repositories`,
 ## Current implementation state
 
 The composed client factory, REST transport, GraphQL transport, credential injection, pagination, rate-limit metadata, and normalized errors are implemented. Domain operation namespaces, HTTP handler, and MCP server factory are implemented in their respective work packages. See the [implementation progress table](../README.md#19-progress-tracking).
+
+
+## Operation registry
+
+Every typed operation is registered through `github.operations`. Operation descriptors are the source of truth for operation discovery, input validation, invocation, and later HTTP/MCP adapter registration.
+
+```ts
+github.operations.register({
+  name: "github_issue_get",
+  domain: "issue",
+  action: "get",
+  description: "Get an issue by repository and issue number.",
+  access: "read",
+  inputSchema: {
+    type: "object",
+    properties: {
+      owner: { type: "string", minLength: 1 },
+      repo: { type: "string", minLength: 1 },
+      issueNumber: { type: "integer", minimum: 1 },
+    },
+    required: ["owner", "repo", "issueNumber"],
+    additionalProperties: false,
+  },
+  execute: async ({ owner, repo, issueNumber }, { github, signal }) => {
+    const response = await github.rest.request({
+      path: `/repos/${owner}/${repo}/issues/${issueNumber}`,
+      signal,
+    });
+    return response.data;
+  },
+});
+
+const operations = github.operations.list();
+const issueOperation = github.operations.get("github_issue_get");
+const issue = await github.operations.invoke("github_issue_get", {
+  owner: "octo-org",
+  repo: "octo-repo",
+  issueNumber: 123,
+});
+```
+
+The example shows the registry contract. Built-in domain operations are added incrementally and registered by the package; consumers can register additional operations where required. Operation names must start with `github_`, input schemas must describe an object, and access is classified as `read`, `write`, or `destructive`. Descriptor metadata is immutable and does not expose executable function references.
+
+`GitHubOperationInputError` includes the validation issues; `GitHubOperationNotFoundError` identifies an unknown operation.
