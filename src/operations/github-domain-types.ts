@@ -258,3 +258,13 @@ export interface GitHubIssueLabel extends GitHubApiRecord {
   readonly description?: string | null;
   readonly default: boolean;
 }
+
+export interface GitHubMilestone extends GitHubApiRecord {
+  readonly id: number;
+  readonly number: number;
+  readonly title: string;
+  readonly state: "open" | "closed";
+  readonly description?: string | null;
+  readonly due_on?: string | null;
+  readonly html_url: string;
+}
