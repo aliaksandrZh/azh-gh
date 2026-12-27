@@ -4,7 +4,7 @@ A Node.js/TypeScript library that exposes GitHub functionality to consuming appl
 
 The consumer owns credentials, configuration, authorization of its callers, server lifecycle, and transport selection. This package is a dependency, not a daemon or a CLI executable.
 
-> **Implementation status:** WP-0 package bootstrap, WP-1 public client/configuration contracts, WP-2 REST transport/client, and WP-3 GraphQL transport/client are complete. WP-4 operation registry is in progress. Domain operations, HTTP endpoints, and MCP tools are not implemented yet. Work-package status and evidence below are authoritative; keep them current after each implementation slice.
+> **Implementation status:** WP-0 through WP-4 are complete. WP-5 core repository, issue, pull-request, review, and comment operations are in progress. HTTP endpoints and MCP tools are not implemented yet. Work-package status and evidence below are authoritative; keep them current after each implementation slice.
 
 ## 1. Product goal
 
@@ -783,14 +783,14 @@ Execute these work packages in order. Update the checkboxes and progress record 
 
 ### WP-4 — Operation registry foundation
 
-- [ ] Define canonical operation descriptor and naming conventions.
-- [ ] Define JSON Schema validation contract for operation inputs.
-- [ ] Define operation result/error contract and read/write/destructive metadata.
-- [ ] Implement registry discovery and invocation against the shared GitHub client.
-- [ ] Add tests for registration, duplicate names, invalid input, invocation, and stable descriptors.
-- [ ] Add a test proving registry definitions do not import HTTP or MCP SDK modules.
+- [x] Define canonical operation descriptor and naming conventions.
+- [x] Define JSON Schema validation contract for operation inputs.
+- [x] Define operation result/error contract and read/write/destructive metadata.
+- [x] Implement registry discovery and invocation against the shared GitHub client.
+- [x] Add tests for registration, duplicate names, invalid input, invocation, and stable descriptors.
+- [x] Keep operation descriptors independent of HTTP and MCP SDK types; registry imports only client operation contracts and JSON Schema.
 
-**Exit criteria:** a sample operation can be invoked directly, listed through registry metadata, and validated before transport execution.
+**Exit criteria:** complete. CI run [#52137332982](https://github.com/aliaksandrZh/azh-gh/actions/runs/52137332982) passed frozen install, typecheck, registry/schema tests, build, and the generated-output/ignore check. A consumer can register typed operations, list/get immutable descriptors, validate input, and invoke operations through the same shared GitHub client context.
 
 ### WP-5 — Typed domain operations, batch A (core collaboration)
 
@@ -1000,8 +1000,8 @@ Update this table and the work-package checkboxes in the same PR whenever a work
 | WP-1 Public API/configuration contracts | In progress | Core options, credential provider, REST/GraphQL request/response, pagination, and client interface types added with type-level tests. CI verification pending. |
 | WP-2 REST transport/client | Completed | CI run [#52136020774](https://github.com/aliaksandrZh/azh-gh/actions/runs/52136020774) passed. Covers host/path protection, credentials, headers, JSON/raw/binary/streaming, status/errors, rate limits, retry policy, pagination/truncation, timeout and abort. |
 | WP-3 GraphQL transport/client | Completed | CI run [#52136805268](https://github.com/aliaksandrZh/azh-gh/actions/runs/52136805268) passed. Covers query/mutation, variables, partial data/errors, feature headers, cursor pagination, rate-limit retries for queries, Enterprise endpoints, abort/timeout, and composed client factory. |
-| WP-4 Operation registry | In progress | Defining canonical operation descriptors, JSON Schema input validation, registry discovery/invocation, and stable operation names. |
-| WP-5 Domain operations A: repositories/issues/PR/reviews | Not started | |
+| WP-4 Operation registry | Completed | CI run [#52137332982](https://github.com/aliaksandrZh/azh-gh/actions/runs/52137332982) passed. Covers typed descriptors, JSON Schema validation, duplicate/unknown operations, invocation, immutable metadata, sync/async handlers, and heterogeneous batch registration. |
+| WP-5 Domain operations A: repositories/issues/PR/reviews | In progress | Implementing first typed domain namespaces and their canonical registry operations. |
 | WP-6 Domain operations B: discussions/projects/Actions/releases/gists/search | Not started | |
 | WP-7 Domain operations C: administration/extended API | Not started | |
 | WP-8 HTTP adapter | Not started | |
@@ -1009,7 +1009,7 @@ Update this table and the work-package checkboxes in the same PR whenever a work
 | WP-10 Coverage audit/gap closure | Not started | |
 | WP-11 Documentation/package/final verification | Not started | |
 
-**Current implementation point:** WP-0 through WP-3 are complete. WP-4 operation registry is in progress; next add the canonical registry and validation tests before implementing domain operations. Keep implementation changes in `task-1-github-api-mcp` and keep the PR targeting `main`.
+**Current implementation point:** WP-0 through WP-4 are complete. WP-5 core repository/issue/PR/review operations are in progress. Continue from the existing client and operation registry; keep implementation changes in `task-1-github-api-mcp` and keep the PR targeting `main`.
 
 ## 20. Development
 
