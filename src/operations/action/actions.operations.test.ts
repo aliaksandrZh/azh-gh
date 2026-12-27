@@ -286,6 +286,19 @@ describe("GitHub Actions operations", () => {
       .mockImplementationOnce(async (_input, init) => {
         expect(new Headers(init?.headers).get("authorization")).toBeNull();
         return new Response("log-bytes");
+      })
+      .mockImplementationOnce(async (_input, init) => {
+        expect(new Headers(init?.headers).get("authorization")).toBe("Bearer consumer-token");
+        return new Response(null, {
+          status: 302,
+          headers: {
+            location: "https://objects.githubusercontent.com/github-production/job-logs.zip?signature=secret",
+          },
+        });
+      })
+      .mockImplementationOnce(async (_input, init) => {
+        expect(new Headers(init?.headers).get("authorization")).toBeNull();
+        return new Response("job-log-bytes");
       });
     const github = createGitHubClient({ ...options, fetch });
 
@@ -299,10 +312,16 @@ describe("GitHub Actions operations", () => {
       repo: "octo-repo",
       runId: 200,
     });
+    const jobLogs = await github.actions.downloadJobLogs({
+      owner: "octo-org",
+      repo: "octo-repo",
+      jobId: 301,
+    });
 
     await expect(artifact.text()).resolves.toBe("artifact-bytes");
     await expect(logs.text()).resolves.toBe("log-bytes");
-    expect(fetch).toHaveBeenCalledTimes(4);
+    await expect(jobLogs.text()).resolves.toBe("job-log-bytes");
+    expect(fetch).toHaveBeenCalledTimes(6);
   });
 
   it("validates workflow and run identifiers before requesting GitHub", async () => {
@@ -553,8 +572,8 @@ describe("GitHub Actions operations", () => {
     const github = createGitHubClient(options);
     const operations = github.operations.list().filter(operation => operation.domain === "actions");
 
-    expect(operations).toHaveLength(27);
-    expect(new Set(operations.map(operation => operation.name)).size).toBe(27);
+    expect(operations).toHaveLength(28);
+    expect(new Set(operations.map(operation => operation.name)).size).toBe(28);
     expect(github.operations.get("github_actions_cancel_run")?.access).toBe("write");
     expect(github.operations.get("github_actions_get_run")?.access).toBe("read");
     expect(github.operations.get("github_actions_force_cancel_run")?.access).toBe("destructive");
