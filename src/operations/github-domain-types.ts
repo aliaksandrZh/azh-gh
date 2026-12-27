@@ -632,3 +632,25 @@ export interface GitHubCheckSuiteList extends GitHubApiRecord {
   readonly total_count: number;
   readonly check_suites: readonly GitHubCheckSuite[];
 }
+
+
+export interface GitHubCommitStatus extends GitHubApiRecord {
+  readonly id: number;
+  readonly state: "error" | "failure" | "pending" | "success";
+  readonly description?: string | null;
+  readonly target_url?: string | null;
+  readonly context: string;
+  readonly created_at: string;
+  readonly updated_at: string;
+  readonly creator?: GitHubApiRecord;
+  readonly url: string;
+}
+
+export interface GitHubCommitCombinedStatus extends GitHubApiRecord {
+  readonly state: "error" | "failure" | "pending" | "success";
+  readonly sha: string;
+  readonly total_count: number;
+  readonly statuses: readonly GitHubCommitStatus[];
+  readonly commit_url: string;
+  readonly url: string;
+}
