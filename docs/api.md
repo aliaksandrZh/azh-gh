@@ -165,3 +165,32 @@ const threads = await github.reviews.listThreads({
 ```
 
 See [coverage.md](coverage.md) for the current built-in operation inventory and remaining command-family work.
+
+
+## Search and Actions
+
+The client exposes `github.search` and `github.actions`. Search results preserve GitHub's `total_count` and `incomplete_results` metadata.
+
+```ts
+const prs = await github.search.pullRequests({
+  query: "repo:octo-org/octo-repo is:open",
+  per_page: 50,
+});
+
+const runs = await github.actions.listRuns({
+  owner: "octo-org",
+  repo: "octo-repo",
+  branch: "main",
+  status: "completed",
+});
+
+const jobs = await github.actions.listJobs({
+  owner: "octo-org",
+  repo: "octo-repo",
+  runId: runs.workflow_runs[0]!.id,
+});
+```
+
+Actions artifact and run-log downloads return an unconsumed Fetch `Response` so the consumer can stream or save the body. The REST download path follows redirects manually, requires HTTPS, validates each redirect host against `downloadHosts`, and never forwards GitHub credentials or caller headers to external storage hosts.
+
+By default, the download host allowlist contains GitHub's commonly used asset/storage hosts (GitHub asset hosts, Azure Blob storage and S3 storage suffixes). GitHub Enterprise consumers can set `downloadHosts` to an explicit list of exact hostnames or DNS suffixes (a suffix entry begins with a dot). Supplying this option replaces the defaults. Redirect chains are bounded to five hops. Only GET/HEAD download requests are accepted.
