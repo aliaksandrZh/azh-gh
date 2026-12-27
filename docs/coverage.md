@@ -4,7 +4,7 @@ This document tracks the implementation coverage for the remote GitHub functiona
 
 **Implementation branch:** `task-1-github-api-mcp`
 
-**Coverage status:** 261 typed operations across 18 namespaces are implemented, including repository/organization rulesets, organization administration, and authenticated user email management. Generic REST/GraphQL remains available for untyped API operations. HTTP and MCP adapters are implemented over the same operation registry; CI has passed, while adapter test expansion and the full CLI/API coverage audit remain in progress.
+**Coverage status:** 270 typed operations across 19 namespaces are implemented, including repository/organization rulesets, organization administration, and authenticated user email management. Generic REST/GraphQL remains available for untyped API operations. HTTP and MCP adapters are implemented over the same operation registry; CI has passed, while adapter test expansion and the full CLI/API coverage audit remain in progress.
 
 ## Coverage levels
 
@@ -398,8 +398,24 @@ Key generation and local key-file management are excluded; the consumer supplies
 | `github_variable_set` | `GET {variables_collection}/{name}`, then `POST` or `PATCH` | Built-in |
 | `github_variable_delete` | `DELETE {variables_collection}/{name}` | Built-in |
 
-The variable namespace validates scope-specific target fields and supports repository, organization, and environment scopes. Actions secrets remain pending until GitHub's required public-key sealed-box encryption path is implemented and tested.
+The variable namespace validates scope-specific target fields and supports repository, organization, and environment scopes. Actions secrets use the consumer-provided LibSodium sealed-box provider; repository, organization, and environment scopes plus selected-repository access are implemented and covered by tests.
 
+
+### Actions secrets
+
+| Operation name | GitHub API | Status |
+|---|---|---|
+| `github_secret_list` | `GET {scope}/actions/secrets` | Built-in |
+| `github_secret_get` | `GET {scope}/actions/secrets/{secret_name}` | Built-in |
+| `github_secret_get_public_key` | `GET {scope}/actions/secrets/public-key` | Built-in |
+| `github_secret_set` | Public-key retrieval, caller-provided sealed-box encryption, then `PUT {scope}/actions/secrets/{secret_name}` | Built-in |
+| `github_secret_delete` | `DELETE {scope}/actions/secrets/{secret_name}` | Built-in |
+| `github_secret_list_selected_repositories` | `GET /orgs/{org}/actions/secrets/{secret_name}/repositories` | Built-in |
+| `github_secret_set_selected_repositories` | `PUT /orgs/{org}/actions/secrets/{secret_name}/repositories` | Built-in |
+| `github_secret_add_selected_repository` | `PUT /orgs/{org}/actions/secrets/{secret_name}/repositories/{repository_id}` | Built-in |
+| `github_secret_remove_selected_repository` | `DELETE /orgs/{org}/actions/secrets/{secret_name}/repositories/{repository_id}` | Built-in |
+
+The scope selector supports repository, organization, and environment secrets. Organization secrets require a visibility setting; selected visibility also accepts a repository ID allowlist and supports listing, replacing, adding, and removing repository access. Secret plaintext is encrypted with the consumer-injected `secretEncryptionProvider`; operation responses contain metadata only.
 
 ### Repository labels
 
