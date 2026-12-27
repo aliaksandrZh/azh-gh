@@ -13,6 +13,7 @@ const options = {
 };
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -208,6 +209,48 @@ describe("GitHub Actions operations", () => {
     expect(artifacts.artifacts[0]?.name).toBe("test-results");
   });
 
+  it("watches a workflow run until it completes", async () => {
+    vi.useFakeTimers();
+    const fetch = vi.fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(
+        Response.json({
+          id: 501,
+          run_number: 1,
+          status: "in_progress",
+          conclusion: null,
+          html_url: "https://example.test/runs/501",
+          workflow_id: 101,
+        }),
+      )
+      .mockResolvedValueOnce(
+        Response.json({
+          id: 501,
+          run_number: 1,
+          status: "completed",
+          conclusion: "success",
+          html_url: "https://example.test/runs/501",
+          workflow_id: 101,
+        }),
+      );
+    const github = createGitHubClient({ ...options, fetch });
+
+    const promise = github.actions.watchRun(
+      {
+        owner: "octo-org",
+        repo: "octo-repo",
+        runId: 501,
+        intervalMs: 250,
+        timeoutMs: 1_000,
+      },
+    );
+    await vi.advanceTimersByTimeAsync(250);
+    const run = await promise;
+
+    expect(run.status).toBe("completed");
+    expect(run.conclusion).toBe("success");
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
   it("downloads workflow artifacts and run logs through credential-safe redirects", async () => {
     const fetch = vi.fn<typeof globalThis.fetch>()
       .mockImplementationOnce(async (_input, init) => {
@@ -272,7 +315,7 @@ describe("GitHub Actions operations", () => {
     const github = createGitHubClient(options);
     const operations = github.operations.list().filter(operation => operation.domain === "actions");
 
-    expect(operations).toHaveLength(15);
+    expect(operations).toHaveLength(16);
     expect(github.operations.get("github_actions_cancel_run")?.access).toBe("write");
     expect(github.operations.get("github_actions_get_run")?.access).toBe("read");
   });
