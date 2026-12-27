@@ -564,7 +564,7 @@ describe("GitHub REST client", () => {
       expect(url.pathname).toBe(
         "/repos/octo-org/octo-repo/releases/42/assets",
       );
-      expect(url.search).toBe("?name=release.zip&label=Release%20archive");
+      expect(url.search).toBe("?name=release.zip&label=Release+archive");
       expect(init?.method).toBe("POST");
       expect(new Headers(init?.headers).get("authorization")).toBe("Bearer consumer-token");
       expect(new Headers(init?.headers).get("content-type")).toBe("application/zip");
@@ -578,7 +578,7 @@ describe("GitHub REST client", () => {
         browser_download_url: "https://example.test/release.zip",
       }, { status: 201 });
     });
-    const client = createGitHubRestClient({ ...baseOptions, fetch });
+    const client = createGitHubRestClient({ token: "consumer-token", fetch, retry: false });
 
     const result = await client.upload<{
       id: number;
