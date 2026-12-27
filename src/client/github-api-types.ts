@@ -9,6 +9,7 @@ import type { GitHubActionsApi } from "../operations/action/actions.operations.t
 import type { GitHubGistsApi } from "../operations/gist/gist.operations.ts";
 import type { GitHubReleasesApi } from "../operations/release/release.operations.ts";
 import type { GitHubDiscussionsApi } from "../operations/discussion/discussion.operations.ts";
+import type { GitHubProjectsApi } from "../operations/project/project.operations.ts";
 
 export type GitHubHttpMethod =
   | "GET"
@@ -179,6 +180,7 @@ export interface GitHubClient {
   readonly gists: GitHubGistsApi;
   readonly releases: GitHubReleasesApi;
   readonly discussions: GitHubDiscussionsApi;
+  readonly projects: GitHubProjectsApi;
   readonly endpoints: Readonly<{
     restBaseUrl: URL;
     graphqlUrl: URL;
