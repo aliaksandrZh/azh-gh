@@ -384,7 +384,7 @@ describe("GitHub user Packages operations", () => {
       .toBe("destructive");
     expect(github.operations.get("github_package_user_delete_version")?.access)
       .toBe("destructive");
-    expect(github.operations.get("github_package_authenticatedUser_restore")?.access)
+    expect(github.operations.get("github_package_authenticated_user_restore")?.access)
       .toBe("write");
   });
 });
