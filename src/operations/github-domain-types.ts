@@ -331,3 +331,65 @@ export interface GitHubMilestone extends GitHubApiRecord {
   readonly due_on?: string | null;
   readonly html_url: string;
 }
+
+export interface GitHubCodespaceMachine extends GitHubApiRecord {
+  readonly name: string;
+  readonly display_name: string;
+  readonly operating_system: string;
+  readonly storage_in_bytes: number;
+  readonly memory_in_bytes: number;
+  readonly cpus: number;
+}
+
+export interface GitHubCodespace extends GitHubApiRecord {
+  readonly id: number;
+  readonly name: string;
+  readonly state: string;
+  readonly repository: GitHubRepository;
+  readonly machine?: GitHubCodespaceMachine;
+  readonly web_url?: string;
+  readonly created_at?: string;
+  readonly updated_at?: string;
+  readonly last_used_at?: string | null;
+}
+
+export interface GitHubCodespaceList extends GitHubApiRecord {
+  readonly total_count: number;
+  readonly codespaces: readonly GitHubCodespace[];
+}
+
+export interface GitHubCodespaceMachineList extends GitHubApiRecord {
+  readonly total_count: number;
+  readonly machines: readonly GitHubCodespaceMachine[];
+}
+
+export interface GitHubCodespaceDevcontainer extends GitHubApiRecord {
+  readonly path: string;
+  readonly name?: string;
+  readonly display_name?: string;
+}
+
+export interface GitHubCodespaceDevcontainerList extends GitHubApiRecord {
+  readonly total_count: number;
+  readonly devcontainers: readonly GitHubCodespaceDevcontainer[];
+}
+
+export interface GitHubCodespaceDefaultAttributes extends GitHubApiRecord {
+  readonly defaults: Readonly<{
+    location?: string;
+    devcontainer_path?: string;
+  }>;
+}
+
+export interface GitHubCodespacePermissionCheck extends GitHubApiRecord {
+  readonly accepted: boolean;
+}
+
+export interface GitHubCodespaceExport extends GitHubApiRecord {
+  readonly id: string;
+  readonly state: string;
+  readonly completed_at?: string | null;
+  readonly branch?: string;
+  readonly sha?: string;
+  readonly export_url?: string;
+}
