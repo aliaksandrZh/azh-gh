@@ -484,6 +484,55 @@ await github.secrets.removeSelectedRepository({
 });
 ```
 
+## Codespaces
+
+The `github.codespaces` namespace covers documented remote REST operations. Creation can start from a repository ID, repository, or pull request. Shared creation options map to GitHub's REST payload fields (`ref`, `geo`, `location`, `machine`, `devcontainer_path`, `working_directory`, idle timeout, display name, retention period, and multi-repository permission opt-out).
+
+```ts
+const current = await github.codespaces.list({
+  per_page: 50,
+  repository_id: 123,
+});
+
+const codespaces = await github.codespaces.listForRepository({
+  owner: "octo-org",
+  repo: "octo-repo",
+});
+
+const created = await github.codespaces.createFromPullRequest({
+  owner: "octo-org",
+  repo: "octo-repo",
+  pullNumber: 42,
+  ref: "feature/branch",
+  geo: "EuropeWest",
+  machine: "standardLinux",
+  idleTimeoutMinutes: 45,
+  retentionPeriodMinutes: 1440,
+});
+
+await github.codespaces.stop({ codespaceName: created.name });
+await github.codespaces.start({ codespaceName: created.name });
+
+const machineTypes = await github.codespaces.listRepositoryMachines({
+  owner: "octo-org",
+  repo: "octo-repo",
+  ref: "main",
+});
+
+const devcontainers = await github.codespaces.listDevcontainerConfigs({
+  owner: "octo-org",
+  repo: "octo-repo",
+});
+
+const exportStatus = await github.codespaces.export({
+  codespaceName: created.name,
+});
+```
+
+The client also exposes update/delete/get, machine types for an existing codespace, default creation attributes, devcontainer permission checks, export status, and publishing an unpublished codespace. Delete is classified as destructive. These are remote API calls; the consumer remains responsible for authorization and any local orchestration.
+
+SSH/session attachment, editor launch, and local port forwarding are not REST operations and are not implemented here. Codespace logs and remote port visibility/configuration remain explicit coverage gaps rather than implied functionality.
+
 ## Labels and milestones
 
 ```ts
