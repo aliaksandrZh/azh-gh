@@ -1106,3 +1106,90 @@ The environment update supports wait timers (0 through 43,200 minutes), up to si
 
 Environment listing/get and policy listing/get require fine-grained Actions read permission. Environment create/update/delete and branch-policy create/update/delete require Administration write permission. Classic PATs require `repo` scope for private repositories. Environment secrets are managed separately through `github.secrets`; this namespace does not duplicate secret APIs. GitHub plan restrictions can limit environments and protection rules on private/internal repositories.
 
+
+
+## Checks API
+
+The `github.checks` namespace exposes GitHub Check Runs and Check Suites through the dedicated Checks API. Reads are available to user/PAT/OAuth or GitHub App tokens with Checks read permission. Check run/suite creation, updates, rerequests, and suite preference writes require GitHub App authentication with Checks write permission. The consumer must supply the GitHub App installation or user access token; the package does not manage app registration or token minting.
+
+```ts
+const checkRuns = await github.checks.runs.listForRef({
+  owner: "octo-org",
+  repo: "octo-repo",
+  ref: "main",
+  filter: "latest",
+  per_page: 50,
+});
+
+const checkRun = await github.checks.runs.create({
+  owner: "octo-org",
+  repo: "octo-repo",
+  name: "integration-tests",
+  head_sha: "abc123",
+  status: "in_progress",
+  started_at: new Date().toISOString(),
+  output: {
+    title: "Integration tests running",
+    summary: "The test worker accepted the job.",
+  },
+});
+
+await github.checks.runs.update({
+  owner: "octo-org",
+  repo: "octo-repo",
+  checkRunId: checkRun.id,
+  status: "completed",
+  conclusion: "success",
+  completed_at: new Date().toISOString(),
+  output: {
+    title: "Integration tests passed",
+    summary: "All test suites passed.",
+    annotations: [{
+      path: "src/worker.ts",
+      start_line: 42,
+      end_line: 42,
+      annotation_level: "notice",
+      message: "Worker completed.",
+    }],
+  },
+});
+
+const suites = await github.checks.suites.listForRef({
+  owner: "octo-org",
+  repo: "octo-repo",
+  ref: "main",
+});
+```
+
+Check run writes support queued/in-progress/completed and documented terminal conclusions. Output annotations are limited to 50 per request; additional annotations must be sent in separate updates. Rerequest operations are GitHub App-only. The namespace also supports check-suite creation/inspection, listing suite check runs, and per-repository automatic check trigger preferences.
+
+## Commit statuses
+
+The legacy `github.commitStatuses` namespace is distinct from Check Runs and continues to support non-GitHub-App integrations.
+
+```ts
+const combined = await github.commitStatuses.getCombined({
+  owner: "octo-org",
+  repo: "octo-repo",
+  ref: "main",
+});
+
+const history = await github.commitStatuses.list({
+  owner: "octo-org",
+  repo: "octo-repo",
+  ref: "main",
+  per_page: 50,
+});
+
+await github.commitStatuses.create({
+  owner: "octo-org",
+  repo: "octo-repo",
+  ref: "abc123",
+  state: "success",
+  context: "continuous-integration",
+  description: "All jobs passed.",
+  target_url: "https://ci.example.test/runs/42",
+});
+```
+
+Commit Statuses supports `error`, `failure`, `pending`, and `success`. Reads and writes require the repository Commit statuses permission for fine-grained tokens. This API should be used for legacy status contexts; new GitHub App integrations should generally use the Checks API.
