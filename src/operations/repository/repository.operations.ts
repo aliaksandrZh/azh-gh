@@ -20,7 +20,6 @@ type RepositoryIdentity = {
 };
 
 type RepositoryListInput = {
-  readonly owner?: string;
   readonly type?: "all" | "owner" | "public" | "private" | "member";
   readonly sort?: "created" | "updated" | "pushed" | "full_name";
   readonly direction?: "asc" | "desc";
@@ -547,7 +546,7 @@ const repositoryOperations = [
       return response.data?.names ?? [];
     },
   },
-] satisfies readonly GitHubOperationDefinition<Record<string, unknown>, unknown>[];
+] satisfies readonly GitHubOperationDefinition<never, unknown>[];
 
 function repositoryPath(input: RepositoryIdentity): string {
   return `/repos/${encodeURIComponent(input.owner)}/${encodeURIComponent(input.repo)}`;
