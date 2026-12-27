@@ -73,6 +73,17 @@ export interface GitHubRestResponse<TData> extends GitHubResponseMetadata {
   readonly data: TData | undefined;
 }
 
+export interface GitHubRestUploadRequest {
+  /** API-relative upload path. */
+  readonly path: string;
+  readonly query?: GitHubQuery;
+  /** MIME type of the uploaded file contents. */
+  readonly contentType: string;
+  /** Binary file contents. Stream bodies are supported by the Node fetch implementation. */
+  readonly body: BodyInit;
+  readonly signal?: AbortSignal;
+}
+
 export interface GitHubPaginationBounds {
   readonly maxPages?: number;
   readonly maxItems?: number;
@@ -107,6 +118,15 @@ export interface GitHubRestClient {
    * owns and must consume or cancel the returned response body.
    */
   requestRaw(request: GitHubRestRequest): Promise<Response>;
+
+  /**
+   * Uploads binary content to the configured GitHub uploads endpoint.
+   * The endpoint is consumer-configured/trusted and receives the consumer's
+   * GitHub token; arbitrary URLs are not accepted.
+   */
+  upload<TData = unknown>(
+    request: GitHubRestUploadRequest,
+  ): Promise<GitHubRestResponse<TData>>;
 
   /**
    * Downloads a GitHub resource that may redirect to an external signed URL.
