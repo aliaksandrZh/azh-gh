@@ -577,3 +577,28 @@ await github.projects.unmarkAsTemplate({ projectId: project.id });
 ```
 
 Omit `afterId` to move an item to the top. Copying requires the node ID of the new owner. Linking/unlinking requires repository node IDs. Custom field deletion is destructive; creating a single-select field requires at least one option.
+
+
+## Gist discovery, history, forks, and stars
+
+The `github.gists` namespace covers public, starred, and per-user gist collections, as well as forks and revision history.
+
+```ts
+const publicGists = await github.gists.listPublic({ per_page: 50 });
+const starredGists = await github.gists.listStarred();
+const userGists = await github.gists.listForUser({ username: "octocat" });
+
+const forks = await github.gists.listForks({ gistId: gist.id });
+const fork = await github.gists.fork({ gistId: gist.id });
+const commits = await github.gists.listCommits({ gistId: gist.id });
+const revision = await github.gists.getRevision({
+  gistId: gist.id,
+  sha: commits[0]!.version,
+});
+
+const isStarred = await github.gists.isStarred({ gistId: gist.id });
+await github.gists.star({ gistId: gist.id });
+await github.gists.unstar({ gistId: gist.id });
+```
+
+`isStarred` maps GitHub's 404 response to `false`; other API errors are propagated. Local cloning is not part of this package because it is a local Git workflow.
