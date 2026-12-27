@@ -103,3 +103,12 @@ export type {
 
 export type { GitHubSearchApi, GitHubSearchInput } from "./operations/search/search.operations.ts";
 export type { GitHubSearchResult } from "./operations/search/search.types.ts";
+
+export type { GitHubActionsApi } from "./operations/action/actions.operations.ts";
+
+export type {
+  GitHubActionWorkflow,
+  GitHubWorkflowArtifact,
+  GitHubWorkflowJob,
+  GitHubWorkflowRun,
+} from "./operations/github-domain-types.ts";
