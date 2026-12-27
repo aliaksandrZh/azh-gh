@@ -4,7 +4,7 @@ This document tracks the implementation coverage for the remote GitHub functiona
 
 **Implementation branch:** `task-1-github-api-mcp`
 
-**Coverage status:** 245 typed operations across 18 namespaces are implemented, including the repository/organization rulesets domain. Generic REST/GraphQL remains available for untyped API operations. HTTP and MCP adapters are implemented over the same operation registry; CI has passed, while adapter test expansion and the full CLI/API coverage audit remain in progress.
+**Coverage status:** 249 typed operations across 18 namespaces are implemented, including the repository/organization rulesets domain. Generic REST/GraphQL remains available for untyped API operations. HTTP and MCP adapters are implemented over the same operation registry; CI has passed, while adapter test expansion and the full CLI/API coverage audit remain in progress.
 
 ## Coverage levels
 
@@ -262,8 +262,12 @@ Remaining Release work: upload assets, verify/attestation flows, and dedicated u
 | `github_discussion_mark_comment_as_answer` | GraphQL `markDiscussionCommentAsAnswer` mutation | Built-in |
 | `github_discussion_unmark_comment_as_answer` | GraphQL `unmarkDiscussionCommentAsAnswer` mutation | Built-in |
 | `github_discussion_add_reaction` | GraphQL `addReaction` mutation | Built-in |
+| `github_discussion_update_comment` | GraphQL `updateDiscussionComment` mutation | Built-in |
+| `github_discussion_delete_comment` | GraphQL `deleteDiscussionComment` mutation | Built-in |
+| `github_discussion_list_reactions` | GraphQL `Reactable.reactions` cursor connection | Built-in |
+| `github_discussion_remove_reaction` | GraphQL `removeReaction` mutation | Built-in |
 
-Remaining Discussion work: comment editing/deletion and reaction removal/listing.
+Discussion comment editing/deletion and reaction listing/removal are now implemented and covered by deterministic tests.
 
 
 ### Projects V2
