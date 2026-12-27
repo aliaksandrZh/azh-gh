@@ -677,7 +677,13 @@ const repositoryOperations = [
     execute: async (input: RepositorySearchInput, { github, signal }): Promise<GitHubApiRecord> => {
       const response = await github.rest.request<GitHubApiRecord>({
         path: "/search/repositories",
-        query: input,
+        query: {
+          q: input.query,
+          ...(input.sort === undefined ? {} : { sort: input.sort }),
+          ...(input.order === undefined ? {} : { order: input.order }),
+          ...(input.per_page === undefined ? {} : { per_page: input.per_page }),
+          ...(input.page === undefined ? {} : { page: input.page }),
+        },
         signal,
       });
       return response.data as GitHubApiRecord;
