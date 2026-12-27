@@ -327,3 +327,22 @@ Remaining user work: permissioned email/profile resources where required by comm
 | `github_organization_remove_team_member` | `DELETE /orgs/{org}/teams/{team_slug}/memberships/{username}` | Built-in |
 
 Remaining organization work: organization invitations/membership lifecycle, repository listing/settings, and administrative endpoints requiring additional permissions.
+
+
+### SSH keys
+
+| Operation name | GitHub API | Status |
+|---|---|---|
+| `github_ssh_key_list` | `GET /user/keys` | Built-in |
+| `github_ssh_key_add` | `POST /user/keys` | Built-in |
+| `github_ssh_key_delete` | `DELETE /user/keys/{key_id}` | Built-in |
+
+### GPG keys
+
+| Operation name | GitHub API | Status |
+|---|---|---|
+| `github_gpg_key_list` | `GET /user/gpg_keys` | Built-in |
+| `github_gpg_key_add` | `POST /user/gpg_keys` | Built-in |
+| `github_gpg_key_delete` | `DELETE /user/gpg_keys/{key_id}` | Built-in |
+
+Key generation and local key-file management are excluded; the consumer supplies public-key content for add operations.
