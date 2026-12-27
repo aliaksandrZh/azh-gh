@@ -214,8 +214,13 @@ The remaining typed Actions work is a cancellable bounded watch/poll helper and 
 | `github_gist_create` | `POST /gists` | Built-in |
 | `github_gist_update` | `PATCH /gists/{gist_id}` | Built-in |
 | `github_gist_delete` | `DELETE /gists/{gist_id}` | Built-in |
+| `github_gist_list_comments` | `GET /gists/{gist_id}/comments` | Built-in |
+| `github_gist_get_comment` | `GET /gists/{gist_id}/comments/{comment_id}` | Built-in |
+| `github_gist_create_comment` | `POST /gists/{gist_id}/comments` | Built-in |
+| `github_gist_update_comment` | `PATCH /gists/{gist_id}/comments/{comment_id}` | Built-in |
+| `github_gist_delete_comment` | `DELETE /gists/{gist_id}/comments/{comment_id}` | Built-in |
 
-Remaining Gist work: rename and comment operations where supported by the remote API. Local clone remains excluded.
+Gist file rename is supported through `github.gists.update`: set the old filename to a null content value and add the new filename with its replacement content. Remaining Gist coverage includes public/user/starred collections, forks, revisions, and commit history. Local clone remains excluded.
 
 ### Releases
 
@@ -270,8 +275,14 @@ Remaining Discussion work: comment editing/deletion and reaction removal/listing
 | `github_project_archive_item` | GraphQL `archiveProjectV2Item` mutation | Built-in |
 | `github_project_update_item_field` | GraphQL `updateProjectV2ItemFieldValue` mutation | Built-in |
 | `github_project_create_draft_issue` | GraphQL `addProjectV2DraftIssue` mutation | Built-in |
+| `github_project_unarchive_item` | GraphQL `unarchiveProjectV2Item` mutation | Built-in |
+| `github_project_update_item_position` | GraphQL `updateProjectV2ItemPosition` mutation | Built-in |
+| `github_project_create_field` / `github_project_update_field` / `github_project_delete_field` | GraphQL custom field lifecycle mutations | Built-in |
+| `github_project_link_repository` / `github_project_unlink_repository` | GraphQL repository link/unlink mutations | Built-in |
+| `github_project_copy` | GraphQL `copyProjectV2` mutation | Built-in |
+| `github_project_mark_as_template` / `github_project_unmark_as_template` | GraphQL project template mutations | Built-in |
 
-Remaining Project work: classic Projects, project copy, link/unlink repositories, project templates, field create/delete, and unarchive item.
+Remaining Project work: classic Projects compatibility, views/status updates, team linking/collaborator administration, and additional project workflow metadata.
 
 
 ## Adapter coverage status
