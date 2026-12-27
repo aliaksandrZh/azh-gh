@@ -555,4 +555,104 @@ describe("GitHub REST client", () => {
     expect(error).toBeInstanceOf(GitHubCredentialError);
     expect(String(error)).not.toContain("consumer-token");
   });
+
+  it("uploads binary content through the configured upload endpoint", async () => {
+    const bytes = new Uint8Array([0, 1, 2, 255]);
+    const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
+      const url = new URL(String(input));
+      expect(url.origin).toBe("https://uploads.github.com");
+      expect(url.pathname).toBe(
+        "/repos/octo-org/octo-repo/releases/42/assets",
+      );
+      expect(url.search).toBe("?name=release.zip&label=Release%20archive");
+      expect(init?.method).toBe("POST");
+      expect(new Headers(init?.headers).get("authorization")).toBe("Bearer consumer-token");
+      expect(new Headers(init?.headers).get("content-type")).toBe("application/zip");
+      const received = new Uint8Array(await new Response(init?.body).arrayBuffer());
+      expect([...received]).toEqual([...bytes]);
+      return Response.json({
+        id: 501,
+        name: "release.zip",
+        size: bytes.length,
+        content_type: "application/zip",
+        browser_download_url: "https://example.test/release.zip",
+      }, { status: 201 });
+    });
+    const client = createGitHubRestClient({ ...baseOptions, fetch });
+
+    const result = await client.upload<{
+      id: number;
+      name: string;
+      size: number;
+    }>({
+      path: "/repos/octo-org/octo-repo/releases/42/assets",
+      query: {
+        name: "release.zip",
+        label: "Release archive",
+      },
+      contentType: "application/zip",
+      body: bytes,
+    });
+
+    expect(result.status).toBe(201);
+    expect(result.data).toMatchObject({
+      id: 501,
+      name: "release.zip",
+      size: 4,
+    });
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  it("uses the configured Enterprise upload endpoint and host-scoped token provider", async () => {
+    const tokenHosts: string[] = [];
+    const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
+      const url = new URL(String(input));
+      expect(url.origin).toBe("https://uploads.github.example.test");
+      expect(url.pathname).toBe("/api/uploads/repos/octo-org/octo-repo/releases/42/assets");
+      expect(new Headers(init?.headers).get("authorization")).toBe("Bearer upload-token");
+      return Response.json({ id: 502, name: "release.tar" }, { status: 201 });
+    });
+    const client = createGitHubRestClient({
+      tokenProvider: async context => {
+        tokenHosts.push(context.host);
+        return "upload-token";
+      },
+      endpoints: {
+        ...baseOptions.endpoints,
+        uploadBaseUrl: "https://uploads.github.example.test/api/uploads",
+      },
+      fetch,
+      retry: false,
+    });
+
+    await client.upload({
+      path: "/repos/octo-org/octo-repo/releases/42/assets",
+      query: { name: "release.tar" },
+      contentType: "application/x-tar",
+      body: new Uint8Array([7, 8, 9]),
+    });
+
+    expect(tokenHosts).toEqual(["uploads.github.example.test"]);
+  });
+
+  it("uses the REST host for Enterprise uploads when no upload endpoint is supplied", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async input => {
+      expect(new URL(String(input)).origin).toBe("https://api.example.test");
+      expect(new URL(String(input)).pathname).toBe(
+        "/api/v3/repos/octo-org/octo-repo/releases/42/assets",
+      );
+      return Response.json({ id: 503, name: "asset.bin" }, { status: 201 });
+    });
+    const client = createGitHubRestClient({ ...baseOptions, fetch });
+
+    const result = await client.upload({
+      path: "/repos/octo-org/octo-repo/releases/42/assets",
+      query: { name: "asset.bin" },
+      contentType: "application/octet-stream",
+      body: new Uint8Array([1, 2]),
+    });
+
+    expect(result.data).toMatchObject({ id: 503, name: "asset.bin" });
+  });
+
 });
