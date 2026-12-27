@@ -399,7 +399,7 @@ function createScopeOperations(scope: WebhookScope): readonly GitHubOperationDef
         const response = await github.rest.request<GitHubWebhookConfig>({
           method: "PATCH",
           path: `${webhookPath(scope, input)}/config`,
-          body: input.config,
+          body: input.config as Record<string, unknown>,
           signal,
         });
         return response.data as GitHubWebhookConfig;
