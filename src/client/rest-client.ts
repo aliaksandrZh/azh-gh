@@ -73,7 +73,7 @@ async function request<TData>(
   const requestId = response.headers.get("x-github-request-id");
   let data: TData | undefined;
 
-  if (response.status !== 204 && response.status !== 205 && response.status !== 304 && input.method !== "HEAD") {
+  if (response.body !== null && response.status !== 204 && response.status !== 205 && response.status !== 304 && input.method !== "HEAD") {
     const contentType = response.headers.get("content-type") ?? "";
     if (!isJsonContentType(contentType)) {
       await response.body?.cancel().catch(() => undefined);
