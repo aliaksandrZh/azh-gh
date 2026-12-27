@@ -30,6 +30,8 @@ Defaults and validation behavior are implemented and tested with the transport i
 - `requestRaw(request)` for an unconsumed Fetch `Response`, which the caller must consume or cancel;
 - `paginate<TPage, TItem>(request, options)` for bounded REST Link-header pagination.
 
+`requestRaw` preserves non-JSON and binary response bodies and returns the upstream Fetch `Response` without consuming it. The caller must consume or cancel that body. Request bodies may be JSON objects/arrays or supported Fetch `BodyInit` values, including streams.
+
 REST paths are API-relative paths, never arbitrary absolute URLs. Query parameters, request headers, body, and cancellation are explicit. The implementation is responsible for preventing caller-supplied headers from overriding authentication or host configuration.
 
 A typed response includes `data`, HTTP status, response headers, request ID, and parsed rate-limit metadata.
@@ -46,7 +48,7 @@ GraphQL responses preserve partial data and the complete safe error detail list 
 ## Common types
 
 - `GitHubRateLimit`: limit, remaining, used, reset time, resource, and retry-after metadata.
-- `GitHubPaginationResult<T>`: returned items, page count, whether more data exists, and the next URL/cursor where applicable.
+- `GitHubPaginationResult<T>`: returned items, page count, whether more data exists, whether a configured bound truncated the result, and the next URL/cursor where applicable. When `truncated` is true because `maxItems` cuts a page in the middle, there is no resumable next-page URL for the omitted items from that same page; repeat the request with a larger `maxItems` to retrieve a complete result.
 - `GitHubRetryOptions`: bounded retry count, initial/max delay, and retryable status codes. Implementations must not replay mutations by default.
 - `GitHubClient`: one client exposing the REST and GraphQL clients and normalized configured endpoints.
 
