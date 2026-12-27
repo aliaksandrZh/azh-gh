@@ -16,6 +16,7 @@ import {
   GitHubHttpError,
   GitHubPaginationError,
   GitHubResponseError,
+  GitHubRedirectError,
   GitHubTimeoutError,
   GitHubTransportError,
 } from "./github-errors.ts";
