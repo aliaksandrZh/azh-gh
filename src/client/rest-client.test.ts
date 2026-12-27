@@ -655,4 +655,74 @@ describe("GitHub REST client", () => {
     expect(result.data).toMatchObject({ id: 503, name: "asset.bin" });
   });
 
+
+  it("downloads signed external URLs without sending GitHub credentials", async () => {
+    const calls: Array<{ url: string; authorization: string | null; credentials: unknown }> = [];
+    const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
+      const url = String(input);
+      calls.push({
+        url,
+        authorization: new Headers(init?.headers).get("authorization"),
+        credentials: init?.credentials,
+      });
+      if (calls.length === 1) {
+        expect(url).toBe(
+          "https://attestations.blob.core.windows.net/bundles/attestation.json?sig=signed",
+        );
+        return new Response(null, {
+          status: 302,
+          headers: {
+            location: "https://objects.githubusercontent.com/attestations/bundle.json?token=signed",
+          },
+        });
+      }
+      return new Response("signed-attestation-bundle");
+    });
+    const client = createGitHubRestClient({ ...baseOptions, fetch });
+
+    const response = await client.downloadUrl({
+      url: "https://attestations.blob.core.windows.net/bundles/attestation.json?sig=signed",
+    });
+
+    await expect(response.text()).resolves.toBe("signed-attestation-bundle");
+    expect(calls).toEqual([
+      {
+        url: "https://attestations.blob.core.windows.net/bundles/attestation.json?sig=signed",
+        authorization: null,
+        credentials: "omit",
+      },
+      {
+        url: "https://objects.githubusercontent.com/attestations/bundle.json?token=signed",
+        authorization: null,
+        credentials: "omit",
+      },
+    ]);
+  });
+
+  it("rejects signed external download URLs outside the configured host allowlist", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>();
+    const client = createGitHubRestClient({ ...baseOptions, fetch });
+
+    await expect(client.downloadUrl({
+      url: "https://attacker.example.test/bundle.json",
+    })).rejects.toBeInstanceOf(GitHubRedirectError);
+
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("rejects unsafe signed external download URL components", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>();
+    const client = createGitHubRestClient({ ...baseOptions, fetch });
+
+    await expect(client.downloadUrl({
+      url: "https://user:pass@objects.githubusercontent.com/bundle.json",
+    })).rejects.toBeInstanceOf(GitHubRedirectError);
+
+    await expect(client.downloadUrl({
+      url: "http://objects.githubusercontent.com/bundle.json",
+    })).rejects.toBeInstanceOf(GitHubRedirectError);
+
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
 });
