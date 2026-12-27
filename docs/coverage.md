@@ -346,3 +346,15 @@ Remaining organization work: organization invitations/membership lifecycle, repo
 | `github_gpg_key_delete` | `DELETE /user/gpg_keys/{key_id}` | Built-in |
 
 Key generation and local key-file management are excluded; the consumer supplies public-key content for add operations.
+
+
+### Actions variables
+
+| Operation name | GitHub API | Status |
+|---|---|---|
+| `github_variable_list` | `GET /repos/{owner}/{repo}/actions/variables`, `/orgs/{org}/actions/variables`, or environment variables collection | Built-in |
+| `github_variable_get` | `GET {variables_collection}/{name}` | Built-in |
+| `github_variable_set` | `GET {variables_collection}/{name}`, then `POST` or `PATCH` | Built-in |
+| `github_variable_delete` | `DELETE {variables_collection}/{name}` | Built-in |
+
+The variable namespace validates scope-specific target fields and supports repository, organization, and environment scopes. Actions secrets remain pending until GitHub's required public-key sealed-box encryption path is implemented and tested.
