@@ -198,3 +198,31 @@ export interface GitHubProjectV2Item extends GitHubApiRecord {
   readonly type: string;
   readonly content?: GitHubApiRecord | null;
 }
+
+export interface GitHubUser extends GitHubApiRecord {
+  readonly id: number;
+  readonly login: string;
+  readonly type: string;
+  readonly avatar_url?: string;
+  readonly html_url: string;
+}
+
+export interface GitHubOrganization extends GitHubApiRecord {
+  readonly id: number;
+  readonly login: string;
+  readonly description?: string | null;
+  readonly name?: string | null;
+  readonly html_url: string;
+  readonly avatar_url?: string;
+}
+
+export interface GitHubTeam extends GitHubApiRecord {
+  readonly id: number;
+  readonly node_id: string;
+  readonly name: string;
+  readonly slug: string;
+  readonly description?: string | null;
+  readonly privacy: string;
+  readonly html_url: string;
+  readonly organization?: GitHubOrganization;
+}
