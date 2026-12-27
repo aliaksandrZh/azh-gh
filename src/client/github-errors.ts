@@ -119,7 +119,7 @@ export class GitHubGraphQLExecutionError extends Error {
   }
 }
 
-export class GitHubRedirectError extends Error {
+export class GitHubRedirectError extends GitHubConfigurationError {
   constructor(message: string) {
     super(message);
     this.name = "GitHubRedirectError";
