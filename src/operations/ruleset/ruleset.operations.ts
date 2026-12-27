@@ -63,7 +63,7 @@ function rulesetCollectionPath(input: RulesetTarget): string {
 
 const rulesetTargetProperties = {
   scope: {
-    type: "string",
+    type: "string" as const,
     enum: ["repository", "organization"],
     description: "Whether the ruleset belongs to a repository or an organization.",
   },
@@ -75,7 +75,7 @@ const rulesetTargetRequired = ["scope", "owner"] as const;
 
 const rulesetProperties = {
   ruleset: {
-    type: "object",
+    type: "object" as const,
     description: "GitHub ruleset payload. Use GitHub's documented fields for name, target, enforcement, bypass_actors, conditions, and rules.",
     additionalProperties: true,
   },
