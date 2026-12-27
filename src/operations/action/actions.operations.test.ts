@@ -101,6 +101,10 @@ describe("GitHub Actions operations", () => {
       expect(url.searchParams.get("branch")).toBe("main");
       expect(url.searchParams.get("status")).toBe("completed");
       expect(url.searchParams.get("per_page")).toBe("20");
+      expect(url.searchParams.get("created")).toBe(">=2026-01-01");
+      expect(url.searchParams.get("check_suite_id")).toBe("456");
+      expect(url.searchParams.get("head_sha")).toBe("abc123");
+      expect(url.searchParams.get("exclude_pull_requests")).toBe("true");
       return Response.json({
         total_count: 1,
         workflow_runs: [
@@ -123,6 +127,10 @@ describe("GitHub Actions operations", () => {
       workflowId: "ci.yml",
       branch: "main",
       status: "completed",
+      created: ">=2026-01-01",
+      check_suite_id: 456,
+      head_sha: "abc123",
+      exclude_pull_requests: true,
       per_page: 20,
     });
 
@@ -311,12 +319,247 @@ describe("GitHub Actions operations", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+
+  it("gets one workflow run attempt and lists its jobs", async () => {
+    const calls: Array<{ path: string; query: string }> = [];
+    const fetch = vi.fn<typeof globalThis.fetch>(async input => {
+      const url = new URL(String(input));
+      calls.push({ path: url.pathname, query: url.search });
+      if (url.pathname.endsWith("/jobs")) {
+        return Response.json({
+          total_count: 1,
+          jobs: [{
+            id: 401,
+            name: "test",
+            status: "completed",
+            conclusion: "success",
+            html_url: "https://example.test/jobs/401",
+          }],
+        });
+      }
+      return Response.json({
+        id: 200,
+        run_number: 4,
+        run_attempt: 2,
+        status: "completed",
+        conclusion: "success",
+        html_url: "https://example.test/runs/200",
+        workflow_id: 101,
+      });
+    });
+    const github = createGitHubClient({ ...options, fetch });
+    const identity = {
+      owner: "octo-org",
+      repo: "octo-repo",
+      runId: 200,
+      attemptNumber: 2,
+    };
+
+    const run = await github.actions.getRunAttempt({
+      ...identity,
+      exclude_pull_requests: true,
+    });
+    const jobs = await github.actions.listJobsForRunAttempt({
+      ...identity,
+      per_page: 50,
+      page: 2,
+    });
+
+    expect(run.run_attempt).toBe(2);
+    expect(jobs.jobs[0]?.id).toBe(401);
+    expect(calls).toEqual([
+      {
+        path: "/api/v3/repos/octo-org/octo-repo/actions/runs/200/attempts/2",
+        query: "?exclude_pull_requests=true",
+      },
+      {
+        path: "/api/v3/repos/octo-org/octo-repo/actions/runs/200/attempts/2/jobs",
+        query: "?per_page=50&page=2",
+      },
+    ]);
+  });
+
+  it("downloads one workflow run attempt log archive without forwarding credentials", async () => {
+    const calls: Array<{ url: string; authorization: string | null }> = [];
+    const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
+      const url = String(input);
+      const authorization = new Headers(init?.headers).get("authorization");
+      calls.push({ url, authorization });
+      if (calls.length === 1) {
+        expect(new URL(url).pathname).toBe(
+          "/api/v3/repos/octo-org/octo-repo/actions/runs/200/attempts/2/logs",
+        );
+        return new Response(null, {
+          status: 302,
+          headers: {
+            location: "https://objects.githubusercontent.com/github-production/attempt-2.zip?signature=secret",
+          },
+        });
+      }
+      return new Response("attempt-log-bytes");
+    });
+    const github = createGitHubClient({ ...options, fetch });
+
+    const logs = await github.actions.downloadRunAttemptLogs({
+      owner: "octo-org",
+      repo: "octo-repo",
+      runId: 200,
+      attemptNumber: 2,
+    });
+
+    await expect(logs.text()).resolves.toBe("attempt-log-bytes");
+    expect(calls).toHaveLength(2);
+    expect(calls[0]?.authorization).toBe("Bearer consumer-token");
+    expect(calls[1]?.authorization).toBeNull();
+  });
+
+  it("supports rerun options, rerunning one job, force cancellation, deletion, and fork approval", async () => {
+    const calls: Array<{ path: string; method: string; body?: unknown }> = [];
+    const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
+      calls.push({
+        path: new URL(String(input)).pathname,
+        method: init?.method ?? "GET",
+        ...(init?.body === undefined ? {} : { body: JSON.parse(String(init.body)) }),
+      });
+      return new Response(null, {
+        status: init?.method === "DELETE" ? 204 : 202,
+      });
+    });
+    const github = createGitHubClient({ ...options, fetch });
+    const run = {
+      owner: "octo-org",
+      repo: "octo-repo",
+      runId: 200,
+    };
+
+    await github.actions.rerun({
+      ...run,
+      enable_debug_logging: true,
+    });
+    await github.actions.rerunFailedJobs({
+      ...run,
+      enable_debug_logging: false,
+    });
+    await github.actions.rerunJob({
+      owner: run.owner,
+      repo: run.repo,
+      jobId: 401,
+      enable_debug_logging: true,
+      enable_debugger: true,
+    });
+    await github.actions.forceCancelRun(run);
+    await github.actions.deleteRun(run);
+    await github.actions.deleteRunLogs(run);
+    await github.actions.approveRun(run);
+
+    expect(calls).toEqual([
+      {
+        path: "/api/v3/repos/octo-org/octo-repo/actions/runs/200/rerun",
+        method: "POST",
+        body: { enable_debug_logging: true },
+      },
+      {
+        path: "/api/v3/repos/octo-org/octo-repo/actions/runs/200/rerun-failed-jobs",
+        method: "POST",
+        body: { enable_debug_logging: false },
+      },
+      {
+        path: "/api/v3/repos/octo-org/octo-repo/actions/jobs/401/rerun",
+        method: "POST",
+        body: {
+          enable_debug_logging: true,
+          enable_debugger: true,
+        },
+      },
+      {
+        path: "/api/v3/repos/octo-org/octo-repo/actions/runs/200/force-cancel",
+        method: "POST",
+      },
+      {
+        path: "/api/v3/repos/octo-org/octo-repo/actions/runs/200",
+        method: "DELETE",
+      },
+      {
+        path: "/api/v3/repos/octo-org/octo-repo/actions/runs/200/logs",
+        method: "DELETE",
+      },
+      {
+        path: "/api/v3/repos/octo-org/octo-repo/actions/runs/200/approve",
+        method: "POST",
+      },
+    ]);
+  });
+
+  it("lists run approvals and pending deployments and reviews pending deployments", async () => {
+    const calls: Array<{ path: string; method: string; body?: unknown }> = [];
+    const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
+      const path = new URL(String(input)).pathname;
+      const method = init?.method ?? "GET";
+      calls.push({
+        path,
+        method,
+        ...(init?.body === undefined ? {} : { body: JSON.parse(String(init.body)) }),
+      });
+      if (method === "POST") return new Response(null, { status: 200 });
+      if (path.endsWith("/approvals")) {
+        return Response.json([{ state: "approved", comment: "Looks good." }]);
+      }
+      return Response.json([{
+        environment: { id: 601, name: "staging" },
+        wait_timer: 0,
+        current_user_can_approve: true,
+      }]);
+    });
+    const github = createGitHubClient({ ...options, fetch });
+    const identity = {
+      owner: "octo-org",
+      repo: "octo-repo",
+      runId: 200,
+    };
+
+    const approvals = await github.actions.getRunApprovals(identity);
+    const pending = await github.actions.getPendingDeployments(identity);
+    await github.actions.reviewPendingDeployments({
+      ...identity,
+      environment_ids: [601, 602],
+      state: "approved",
+      comment: "Release checks passed.",
+    });
+
+    expect(approvals[0]?.state).toBe("approved");
+    expect(pending[0]?.environment).toEqual({ id: 601, name: "staging" });
+    expect(calls).toEqual([
+      {
+        path: "/api/v3/repos/octo-org/octo-repo/actions/runs/200/approvals",
+        method: "GET",
+      },
+      {
+        path: "/api/v3/repos/octo-org/octo-repo/actions/runs/200/pending_deployments",
+        method: "GET",
+      },
+      {
+        path: "/api/v3/repos/octo-org/octo-repo/actions/runs/200/pending_deployments",
+        method: "POST",
+        body: {
+          environment_ids: [601, 602],
+          state: "approved",
+          comment: "Release checks passed.",
+        },
+      },
+    ]);
+  });
+
   it("registers Actions operations with stable names and access classifications", () => {
     const github = createGitHubClient(options);
     const operations = github.operations.list().filter(operation => operation.domain === "actions");
 
-    expect(operations).toHaveLength(16);
+    expect(operations).toHaveLength(27);
+    expect(new Set(operations.map(operation => operation.name)).size).toBe(27);
     expect(github.operations.get("github_actions_cancel_run")?.access).toBe("write");
     expect(github.operations.get("github_actions_get_run")?.access).toBe("read");
+    expect(github.operations.get("github_actions_force_cancel_run")?.access).toBe("destructive");
+    expect(github.operations.get("github_actions_delete_run")?.access).toBe("destructive");
+    expect(github.operations.get("github_actions_delete_run_logs")?.access).toBe("destructive");
+    expect(github.operations.get("github_actions_rerun_job")?.access).toBe("write");
   });
 });
