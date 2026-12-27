@@ -798,7 +798,8 @@ Execute these work packages in order. Update the checkboxes and progress record 
 ### WP-5 — Typed domain operations, batch A (core collaboration)
 
 - [x] Repositories: get/list/create/update/delete/fork; branches; compare; contents; topics; repository search; rename/archive/unarchive; sync fork; refs/tags/commits; collaborators; deploy keys; autolinks; languages/contributors; branch protection; vulnerability alerts; Dependabot security updates (46 registered operations).
-- [ ] Repositories remaining: repository rulesets, advanced security feature configuration, and broader organization/security administration, tracked in WP-7.
+- [x] Repository rulesets: list/get/create/update/delete are implemented in the separate `github.rulesets` namespace (5 operations).
+- [ ] Repository security remaining: Dependabot alert list/get/update/dismiss; Code Scanning alert list/get/update/dismiss/instances; Secret Scanning alert list/get/update/dismiss/locations; and repository/organization security configuration endpoints where the public API supports them.
 - [x] Issues: get/list/create/update/close/reopen/delete; labels; assignees; comments; lock/unlock; reactions; transfer; pin/unpin; milestones; parent/sub-issues; ordering; dependencies; issue types (39 registered operations). Issue deletion uses GraphQL `deleteIssue`; pinning and issue-type assignment use GraphQL mutations.
 - [x] Confirmed no separate issue attachment/artifact resource in the documented GitHub issue API; any newly discovered issue metadata belongs in WP-10 coverage audit.
 - [x] Pull requests: lifecycle/merge; files/diff/commits/reviews; reviewer requests; ready/draft; update branch; revert; auto-merge; check runs; check suites; combined commit status; merge-state/review-decision metadata; fully paginated check/status rollup contexts (25 registered operations).
@@ -819,11 +820,12 @@ Execute these work packages in order. Update the checkboxes and progress record 
 - [x] Actions watch/poll helper with bounded polling, timeout, and cancellation.
 - [x] Actions workflow-run attempts: get run attempt, list jobs for attempt, and download attempt logs.
 - [x] Releases: list/get/latest/by-tag/create/update/delete; list/delete/download assets through safe redirects.
-- [ ] Releases: asset upload, verify/attestation flows, and upload-host allowlist.
+- [x] Releases: binary asset upload through the configured trusted upload endpoint (`uploadBaseUrl`); custom Enterprise upload endpoint is supported.
+- [ ] Releases: cryptographic asset/signature verification and trust-policy validation.
 - [x] Gists: list/get/create/update/delete, including file add/update/delete via the Gists API.
 - [x] Gists: list/get/create/update/delete comments; rename files through the Gist update endpoint's file map.
 - [x] Gists: public/user/starred listings, forks, revisions, commit history, and star/unstar state.
-- [ ] Gists remaining: local clone is intentionally excluded because it is a local Git operation.
+- [x] Gists remaining: local clone is intentionally excluded because it is a local Git operation.
 - [x] Search repositories, code, issues, pull requests, commits, and users with typed qualifiers and result metadata.
 - [ ] Add schemas, types, tests, and gh command mappings for each operation.
 
@@ -832,7 +834,7 @@ Execute these work packages in order. Update the checkboxes and progress record 
 ### WP-7 — Typed domain operations, batch C (administration and extended API)
 
 - [x] Users and organizations: current user/public user lookup, authenticated email list/add/delete and primary visibility management, organization list/get/members/repos/invitations, team list/get/members/repos, team membership get/add/remove, and organization membership get/set/remove.
-- [ ] Users/organizations remaining: enterprise admin endpoints and repository settings not covered by the current typed surface.
+- [ ] Users/organizations remaining: enterprise administration, organization/repository security configurations, and the remaining organization policy/settings endpoints where public API support exists.
 - [x] Actions Variables: list/get/set/delete at repository, organization, and environment scopes.
 - [x] Actions Secrets: list/get/public-key/set/delete at repository, organization, and environment scopes; set uses a caller-supplied LibSodium sealed-box provider and sends only ciphertext to GitHub.
 - [x] Actions Secrets: list/set/add/remove selected repositories for organization secrets with selected visibility.
@@ -841,7 +843,7 @@ Execute these work packages in order. Update the checkboxes and progress record 
 - [ ] Local key generation and file management are excluded; further account key metadata/verification operations remain subject to API availability.
 - [x] Repository and organization rulesets: list/get/create/update/delete with typed scope handling (5 registered operations).
 - [ ] Rulesets remaining: condition/rule builder convenience types and further policy metadata; generic payloads currently preserve GitHub's full documented ruleset schema.
-- [x] Codespaces remote lifecycle, creation, machines, devcontainer metadata, export, and publish (18 registered operations).
+- [x] Codespaces remote lifecycle, creation, machines, devcontainer metadata, export, and publish (25 registered operations).
 - [ ] Codespace logs and port visibility/configuration; local SSH/tunnel/editor operations remain excluded.
 - [x] Artifact Attestations: repository create/list, organization and user list/bulk-list/delete, organization repository listing, and credential-free signed bundle download (14 operations).
 - [ ] Local attestation signature/identity verification and TUF trusted-root fetch/verification.
@@ -853,8 +855,8 @@ Execute these work packages in order. Update the checkboxes and progress record 
 - [x] Checks API: 12 operations for check runs/suites, annotations, rerequests, and auto-trigger preferences; writes require GitHub App authentication.
 - [x] Commit statuses: 3 operations for combined status, status history, and status creation.
 - [x] GitHub Packages: 27 operations for package metadata and version list/get/delete/restore across organization, authenticated-user, and named-user scopes; registry artifact push/pull protocols remain consumer responsibilities.
-- [ ] Remaining REST/GraphQL domains required by coverage review.
-- [ ] Add explicit availability/permission tests and document preview/host limitations.
+- [ ] Remaining REST/GraphQL domains: Dependabot alert records, Code Scanning alert lifecycle/instances, Secret Scanning alert lifecycle/locations, security configurations, Projects V2 views/team-collaborator administration, and Copilot/agent-task API availability.
+- [ ] Add explicit availability/permission tests for security alerts/configuration, Code Scanning/Secret Scanning, Enterprise/organization policy endpoints, and any preview/host-restricted APIs.
 
 **Exit criteria:** every remote gh command family is classified and either implemented as a typed operation or explicitly recorded as unavailable/unsupported with reason; generic REST/GraphQL still covers remaining API operations.
 
@@ -1033,8 +1035,8 @@ Update this table and the work-package checkboxes in the same PR whenever a work
 | WP-7 Domain operations C: administration/extended API | In progress | Added 7 user operations, 17 organization/team operations, 6 SSH/GPG key operations, 4 Actions variable operations, 5 ruleset operations, 9 Actions secret operations, 25 Codespaces operations, 10 notification operations, 23 repository/organization webhook operations, 7 deployment/status operations, and 14 artifact attestation operations. Secrets use an injected caller-owned LibSodium sealed-box provider; GitHub receives only ciphertext. Codespaces cover user/repository/PR creation, lifecycle, organization access administration, machines, devcontainer metadata, export, and publish; logs/ports remain. Notifications cover inbox listing, thread state, and subscriptions. CI run [#52149700997](https://github.com/aliaksandrZh/azh-gh/actions/runs/52149700997) passed typecheck, 262 tests, build, and generated-output/ignore checks. |
 | WP-8 HTTP adapter | In progress | Implemented `createGitHubHttpHandler`, health/catalog/operation routes, generic REST and GraphQL routes, body limits, error mapping, cancellation, and streamed JSON/binary responses. CI run [#52146269933](https://github.com/aliaksandrZh/azh-gh/actions/runs/52146269933) passed; comprehensive route/error/cancellation test expansion and security audit remain. |
 | WP-9 MCP adapter | Completed | `createGitHubMcpTools` and `registerGitHubMcpTools` expose the complete registry, generic REST/GraphQL tools, annotations, binary embedded resources, bounded streaming, and consumer integration docs. CI run [#52146269933](https://github.com/aliaksandrZh/azh-gh/actions/runs/52146269933) passed. |
-| WP-10 Coverage audit/gap closure | Not started | |
-| WP-11 Documentation/package/final verification | Not started | |
+| WP-10 Coverage audit/gap closure | In progress | Reconciled the current 413-operation inventory with the `gh` command matrix. Remaining specific gaps are recorded in WP-5/WP-6/WP-7 and `docs/coverage.md`; full `cli/cli`, REST OpenAPI, GraphQL, Enterprise, and security review remains. |
+| WP-11 Documentation/package/final verification | In progress | README, API reference sections, coverage matrix, and PR progress summary are maintained. Clean-consumer fixture, complete HTTP reference, exhaustive MCP reference, Enterprise examples, package publishing workflow, and final security review remain. |
 
 **Current implementation point:** the package exposes 413 typed operations across 28 namespaces, including repository/issue/PR collaboration, Actions, Releases and binary asset uploads, Discussions, Projects V2, organization/user administration, Webhooks, Notifications, Deployments, Environments, Checks, Commit statuses, GitHub Packages metadata/version lifecycle, and artifact attestation metadata/bundle retrieval. Classic Projects REST is retired and excluded. WP-6 and WP-7 still have documented typed-operation gaps. HTTP and MCP adapters remain in place; final coverage/security and package-consumer work remain. Keep implementation changes in `task-1-github-api-mcp` and keep the PR targeting `main`.
 
