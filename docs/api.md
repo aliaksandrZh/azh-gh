@@ -1311,3 +1311,36 @@ Package types supported by these REST metadata operations are `npm`, `maven`, `r
 Fine-grained token requirements depend on the owner scope and endpoint permission. Classic PATs generally use `read:packages` for reads, `write:packages` for package writes, and `delete:packages` in addition to package access for destructive deletion. Package restore endpoints may accept a package token as a query parameter. Deleted packages and versions can only be restored within GitHub's retention period and while the namespace remains available.
 
 This namespace exposes REST metadata/version management only. Publishing or downloading package contents uses each registry's protocol (npm, Maven, NuGet, RubyGems, Docker/container); artifact push/pull remains the responsibility of the consumer's registry client.
+
+
+## Artifact Attestations
+
+The `github.attestations` namespace covers GitHub's documented REST surface for repository, organization, and user artifact attestations. It supports creating a repository attestation bundle, listing attestations by subject digest or bulk subject digests, deleting attestations in bulk/by digest/by ID where supported, listing organization repositories that have attestations, and downloading signed bundles.
+
+```ts
+const repositoryAttestations = await github.attestations.repository.list({
+  owner: "octo-org",
+  repo: "octo-repo",
+  subjectDigest: "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+  per_page: 50,
+});
+
+const organizationAttestations = await github.attestations.organization.listBulk({
+  organization: "octo-org",
+  subjectDigests: [
+    "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+  ],
+  predicate_type: "provenance",
+});
+
+const bundle = await github.attestations.downloadBundle({
+  bundleUrl: repositoryAttestations.attestations[0]!.bundle_url,
+});
+const bundleBytes = await bundle.arrayBuffer();
+```
+
+Repository attestation creation accepts a Sigstore Bundle object. Organization/user namespaces expose single-digest and bulk listing plus bulk, digest, and ID deletion. Organization scope additionally lists repositories that have created at least one attested artifact.
+
+Signed `bundle_url` downloads use `rest.downloadUrl`: the initial URL and every redirect must use HTTPS on a hostname allowed by the client's `downloadHosts` setting. GitHub authorization headers and credentials are never forwarded to the external storage host. Add your GitHub Enterprise storage hostname to `downloadHosts` when needed.
+
+**Security boundary:** storing or downloading a bundle does not verify its cryptographic signature, timestamp, certificate chain, or signer identity. Verification requires Sigstore/Rekor trust evaluation and policy checks. Local `gh attestation verify` and TUF trusted-root retrieval/verification are not implemented by this namespace; generic REST remains available for related documented API resources.
