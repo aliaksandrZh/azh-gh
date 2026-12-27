@@ -511,7 +511,7 @@ The following is the minimum typed-operation plan. The exact method names and in
 - list/add/create/update/archive/delete items;
 - update field values and item status;
 - mark template;
-- support both classic Projects where still available and Projects V2, documenting API availability differences.
+- support Projects V2 through GraphQL; Classic Projects REST API is retired and excluded.
 
 ### 11.6 Actions, workflows, and runs
 
@@ -813,7 +813,7 @@ Execute these work packages in order. Update the checkboxes and progress record 
 
 - [x] Discussions: list categories/discussions, get, create/update, list/create/update/delete comments, reply, mark/unmark accepted answers, and add/list/remove reactions.
 - [x] Projects V2: list/get/create/update/delete; list fields/items; add/delete/archive/unarchive items; update item positions and field values; create/update/delete custom fields; create draft issues; copy projects; link/unlink repositories; mark/unmark templates (22 registered operations).
-- [ ] Projects remaining: classic Projects compatibility, project views/status updates, team linking/collaborator administration, and additional project workflow metadata.
+- [ ] Projects V2 remaining: project views/status updates, team linking/collaborator administration, and additional project workflow metadata. Classic Projects REST API was sunset on April 1, 2025 and is excluded.
 - [x] Actions workflows, runs, jobs, dispatch, enable/disable, cancel, rerun/rerun-failed, and artifact listing.
 - [x] Actions artifact and workflow-run log downloads through validated HTTPS redirects; external storage requests never receive GitHub credentials.
 - [x] Actions watch/poll helper with bounded polling, timeout, and cancellation.
@@ -1034,7 +1034,7 @@ Update this table and the work-package checkboxes in the same PR whenever a work
 | WP-10 Coverage audit/gap closure | Not started | |
 | WP-11 Documentation/package/final verification | Not started | |
 
-**Current implementation point:** the package exposes 288 typed operations across 20 namespaces, including repositories, issues, pull requests, reviews, search, Actions, Gists, Releases, Discussions, Projects V2, users, organizations/teams, keys, variables, labels, milestones, rulesets, encrypted Actions secrets, and Codespaces. WP-6 and WP-7 still have documented typed-operation gaps. WP-8 HTTP and WP-9 MCP adapters are implemented; the latest CI run passed typecheck, all tests, build, and generated-output checks. WP-10 coverage/security audit and WP-11 package/documentation delivery remain. Keep implementation changes in `task-1-github-api-mcp` and keep the PR targeting `main`.
+**Current implementation point:** the package exposes 360 typed operations across 26 namespaces, including repository/issue/PR collaboration, Actions, Releases and binary asset uploads, Discussions, Projects V2, organization/user administration, Webhooks, Notifications, Deployments, Environments, Checks and Commit statuses. Classic Projects REST is retired and excluded. WP-6 and WP-7 still have documented typed-operation gaps. HTTP and MCP adapters remain in place; final coverage/security and package-consumer work remain. Keep implementation changes in `task-1-github-api-mcp` and keep the PR targeting `main`.
 
 ## 20. Development
 
@@ -1081,7 +1081,7 @@ The generic REST and GraphQL clients are additional API access surfaces. The MCP
 
 ### Remaining work
 
-- Finish the unimplemented typed operations recorded as Planned in `docs/coverage.md`, especially classic Projects, asset uploads, additional org/user administration, attestations, packages, and extended repo/issue/PR APIs.
+- Finish the unimplemented typed operations recorded as Planned in `docs/coverage.md`, especially additional org/user administration, attestations, packages, Check Runs edge cases, and extended repo/issue/PR APIs.
 - Verify and complete HTTP/MCP adapter tests and run all checks on the latest branch head.
 - Audit operation coverage against the current `gh` remote command families and the current GitHub REST API inventory.
 - Finish security review, package consumer fixture, full documentation, and CI verification before the PR is considered complete.
