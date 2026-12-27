@@ -140,6 +140,7 @@ async function requestRawInternal(
         method,
         headers: requestHeaders,
         body,
+        ...(isReadableStream(body) ? { duplex: "half" as const } : {}),
         redirect: "manual",
         signal,
       });
@@ -358,6 +359,10 @@ function normalizeBody(body: GitHubRestRequest["body"], headers: Headers): BodyI
   } catch {
     throw new GitHubConfigurationError("REST request body could not be serialized as JSON");
   }
+}
+
+function isReadableStream(body: unknown): body is ReadableStream {
+  return typeof ReadableStream !== "undefined" && body instanceof ReadableStream;
 }
 
 function isBodyInit(body: unknown): body is BodyInit {
