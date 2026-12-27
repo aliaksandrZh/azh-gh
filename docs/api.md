@@ -1,10 +1,29 @@
 # Public API contracts
 
-This page records the stable core types introduced in WP-1. Runtime factories and domain namespaces are implemented in later work packages; do not treat a type-only export as an implemented runtime method.
+This page records the stable public client and core types. The REST, GraphQL, and composed client factories are implemented. Domain namespaces and HTTP/MCP factories are added in later work packages.
 
 ## Client configuration
 
-`createGitHubClient` will accept `GitHubClientOptions`. Exactly one credential source is required:
+`createGitHubClient` accepts `GitHubClientOptions` and creates one client with REST and GraphQL surfaces bound to the same host and credential provider.
+
+```ts
+import { createGitHubClient } from "@aliaksandrzh/azh-gh";
+
+const github = createGitHubClient({
+  tokenProvider: async ({ api, host, signal }) =>
+    consumerCredentialProvider.getToken({ api, host, signal }),
+});
+
+const repository = await github.rest.request({
+  path: "/repos/octo-org/octo-repo",
+});
+
+const viewer = await github.graphql.request({
+  query: "query { viewer { login } }",
+});
+```
+
+The client factory accepts `GitHubClientOptions`. Exactly one credential source is required:
 
 - `token`: a static string supplied by the consumer;
 - `tokenProvider`: a synchronous or asynchronous function called for each upstream request.
@@ -58,4 +77,4 @@ Typed domain operations use plural namespaces on `GitHubClient`: `repositories`,
 
 ## Current implementation state
 
-WP-1 defines the core types only. The client factory, transport behavior, domain operation methods, HTTP handler, and MCP server factory are implemented in their respective work packages. See the [implementation progress table](../README.md#19-progress-tracking).
+The composed client factory, REST transport, GraphQL transport, credential injection, pagination, rate-limit metadata, and normalized errors are implemented. Domain operation namespaces, HTTP handler, and MCP server factory are implemented in their respective work packages. See the [implementation progress table](../README.md#19-progress-tracking).
