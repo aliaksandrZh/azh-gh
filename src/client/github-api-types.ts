@@ -213,6 +213,7 @@ import type { GitHubEnvironmentsApi } from "../operations/environment/environmen
 import type { GitHubChecksApi } from "../operations/check/check.operations.ts";
 import type { GitHubCommitStatusesApi } from "../operations/status/status.operations.ts";
 import type { GitHubPackagesApi } from "../operations/package/package.operations.ts";
+import type { GitHubAttestationsApi } from "../operations/attestation/attestation.operations.ts";
 import type { GitHubRulesetsApi } from "../operations/ruleset/ruleset.operations.ts";
 import type { GitHubSecretsApi } from "../operations/secret/secret.operations.ts";
 
@@ -247,6 +248,7 @@ export interface GitHubClient {
   readonly checks: GitHubChecksApi;
   readonly commitStatuses: GitHubCommitStatusesApi;
   readonly packages: GitHubPackagesApi;
+  readonly attestations: GitHubAttestationsApi;
   readonly endpoints: Readonly<{
     restBaseUrl: URL;
     graphqlUrl: URL;
