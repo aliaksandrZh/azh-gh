@@ -7,6 +7,7 @@ import {
   ownerRepoProperties,
   stringProperty,
 } from "../input-schema.ts";
+import type { GitHubQuery } from "../../client/github-api-types.ts";
 import type {
   GitHubNotificationThread,
   GitHubNotificationSubscription,
@@ -100,7 +101,7 @@ const notificationThreadProperties = {
   threadId: stringProperty("Notification thread ID returned by the notifications API."),
 };
 
-function notificationQuery(input: NotificationListInput): Record<string, unknown> {
+function notificationQuery(input: NotificationListInput): GitHubQuery {
   return {
     ...(input.all === undefined ? {} : { all: input.all }),
     ...(input.is_done === undefined ? {} : { is_done: input.is_done }),
