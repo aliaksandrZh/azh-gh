@@ -234,6 +234,25 @@ export interface GitHubUserEmail extends GitHubApiRecord {
   readonly visibility: "public" | "private" | null;
 }
 
+export interface GitHubNotificationThread extends GitHubApiRecord {
+  readonly id: string;
+  readonly unread: boolean;
+  readonly reason: string;
+  readonly updated_at: string;
+  readonly last_read_at?: string | null;
+  readonly subject: GitHubApiRecord;
+  readonly repository: GitHubApiRecord;
+}
+
+export interface GitHubNotificationSubscription extends GitHubApiRecord {
+  readonly subscribed: boolean;
+  readonly ignored: boolean;
+  readonly reason?: string | null;
+  readonly created_at?: string;
+  readonly url?: string;
+  readonly thread_url?: string;
+}
+
 export interface GitHubOrganizationInvitation extends GitHubApiRecord {
   readonly id: number;
   readonly role: "admin" | "direct_member" | "billing_manager" | "hiring_manager";
