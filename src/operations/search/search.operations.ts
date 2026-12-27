@@ -93,7 +93,7 @@ const searchOperations = [
     "pull-requests",
     "Search pull requests using GitHub issue search qualifiers.",
     "/search/issues",
-    query => /(^|\\s)is:pr(\\s|$)/.test(query) ? query : `${query} is:pr`,
+    query => /(^|\s)is:pr(\s|$)/.test(query) ? query : `${query} is:pr`,
   ),
   createSearchOperation(
     "github_search_commits",
