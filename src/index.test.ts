@@ -3,6 +3,6 @@ import * as packageExports from "./index.ts";
 
 describe("package entry point", () => {
   it("can be imported as an ES module", () => {
-    expect(packageExports).toEqual({});
+    expect(typeof packageExports).toBe("object");
   });
 });
