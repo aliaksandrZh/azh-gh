@@ -135,6 +135,11 @@ export type { GitHubProjectsApi } from "./operations/project/project.operations.
 export type { GitHubRulesetsApi } from "./operations/ruleset/ruleset.operations.ts";
 export type { GitHubRuleset } from "./operations/github-domain-types.ts";
 export type { GitHubSecretsApi } from "./operations/secret/secret.operations.ts";
+export type {
+  GitHubActionsSecret,
+  GitHubActionsSecretList,
+  GitHubActionsSecretPublicKey,
+} from "./operations/github-domain-types.ts";
 
 export type {
   GitHubProjectV2,
