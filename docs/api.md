@@ -227,9 +227,21 @@ const archive = await github.releases.downloadAsset({
   releaseId: release.id,
   assetId: assets[0]!.id,
 });
+
+const uploaded = await github.releases.uploadAsset({
+  owner: "octo-org",
+  repo: "octo-repo",
+  releaseId: release.id,
+  name: "application.zip",
+  content_type: "application/zip",
+  label: "Linux application",
+  content_base64: fileBytes.toString("base64"),
+});
 ```
 
-Release asset downloads return an unconsumed Fetch `Response`; use `arrayBuffer()`, `text()`, or stream `body` according to the asset type. Redirect handling uses the same configured download host allowlist as Actions artifacts.
+Release asset downloads return an unconsumed Fetch `Response`; use `arrayBuffer()`, `text()`, or stream `body` according to the asset type. Redirect handling uses the configured download host allowlist.
+
+Asset upload accepts Base64-encoded binary contents and decodes them before sending the request with the caller-supplied MIME type. The upload host is not taken from the release response's `upload_url`: GitHub.com defaults to `https://uploads.github.com`, while GitHub Enterprise defaults to the configured REST endpoint. Enterprise consumers can set `endpoints.uploadBaseUrl` explicitly when their installation uses a separate upload hostname. The upload request sends the consumer token only to this configured endpoint.
 
 
 ## Discussions
