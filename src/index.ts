@@ -36,6 +36,7 @@ export {
   GitHubConfigurationError,
   GitHubCredentialError,
   GitHubHttpError,
+  GitHubGraphQLExecutionError,
   GitHubPaginationError,
   GitHubResponseError,
   GitHubTimeoutError,
