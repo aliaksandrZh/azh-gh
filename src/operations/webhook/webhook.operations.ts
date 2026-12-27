@@ -114,12 +114,19 @@ export interface GitHubWebhookScopeApi<
   ): Promise<void>;
 }
 
+export interface GitHubRepositoryWebhooksApi extends GitHubWebhookScopeApi<
+  GitHubRepositoryWebhookTarget,
+  GitHubWebhookConfigInput,
+  GitHubRepositoryWebhookUpdateInput
+> {
+  testPush(
+    input: GitHubRepositoryWebhookTarget & { readonly hookId: number },
+    signal?: AbortSignal,
+  ): Promise<void>;
+}
+
 export interface GitHubWebhooksApi {
-  readonly repository: GitHubWebhookScopeApi<
-    GitHubRepositoryWebhookTarget,
-    GitHubWebhookConfigInput,
-    GitHubRepositoryWebhookUpdateInput
-  >;
+  readonly repository: GitHubRepositoryWebhooksApi;
   readonly organization: GitHubWebhookScopeApi<
     GitHubOrganizationWebhookTarget,
     GitHubOrganizationWebhookConfigInput,
@@ -510,11 +517,39 @@ function createScopeOperations(scope: WebhookScope): readonly GitHubOperationDef
   ] satisfies readonly GitHubOperationDefinition<never, unknown>[];
 }
 
+function createRepositoryTestOperation(): GitHubOperationDefinition<never, unknown> {
+  return {
+    name: "github_webhook_repository_test_push",
+    domain: "webhook",
+    action: "repository-test-push",
+    description: "Trigger the configured repository webhook with the latest push to the repository. No test POST is generated unless the hook subscribes to push events.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        ...ownerRepoProperties,
+        hookId: integerProperty("Webhook ID."),
+      },
+      ["owner", "repo", "hookId"],
+    ),
+    execute: async (
+      input: WebhookInput,
+      { github, signal },
+    ): Promise<void> => {
+      await github.rest.request({
+        method: "POST",
+        path: `${webhookPath("repository", input)}/tests`,
+        signal,
+      });
+    },
+  };
+}
+
 export function registerWebhooksOperations(
   registry: GitHubOperationRegistry,
 ): GitHubWebhooksApi {
   registry.registerMany([
     ...createScopeOperations("repository"),
+    createRepositoryTestOperation(),
     ...createScopeOperations("organization"),
   ]);
 
@@ -558,12 +593,17 @@ export function registerWebhooksOperations(
     };
   }
 
+  const repository = createScopeApi<
+    GitHubRepositoryWebhookTarget,
+    GitHubWebhookConfigInput,
+    GitHubRepositoryWebhookUpdateInput
+  >("repository");
   return {
-    repository: createScopeApi<
-      GitHubRepositoryWebhookTarget,
-      GitHubWebhookConfigInput,
-      GitHubRepositoryWebhookUpdateInput
-    >("repository"),
+    repository: {
+      ...repository,
+      testPush: (input, signal) =>
+        invoke("github_webhook_repository_test_push", input, signal),
+    },
     organization: createScopeApi<
       GitHubOrganizationWebhookTarget,
       GitHubOrganizationWebhookConfigInput,
