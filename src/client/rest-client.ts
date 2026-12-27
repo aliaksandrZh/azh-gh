@@ -4,7 +4,6 @@ import type {
 } from "./github-client-options.ts";
 import type {
   GitHubPaginationResult,
-  GitHubRateLimit,
   GitHubRestClient,
   GitHubRestPaginationOptions,
   GitHubRestRequest,
@@ -19,8 +18,12 @@ import {
   GitHubResponseError,
   GitHubTimeoutError,
   GitHubTransportError,
-  type GitHubValidationError,
 } from "./github-errors.ts";
+import {
+  createGitHubHttpError,
+  isJsonContentType,
+  parseRateLimit,
+} from "./github-response.ts";
 import {
   normalizeGitHubClientOptions,
   resolveGitHubToken,
@@ -36,7 +39,6 @@ const PROTECTED_HEADERS = new Set([
   "user-agent",
 ]);
 
-const ERROR_BODY_LIMIT = 64 * 1024;
 const DEFAULT_MAX_PAGES = 10;
 const DEFAULT_MAX_ITEMS = 1_000;
 
@@ -166,7 +168,7 @@ async function requestRawInternal(
 
     let error: GitHubHttpError;
     try {
-      error = await createHttpError(response, method, url);
+      error = await createGitHubHttpError(response, method, url);
     } catch (readError) {
       throw getAbortError(input, timeoutSignal, options.timeoutMs) ??
         new GitHubTransportError(method, url.toString());
@@ -373,125 +375,6 @@ function isBodyInit(body: unknown): body is BodyInit {
   if (body instanceof ArrayBuffer || ArrayBuffer.isView(body)) return true;
   if (typeof ReadableStream !== "undefined" && body instanceof ReadableStream) return true;
   return false;
-}
-
-function isJsonContentType(contentType: string): boolean {
-  const normalized = contentType.split(";", 1)[0]?.trim().toLowerCase() ?? "";
-  return normalized === "application/json" || normalized.endsWith("+json");
-}
-
-async function createHttpError(
-  response: Response,
-  method: string,
-  url: URL,
-): Promise<GitHubHttpError> {
-  const text = await readResponseBody(response, ERROR_BODY_LIMIT);
-  let body: Record<string, unknown> = {};
-  try {
-    const parsed: unknown = JSON.parse(text);
-    if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) {
-      body = parsed as Record<string, unknown>;
-    }
-  } catch {
-    // Non-JSON GitHub and proxy errors still retain the HTTP status.
-  }
-
-  const rawMessage = body.message;
-  const message =
-    typeof rawMessage === "string" && rawMessage !== ""
-      ? rawMessage
-      : `GitHub API returned HTTP ${response.status} ${response.statusText}`;
-
-  return new GitHubHttpError({
-    method,
-    url: url.toString(),
-    status: response.status,
-    statusText: response.statusText,
-    message,
-    requestId: response.headers.get("x-github-request-id"),
-    rateLimit: parseRateLimit(response.headers),
-    validationErrors: parseValidationErrors(body.errors),
-  });
-}
-
-function parseValidationErrors(value: unknown): readonly GitHubValidationError[] {
-  if (!Array.isArray(value)) return [];
-  return value.map(item => {
-    if (typeof item !== "object" || item === null) return {};
-    const error = item as Record<string, unknown>;
-    return {
-      ...(typeof error.resource === "string" ? { resource: error.resource } : {}),
-      ...(typeof error.field === "string" ? { field: error.field } : {}),
-      ...(typeof error.code === "string" ? { code: error.code } : {}),
-      ...(typeof error.message === "string" ? { message: error.message } : {}),
-    };
-  });
-}
-
-async function readResponseBody(response: Response, maxBytes: number): Promise<string> {
-  if (response.body === null) return "";
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let result = "";
-  let size = 0;
-
-  try {
-    while (size < maxBytes) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      const remaining = maxBytes - size;
-      const chunk = value.subarray(0, remaining);
-      size += chunk.byteLength;
-      result += decoder.decode(chunk, { stream: size < maxBytes });
-      if (chunk.byteLength < value.byteLength) break;
-    }
-  } finally {
-    await reader.cancel().catch(() => undefined);
-  }
-
-  return result + decoder.decode();
-}
-
-function parseRateLimit(headers: Headers): GitHubRateLimit | null {
-  const limit = parseIntegerHeader(headers, "x-ratelimit-limit");
-  const remaining = parseIntegerHeader(headers, "x-ratelimit-remaining");
-  const used = parseIntegerHeader(headers, "x-ratelimit-used");
-  const reset = parseIntegerHeader(headers, "x-ratelimit-reset");
-  const retryAfterMs = parseRetryAfter(headers.get("retry-after"));
-
-  if (
-    limit === null &&
-    remaining === null &&
-    used === null &&
-    reset === null &&
-    retryAfterMs === null
-  ) {
-    return null;
-  }
-
-  return {
-    limit,
-    remaining,
-    used,
-    resetAt: reset === null ? null : new Date(reset * 1000),
-    resource: headers.get("x-ratelimit-resource"),
-    retryAfterMs,
-  };
-}
-
-function parseIntegerHeader(headers: Headers, name: string): number | null {
-  const value = headers.get(name);
-  if (value === null || value.trim() === "") return null;
-  const number = Number(value);
-  return Number.isInteger(number) ? number : null;
-}
-
-function parseRetryAfter(value: string | null): number | null {
-  if (value === null) return null;
-  const seconds = Number(value);
-  if (Number.isFinite(seconds)) return Math.max(0, seconds * 1000);
-  const timestamp = Date.parse(value);
-  return Number.isNaN(timestamp) ? null : Math.max(0, timestamp - Date.now());
 }
 
 function getNextLink(header: string | null): string | null {
