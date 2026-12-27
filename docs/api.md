@@ -122,3 +122,45 @@ const issue = await github.operations.invoke("github_issue_get", {
 The example shows the registry contract. Built-in domain operations are added incrementally and registered by the package; consumers can register additional operations where required. Operation names must start with `github_`, input schemas must describe an object, and access is classified as `read`, `write`, or `destructive`. Descriptor metadata is immutable and does not expose executable function references.
 
 `GitHubOperationInputError` includes the validation issues; `GitHubOperationNotFoundError` identifies an unknown operation.
+
+
+## Built-in domain namespaces
+
+The current client registers built-in repository, issue, pull request, and review operations when `createGitHubClient` is called. Each method delegates to the canonical operation registry; HTTP and MCP adapters will use the same descriptors.
+
+```ts
+const repository = await github.repositories.get({
+  owner: "octo-org",
+  repo: "octo-repo",
+});
+
+const issue = await github.issues.create({
+  owner: "octo-org",
+  repo: "octo-repo",
+  title: "Investigate the failure",
+  labels: ["bug"],
+});
+
+const pullRequest = await github.pullRequests.create({
+  owner: "octo-org",
+  repo: "octo-repo",
+  title: "Fix the failure",
+  head: "fix/failure",
+  base: "main",
+  draft: true,
+});
+
+const diff = await github.pullRequests.getDiff({
+  owner: "octo-org",
+  repo: "octo-repo",
+  pullRequestNumber: pullRequest.number,
+});
+
+const threads = await github.reviews.listThreads({
+  owner: "octo-org",
+  repo: "octo-repo",
+  pullRequestNumber: pullRequest.number,
+});
+```
+
+See [coverage.md](coverage.md) for the current built-in operation inventory and remaining command-family work.
