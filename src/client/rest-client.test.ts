@@ -61,17 +61,18 @@ describe("GitHub REST client", () => {
         expect(new Headers(init?.headers).get("authorization")).toBe("Bearer consumer-token");
         return new Response(null, {
           status: 302,
-          headers: { location: "https://release-assets.example.test/asset.zip?signature=signed" },
+          headers: { location: "https://objects.githubusercontent.com/asset.zip?signature=signed" },
         });
       })
       .mockImplementationOnce(async (input, init) => {
         expect(String(input)).toBe(
-          "https://release-assets.example.test/asset.zip?signature=signed",
+          "https://objects.githubusercontent.com/asset.zip?signature=signed",
         );
         const headers = new Headers(init?.headers);
         expect(headers.get("authorization")).toBeNull();
         expect(headers.get("x-github-api-version")).toBeNull();
         expect(init?.redirect).toBe("manual");
+        expect(init?.credentials).toBe("omit");
         return new Response(binary, {
           headers: { "content-type": "application/zip" },
         });
