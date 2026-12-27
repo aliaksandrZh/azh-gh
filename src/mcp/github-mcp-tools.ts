@@ -75,12 +75,12 @@ const GENERIC_REST_TOOL: GitHubMcpToolDefinition = {
       query: {
         type: "object",
         description: "Query parameter map.",
-        additionalProperties: { type: ["string", "number", "boolean"] },
+        additionalProperties: true,
       },
       headers: {
         type: "object",
         description: "Optional non-authentication request headers such as Accept or If-None-Match.",
-        additionalProperties: { type: "string" },
+        additionalProperties: true,
       },
       body: {
         description: "Optional JSON, text, or Base64 body. For binary request bodies, encode bytes as Base64 and set an appropriate content type.",
@@ -270,7 +270,7 @@ async function formatResult(
     return formatResponse(name, value, maxOutputBytes, maxBinaryBytes);
   }
   const structured = toStructuredContent(value);
-  const json = JSON.stringify(structured);
+  const json = JSON.stringify(structured) ?? "null";
   if (Buffer.byteLength(json) > maxOutputBytes) {
     const summary = {
       truncated: true,
@@ -301,23 +301,41 @@ async function formatResponse(
     ? maxOutputBytes
     : maxBinaryBytes;
 
+  if (response.body === null) {
+    return {
+      content: [{ type: "text", text: "" }],
+      structuredContent: { status: response.status, empty: true },
+    };
+  }
+
   if (Number.isFinite(declaredLength) && declaredLength > limit) {
-    await response.body?.cancel().catch(() => undefined);
+    await response.body.cancel().catch(() => undefined);
     return toolError(
       `Download exceeds the MCP output limit (${limit} bytes). Use the HTTP API to stream this resource.`,
     );
   }
 
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  if (bytes.byteLength > limit) {
+  const bytes = await readBoundedBody(response, limit);
+  if (bytes === null) {
     return toolError(
       `Download exceeds the MCP output limit (${limit} bytes). Use the HTTP API to stream this resource.`,
     );
+  }
+
+  if (bytes.byteLength === 0) {
+    return {
+      content: [{ type: "text", text: "" }],
+      structuredContent: { status: response.status, empty: true },
+    };
   }
 
   if (contentType.includes("json")) {
-    const parsed = JSON.parse(new TextDecoder().decode(bytes)) as unknown;
-    return formatResult(name, parsed, maxOutputBytes, maxBinaryBytes);
+    try {
+      const parsed = JSON.parse(new TextDecoder().decode(bytes)) as unknown;
+      return formatResult(name, parsed, maxOutputBytes, maxBinaryBytes);
+    } catch {
+      return toolError("GitHub returned an invalid JSON response");
+    }
   }
 
   if (contentType.startsWith("text/") || contentType.includes("xml")) {
@@ -341,6 +359,39 @@ async function formatResponse(
       encoding: "base64",
     },
   };
+}
+
+async function readBoundedBody(
+  response: Response,
+  maxBytes: number,
+): Promise<Uint8Array | null> {
+  if (response.body === null) return new Uint8Array();
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > maxBytes) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const result = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    result.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return result;
 }
 
 function toStructuredContent(value: unknown): Record<string, unknown> {
