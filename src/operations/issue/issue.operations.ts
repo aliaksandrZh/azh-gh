@@ -78,9 +78,7 @@ type IssueReactionInput = IssueIdentity & {
   readonly content: "+1" | "-1" | "laugh" | "confused" | "heart" | "hooray" | "rocket" | "eyes";
 };
 
-type IssueReactionDeleteInput = {
-  readonly owner: string;
-  readonly repo: string;
+type IssueReactionDeleteInput = IssueIdentity & {
   readonly reactionId: number;
 };
 
@@ -661,9 +659,10 @@ const issueOperations = [
       {
         owner: stringProperty("Repository owner."),
         repo: stringProperty("Repository name."),
+        issueNumber: integerProperty("Issue number."),
         reactionId: integerProperty("Reaction ID."),
       },
-      ["owner", "repo", "reactionId"],
+      ["owner", "repo", "issueNumber", "reactionId"],
     ),
     execute: async (
       input: IssueReactionDeleteInput,
@@ -671,7 +670,7 @@ const issueOperations = [
     ): Promise<void> => {
       await github.rest.request({
         method: "DELETE",
-        path: `${repositoryPath(input)}/issues/comments/reactions/${input.reactionId}`,
+        path: `${issuePath(input)}/reactions/${input.reactionId}`,
         signal,
       });
     },
@@ -877,7 +876,7 @@ const issueOperations = [
         title: stringProperty("New milestone title."),
         state: { type: "string", enum: ["open", "closed"] },
         description: stringProperty("Milestone description.", 0),
-        due_on: { type: ["string", "null"] as never, description: "Due date or null to clear it." },
+        due_on: { type: "string", nullable: true, description: "Due date or null to clear it." },
       },
       ["owner", "repo", "milestoneNumber"],
     ),
