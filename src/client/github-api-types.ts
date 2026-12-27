@@ -68,6 +68,10 @@ export interface GitHubPaginationResult<TItem> {
   /** True when a page/item bound stopped pagination before all data was returned. */
   readonly truncated: boolean;
   readonly nextUrl: string | null;
+  /** GraphQL cursor for the next page, when using GraphQL pagination. */
+  readonly nextCursor?: string | null;
+  /** GraphQL errors accumulated across pages, including errors accompanying partial data. */
+  readonly errors?: readonly GitHubGraphQLErrorDetail[];
 }
 
 export interface GitHubRestPaginationOptions<TPage, TItem>
@@ -97,6 +101,7 @@ export interface GitHubGraphQLRequest {
   readonly query: string;
   readonly operationName?: string;
   readonly variables?: Readonly<Record<string, unknown>>;
+  readonly headers?: HeadersInit;
   readonly signal?: AbortSignal;
 }
 
