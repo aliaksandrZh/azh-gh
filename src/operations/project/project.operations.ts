@@ -39,6 +39,23 @@ type ProjectDraftIssueInput = ProjectIdentity & {
   readonly title: string;
   readonly body: string;
 };
+type ProjectFieldIdentity = { readonly fieldId: string };
+type ProjectFieldOption = {
+  readonly name: string;
+  readonly description: string;
+  readonly color: "GRAY" | "BLUE" | "GREEN" | "YELLOW" | "ORANGE" | "RED" | "PINK" | "PURPLE";
+};
+type ProjectFieldCreateInput = ProjectIdentity & {
+  readonly name: string;
+  readonly dataType: "TEXT" | "NUMBER" | "DATE" | "SINGLE_SELECT";
+  readonly singleSelectOptions?: readonly ProjectFieldOption[];
+};
+type ProjectRepositoryInput = ProjectIdentity & {
+  readonly repositoryId: string;
+};
+type ProjectItemPositionInput = ProjectItemIdentity & {
+  readonly afterId?: string;
+};
 
 type ProjectConnection<T> = {
   readonly nodes: readonly T[];
@@ -76,6 +93,12 @@ export interface GitHubProjectsApi {
   archiveItem(input: ProjectItemIdentity, signal?: AbortSignal): Promise<boolean>;
   updateItemField(input: ProjectFieldValueInput, signal?: AbortSignal): Promise<boolean>;
   createDraftIssue(input: ProjectDraftIssueInput, signal?: AbortSignal): Promise<string>;
+  unarchiveItem(input: ProjectItemIdentity, signal?: AbortSignal): Promise<boolean>;
+  updateItemPosition(input: ProjectItemPositionInput, signal?: AbortSignal): Promise<boolean>;
+  createField(input: ProjectFieldCreateInput, signal?: AbortSignal): Promise<GitHubApiRecord>;
+  deleteField(input: ProjectFieldIdentity, signal?: AbortSignal): Promise<boolean>;
+  linkToRepository(input: ProjectRepositoryInput, signal?: AbortSignal): Promise<boolean>;
+  unlinkFromRepository(input: ProjectRepositoryInput, signal?: AbortSignal): Promise<boolean>;
 }
 
 const projectOperations = [
@@ -540,6 +563,256 @@ const projectOperations = [
       return response.data.addProjectV2DraftIssue.projectItem.id;
     },
   },
+  {
+    name: "github_project_unarchive_item",
+    domain: "project",
+    action: "unarchive-item",
+    description: "Unarchive an item in a Projects V2 project.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        projectId: stringProperty("Project GraphQL node ID."),
+        itemId: stringProperty("Project item node ID."),
+      },
+      ["projectId", "itemId"],
+    ),
+    execute: async (
+      input: ProjectItemIdentity,
+      { github, signal },
+    ): Promise<boolean> => {
+      const response = await github.graphql.request<{
+        readonly unarchiveProjectV2Item?: { readonly item?: { readonly id: string } | null } | null;
+      }>({
+        query: "mutation UnarchiveProjectV2Item($projectId: ID!, $itemId: ID!) { unarchiveProjectV2Item(input: { projectId: $projectId, itemId: $itemId }) { item { id } } }",
+        operationName: "UnarchiveProjectV2Item",
+        variables: { projectId: input.projectId, itemId: input.itemId },
+        signal,
+      });
+      if (response.errors.length > 0 || !response.data?.unarchiveProjectV2Item?.item?.id) {
+        throw new GitHubGraphQLExecutionError(
+          response.data,
+          response.errors.length > 0 ? response.errors : [{ message: "GitHub did not confirm item unarchive" }],
+        );
+      }
+      return true;
+    },
+  },
+  {
+    name: "github_project_update_item_position",
+    domain: "project",
+    action: "update-item-position",
+    description: "Move a Projects V2 item after another item, or to the top when afterId is omitted.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        projectId: stringProperty("Project GraphQL node ID."),
+        itemId: stringProperty("Project item node ID."),
+        afterId: stringProperty("Optional item ID to move this item after; omit to move it to the top."),
+      },
+      ["projectId", "itemId"],
+    ),
+    execute: async (
+      input: ProjectItemPositionInput,
+      { github, signal },
+    ): Promise<boolean> => {
+      const response = await github.graphql.request<{
+        readonly updateProjectV2ItemPosition?: { readonly items?: { readonly nodes: readonly { readonly id: string }[] } | null } | null;
+      }>({
+        query: "mutation UpdateProjectV2ItemPosition($projectId: ID!, $itemId: ID!, $afterId: ID) { updateProjectV2ItemPosition(input: { projectId: $projectId, itemId: $itemId, afterId: $afterId }) { items { nodes { id } } } }",
+        operationName: "UpdateProjectV2ItemPosition",
+        variables: {
+          projectId: input.projectId,
+          itemId: input.itemId,
+          afterId: input.afterId ?? null,
+        },
+        signal,
+      });
+      if (response.errors.length > 0 || response.data?.updateProjectV2ItemPosition?.items == null) {
+        throw new GitHubGraphQLExecutionError(
+          response.data,
+          response.errors.length > 0 ? response.errors : [{ message: "GitHub did not confirm project item repositioning" }],
+        );
+      }
+      return true;
+    },
+  },
+  {
+    name: "github_project_create_field",
+    domain: "project",
+    action: "create-field",
+    description: "Create a custom Projects V2 field, optionally with single-select options.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        projectId: stringProperty("Project GraphQL node ID."),
+        name: stringProperty("Field name."),
+        dataType: { type: "string", enum: ["TEXT", "NUMBER", "DATE", "SINGLE_SELECT"] },
+        singleSelectOptions: {
+          type: "array",
+          description: "Required for SINGLE_SELECT fields; each option needs a name, description, and color.",
+          items: {
+            type: "object",
+            properties: {
+              name: stringProperty("Option name."),
+              description: stringProperty("Option description."),
+              color: { type: "string", enum: ["GRAY", "BLUE", "GREEN", "YELLOW", "ORANGE", "RED", "PINK", "PURPLE"] },
+            },
+            required: ["name", "description", "color"],
+            additionalProperties: false,
+          },
+        },
+      },
+      ["projectId", "name", "dataType"],
+    ),
+    execute: async (
+      input: ProjectFieldCreateInput,
+      { github, signal },
+    ): Promise<GitHubApiRecord> => {
+      if (input.dataType === "SINGLE_SELECT" && (input.singleSelectOptions?.length ?? 0) === 0) {
+        throw new Error("SINGLE_SELECT project fields require at least one option");
+      }
+      if (input.dataType !== "SINGLE_SELECT" && input.singleSelectOptions !== undefined) {
+        throw new Error("singleSelectOptions can only be used with SINGLE_SELECT project fields");
+      }
+      const response = await github.graphql.request<{
+        readonly createProjectV2Field?: { readonly projectV2Field?: GitHubApiRecord | null } | null;
+      }>({
+        query: `mutation CreateProjectV2Field(
+          $projectId: ID!,
+          $name: String!,
+          $dataType: ProjectV2CustomFieldType!,
+          $singleSelectOptions: [ProjectV2SingleSelectFieldOptionInput!]
+        ) {
+          createProjectV2Field(input: {
+            projectId: $projectId,
+            name: $name,
+            dataType: $dataType,
+            singleSelectOptions: $singleSelectOptions
+          }) {
+            projectV2Field {
+              ... on ProjectV2Field { id name dataType }
+              ... on ProjectV2SingleSelectField { id name dataType options { id name color description } }
+            }
+          }
+        }`,
+        operationName: "CreateProjectV2Field",
+        variables: {
+          projectId: input.projectId,
+          name: input.name,
+          dataType: input.dataType,
+          singleSelectOptions: input.singleSelectOptions ?? null,
+        },
+        signal,
+      });
+      const field = response.data?.createProjectV2Field?.projectV2Field;
+      if (response.errors.length > 0 || field == null) {
+        throw new GitHubGraphQLExecutionError(
+          response.data,
+          response.errors.length > 0 ? response.errors : [{ message: "GitHub did not return the created project field" }],
+        );
+      }
+      return field;
+    },
+  },
+  {
+    name: "github_project_delete_field",
+    domain: "project",
+    action: "delete-field",
+    description: "Delete a custom field from a Projects V2 project.",
+    access: "destructive",
+    inputSchema: objectInput(
+      { fieldId: stringProperty("Project field GraphQL node ID.") },
+      ["fieldId"],
+    ),
+    execute: async (
+      input: ProjectFieldIdentity,
+      { github, signal },
+    ): Promise<boolean> => {
+      const response = await github.graphql.request<{
+        readonly deleteProjectV2Field?: { readonly projectV2Field?: { readonly id: string } | null } | null;
+      }>({
+        query: "mutation DeleteProjectV2Field($fieldId: ID!) { deleteProjectV2Field(input: { fieldId: $fieldId }) { projectV2Field { id } } }",
+        operationName: "DeleteProjectV2Field",
+        variables: { fieldId: input.fieldId },
+        signal,
+      });
+      if (response.errors.length > 0 || !response.data?.deleteProjectV2Field?.projectV2Field?.id) {
+        throw new GitHubGraphQLExecutionError(
+          response.data,
+          response.errors.length > 0 ? response.errors : [{ message: "GitHub did not confirm project field deletion" }],
+        );
+      }
+      return true;
+    },
+  },
+  {
+    name: "github_project_link_repository",
+    domain: "project",
+    action: "link-repository",
+    description: "Link a repository to a Projects V2 project.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        projectId: stringProperty("Project GraphQL node ID."),
+        repositoryId: stringProperty("Repository GraphQL node ID."),
+      },
+      ["projectId", "repositoryId"],
+    ),
+    execute: async (
+      input: ProjectRepositoryInput,
+      { github, signal },
+    ): Promise<boolean> => {
+      const response = await github.graphql.request<{
+        readonly linkProjectV2ToRepository?: { readonly repository?: { readonly id: string } | null } | null;
+      }>({
+        query: "mutation LinkProjectV2ToRepository($projectId: ID!, $repositoryId: ID!) { linkProjectV2ToRepository(input: { projectId: $projectId, repositoryId: $repositoryId }) { repository { id } } }",
+        operationName: "LinkProjectV2ToRepository",
+        variables: { projectId: input.projectId, repositoryId: input.repositoryId },
+        signal,
+      });
+      if (response.errors.length > 0 || !response.data?.linkProjectV2ToRepository?.repository?.id) {
+        throw new GitHubGraphQLExecutionError(
+          response.data,
+          response.errors.length > 0 ? response.errors : [{ message: "GitHub did not confirm repository link" }],
+        );
+      }
+      return true;
+    },
+  },
+  {
+    name: "github_project_unlink_repository",
+    domain: "project",
+    action: "unlink-repository",
+    description: "Unlink a repository from a Projects V2 project.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        projectId: stringProperty("Project GraphQL node ID."),
+        repositoryId: stringProperty("Repository GraphQL node ID."),
+      },
+      ["projectId", "repositoryId"],
+    ),
+    execute: async (
+      input: ProjectRepositoryInput,
+      { github, signal },
+    ): Promise<boolean> => {
+      const response = await github.graphql.request<{
+        readonly unlinkProjectV2FromRepository?: { readonly repository?: { readonly id: string } | null } | null;
+      }>({
+        query: "mutation UnlinkProjectV2FromRepository($projectId: ID!, $repositoryId: ID!) { unlinkProjectV2FromRepository(input: { projectId: $projectId, repositoryId: $repositoryId }) { repository { id } } }",
+        operationName: "UnlinkProjectV2FromRepository",
+        variables: { projectId: input.projectId, repositoryId: input.repositoryId },
+        signal,
+      });
+      if (response.errors.length > 0 || !response.data?.unlinkProjectV2FromRepository?.repository?.id) {
+        throw new GitHubGraphQLExecutionError(
+          response.data,
+          response.errors.length > 0 ? response.errors : [{ message: "GitHub did not confirm repository unlink" }],
+        );
+      }
+      return true;
+    },
+  },
 ] satisfies readonly GitHubOperationDefinition<never, unknown>[];
 
 export function registerProjectOperations(
@@ -577,5 +850,17 @@ export function registerProjectOperations(
       invoke("github_project_update_item_field", input, signal),
     createDraftIssue: (input, signal) =>
       invoke("github_project_create_draft_issue", input, signal),
+    unarchiveItem: (input, signal) =>
+      invoke("github_project_unarchive_item", input, signal),
+    updateItemPosition: (input, signal) =>
+      invoke("github_project_update_item_position", input, signal),
+    createField: (input, signal) =>
+      invoke("github_project_create_field", input, signal),
+    deleteField: (input, signal) =>
+      invoke("github_project_delete_field", input, signal),
+    linkToRepository: (input, signal) =>
+      invoke("github_project_link_repository", input, signal),
+    unlinkFromRepository: (input, signal) =>
+      invoke("github_project_unlink_repository", input, signal),
   };
 }
