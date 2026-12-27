@@ -78,6 +78,51 @@ type IssueReactionInput = IssueIdentity & {
   readonly content: "+1" | "-1" | "laugh" | "confused" | "heart" | "hooray" | "rocket" | "eyes";
 };
 
+type IssueReactionDeleteInput = {
+  readonly owner: string;
+  readonly repo: string;
+  readonly reactionId: number;
+};
+
+type IssueTransferInput = IssueIdentity & {
+  readonly new_owner: string;
+  readonly new_repository_name?: string;
+};
+
+type IssuePinInput = IssueIdentity;
+
+type IssueMilestoneIdentity = {
+  readonly owner: string;
+  readonly repo: string;
+  readonly milestoneNumber: number;
+};
+
+type IssueMilestoneListInput = {
+  readonly owner: string;
+  readonly repo: string;
+  readonly state?: "open" | "closed" | "all";
+  readonly sort?: "due_on" | "completeness";
+  readonly direction?: "asc" | "desc";
+  readonly per_page?: number;
+  readonly page?: number;
+};
+
+type IssueMilestoneCreateInput = {
+  readonly owner: string;
+  readonly repo: string;
+  readonly title: string;
+  readonly state?: "open" | "closed";
+  readonly description?: string;
+  readonly due_on?: string;
+};
+
+type IssueMilestoneUpdateInput = IssueMilestoneIdentity & {
+  readonly title?: string;
+  readonly state?: "open" | "closed";
+  readonly description?: string;
+  readonly due_on?: string | null;
+};
+
 export interface GitHubIssuesApi {
   get(input: IssueIdentity, signal?: AbortSignal): Promise<GitHubIssue>;
   list(input: IssueListInput, signal?: AbortSignal): Promise<readonly GitHubIssue[]>;
@@ -97,6 +142,15 @@ export interface GitHubIssuesApi {
   unlock(input: IssueIdentity, signal?: AbortSignal): Promise<void>;
   listReactions(input: IssueIdentity, signal?: AbortSignal): Promise<readonly GitHubApiRecord[]>;
   addReaction(input: IssueReactionInput, signal?: AbortSignal): Promise<GitHubApiRecord>;
+  deleteReaction(input: IssueReactionDeleteInput, signal?: AbortSignal): Promise<void>;
+  transfer(input: IssueTransferInput, signal?: AbortSignal): Promise<void>;
+  pin(input: IssuePinInput, signal?: AbortSignal): Promise<GitHubApiRecord>;
+  unpin(input: IssuePinInput, signal?: AbortSignal): Promise<GitHubApiRecord>;
+  listMilestones(input: IssueMilestoneListInput, signal?: AbortSignal): Promise<readonly GitHubApiRecord[]>;
+  getMilestone(input: IssueMilestoneIdentity, signal?: AbortSignal): Promise<GitHubApiRecord>;
+  createMilestone(input: IssueMilestoneCreateInput, signal?: AbortSignal): Promise<GitHubApiRecord>;
+  updateMilestone(input: IssueMilestoneUpdateInput, signal?: AbortSignal): Promise<GitHubApiRecord>;
+  deleteMilestone(input: IssueMilestoneIdentity, signal?: AbortSignal): Promise<void>;
 }
 
 const issueIdentitySchema = objectInput(
@@ -597,6 +651,274 @@ const issueOperations = [
       return response.data as GitHubApiRecord;
     },
   },
+  {
+    name: "github_issue_delete_reaction",
+    domain: "issue",
+    action: "delete-reaction",
+    description: "Remove a reaction from an issue or issue comment.",
+    access: "destructive",
+    inputSchema: objectInput(
+      {
+        owner: stringProperty("Repository owner."),
+        repo: stringProperty("Repository name."),
+        reactionId: integerProperty("Reaction ID."),
+      },
+      ["owner", "repo", "reactionId"],
+    ),
+    execute: async (
+      input: IssueReactionDeleteInput,
+      { github, signal },
+    ): Promise<void> => {
+      await github.rest.request({
+        method: "DELETE",
+        path: `${repositoryPath(input)}/issues/comments/reactions/${input.reactionId}`,
+        signal,
+      });
+    },
+  },
+  {
+    name: "github_issue_transfer",
+    domain: "issue",
+    action: "transfer",
+    description: "Transfer an issue to a repository owned by another user or organization.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        ...ownerRepoProperties,
+        issueNumber: integerProperty("Issue number."),
+        new_owner: stringProperty("New repository owner."),
+        new_repository_name: stringProperty("Optional destination repository name."),
+      },
+      ["owner", "repo", "issueNumber", "new_owner"],
+    ),
+    execute: async (
+      input: IssueTransferInput,
+      { github, signal },
+    ): Promise<void> => {
+      await github.rest.request({
+        method: "POST",
+        path: `${issuePath(input)}/transfer`,
+        body: {
+          new_owner: input.new_owner,
+          ...(input.new_repository_name === undefined
+            ? {}
+            : { new_repository_name: input.new_repository_name }),
+        },
+        signal,
+      });
+    },
+  },
+  {
+    name: "github_issue_pin",
+    domain: "issue",
+    action: "pin",
+    description: "Pin an issue in a repository.",
+    access: "write",
+    inputSchema: issueIdentitySchema,
+    execute: async (
+      input: IssuePinInput,
+      { github, signal },
+    ): Promise<GitHubApiRecord> => {
+      const issue = await github.rest.request<{ node_id?: string }>({
+        path: issuePath(input),
+        signal,
+      });
+      if (typeof issue.data?.node_id !== "string" || issue.data.node_id === "") {
+        throw new GitHubGraphQLExecutionError(issue.data ?? null, [{
+          message: "GitHub did not return a node ID for the issue",
+        }]);
+      }
+      const result = await github.graphql.request<GitHubApiRecord>({
+        query: "mutation PinIssue($issueId: ID!) { pinIssue(input: { issueId: $issueId }) { issue { id isPinned } } }",
+        variables: { issueId: issue.data.node_id },
+        signal,
+      });
+      if (result.errors.length > 0) {
+        throw new GitHubGraphQLExecutionError(result.data, result.errors);
+      }
+      return result.data as GitHubApiRecord;
+    },
+  },
+  {
+    name: "github_issue_unpin",
+    domain: "issue",
+    action: "unpin",
+    description: "Unpin an issue in a repository.",
+    access: "write",
+    inputSchema: issueIdentitySchema,
+    execute: async (
+      input: IssuePinInput,
+      { github, signal },
+    ): Promise<GitHubApiRecord> => {
+      const issue = await github.rest.request<{ node_id?: string }>({
+        path: issuePath(input),
+        signal,
+      });
+      if (typeof issue.data?.node_id !== "string" || issue.data.node_id === "") {
+        throw new GitHubGraphQLExecutionError(issue.data ?? null, [{
+          message: "GitHub did not return a node ID for the issue",
+        }]);
+      }
+      const result = await github.graphql.request<GitHubApiRecord>({
+        query: "mutation UnpinIssue($issueId: ID!) { unpinIssue(input: { issueId: $issueId }) { issue { id isPinned } } }",
+        variables: { issueId: issue.data.node_id },
+        signal,
+      });
+      if (result.errors.length > 0) {
+        throw new GitHubGraphQLExecutionError(result.data, result.errors);
+      }
+      return result.data as GitHubApiRecord;
+    },
+  },
+  {
+    name: "github_issue_list_milestones",
+    domain: "issue",
+    action: "list-milestones",
+    description: "List milestones in a repository.",
+    access: "read",
+    inputSchema: objectInput(
+      {
+        owner: stringProperty("Repository owner."),
+        repo: stringProperty("Repository name."),
+        state: { type: "string", enum: ["open", "closed", "all"] },
+        sort: { type: "string", enum: ["due_on", "completeness"] },
+        direction: { type: "string", enum: ["asc", "desc"] },
+        per_page: integerProperty("Number of milestones per page.", 1),
+        page: integerProperty("Page number.", 1),
+      },
+      ["owner", "repo"],
+    ),
+    execute: async (
+      input: IssueMilestoneListInput,
+      { github, signal },
+    ): Promise<readonly GitHubApiRecord[]> => {
+      const response = await github.rest.request<readonly GitHubApiRecord[]>({
+        path: `${repositoryPath(input)}/milestones`,
+        query: {
+          ...(input.state === undefined ? {} : { state: input.state }),
+          ...(input.sort === undefined ? {} : { sort: input.sort }),
+          ...(input.direction === undefined ? {} : { direction: input.direction }),
+          ...(input.per_page === undefined ? {} : { per_page: input.per_page }),
+          ...(input.page === undefined ? {} : { page: input.page }),
+        },
+        signal,
+      });
+      return response.data ?? [];
+    },
+  },
+  {
+    name: "github_issue_get_milestone",
+    domain: "issue",
+    action: "get-milestone",
+    description: "Get a repository milestone.",
+    access: "read",
+    inputSchema: objectInput(
+      {
+        ...ownerRepoProperties,
+        milestoneNumber: integerProperty("Milestone number."),
+      },
+      ["owner", "repo", "milestoneNumber"],
+    ),
+    execute: async (
+      input: IssueMilestoneIdentity,
+      { github, signal },
+    ): Promise<GitHubApiRecord> => {
+      const response = await github.rest.request<GitHubApiRecord>({
+        path: `${repositoryPath(input)}/milestones/${input.milestoneNumber}`,
+        signal,
+      });
+      return response.data as GitHubApiRecord;
+    },
+  },
+  {
+    name: "github_issue_create_milestone",
+    domain: "issue",
+    action: "create-milestone",
+    description: "Create a repository milestone.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        ...ownerRepoProperties,
+        title: stringProperty("Milestone title."),
+        state: { type: "string", enum: ["open", "closed"] },
+        description: stringProperty("Milestone description.", 0),
+        due_on: stringProperty("Due date in ISO 8601 format."),
+      },
+      ["owner", "repo", "title"],
+    ),
+    execute: async (
+      input: IssueMilestoneCreateInput,
+      { github, signal },
+    ): Promise<GitHubApiRecord> => {
+      const response = await github.rest.request<GitHubApiRecord>({
+        method: "POST",
+        path: `${repositoryPath(input)}/milestones`,
+        body: {
+          title: input.title,
+          ...(input.state === undefined ? {} : { state: input.state }),
+          ...(input.description === undefined ? {} : { description: input.description }),
+          ...(input.due_on === undefined ? {} : { due_on: input.due_on }),
+        },
+        signal,
+      });
+      return response.data as GitHubApiRecord;
+    },
+  },
+  {
+    name: "github_issue_update_milestone",
+    domain: "issue",
+    action: "update-milestone",
+    description: "Update a repository milestone.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        ...ownerRepoProperties,
+        milestoneNumber: integerProperty("Milestone number."),
+        title: stringProperty("New milestone title."),
+        state: { type: "string", enum: ["open", "closed"] },
+        description: stringProperty("Milestone description.", 0),
+        due_on: { type: ["string", "null"] as never, description: "Due date or null to clear it." },
+      },
+      ["owner", "repo", "milestoneNumber"],
+    ),
+    execute: async (
+      input: IssueMilestoneUpdateInput,
+      { github, signal },
+    ): Promise<GitHubApiRecord> => {
+      const { owner, repo, milestoneNumber, ...body } = input;
+      const response = await github.rest.request<GitHubApiRecord>({
+        method: "PATCH",
+        path: `${repositoryPath({ owner, repo })}/milestones/${milestoneNumber}`,
+        body,
+        signal,
+      });
+      return response.data as GitHubApiRecord;
+    },
+  },
+  {
+    name: "github_issue_delete_milestone",
+    domain: "issue",
+    action: "delete-milestone",
+    description: "Delete a repository milestone.",
+    access: "destructive",
+    inputSchema: objectInput(
+      {
+        ...ownerRepoProperties,
+        milestoneNumber: integerProperty("Milestone number."),
+      },
+      ["owner", "repo", "milestoneNumber"],
+    ),
+    execute: async (
+      input: IssueMilestoneIdentity,
+      { github, signal },
+    ): Promise<void> => {
+      await github.rest.request({
+        method: "DELETE",
+        path: `${repositoryPath(input)}/milestones/${input.milestoneNumber}`,
+        signal,
+      });
+    },
+  },
 ] satisfies readonly GitHubOperationDefinition<never, unknown>[];
 
 export function registerIssueOperations(
@@ -647,5 +969,23 @@ export function registerIssueOperations(
       invoke("github_issue_list_reactions", input, signal),
     addReaction: (input, signal) =>
       invoke("github_issue_add_reaction", input, signal),
+    deleteReaction: (input, signal) =>
+      invoke("github_issue_delete_reaction", input, signal),
+    transfer: (input, signal) =>
+      invoke("github_issue_transfer", input, signal),
+    pin: (input, signal) =>
+      invoke("github_issue_pin", input, signal),
+    unpin: (input, signal) =>
+      invoke("github_issue_unpin", input, signal),
+    listMilestones: (input, signal) =>
+      invoke("github_issue_list_milestones", input, signal),
+    getMilestone: (input, signal) =>
+      invoke("github_issue_get_milestone", input, signal),
+    createMilestone: (input, signal) =>
+      invoke("github_issue_create_milestone", input, signal),
+    updateMilestone: (input, signal) =>
+      invoke("github_issue_update_milestone", input, signal),
+    deleteMilestone: (input, signal) =>
+      invoke("github_issue_delete_milestone", input, signal),
   };
 }
