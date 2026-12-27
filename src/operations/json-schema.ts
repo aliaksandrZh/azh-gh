@@ -15,6 +15,7 @@ export interface GitHubJsonSchema {
   readonly properties?: Readonly<Record<string, GitHubJsonSchema>>;
   readonly required?: readonly string[];
   readonly additionalProperties?: boolean;
+  readonly nullable?: boolean;
   readonly items?: GitHubJsonSchema;
   readonly minLength?: number;
   readonly maxLength?: number;
@@ -36,7 +37,11 @@ export function validateGitHubJsonSchema(
 ): readonly GitHubJsonSchemaValidationIssue[] {
   const issues: GitHubJsonSchemaValidationIssue[] = [];
 
-  if (schema.type !== undefined && !matchesType(schema.type, value)) {
+  if (
+    schema.type !== undefined &&
+    !(schema.nullable === true && value === null) &&
+    !matchesType(schema.type, value)
+  ) {
     return [{
       path,
       message: `Expected ${schema.type}, received ${describeType(value)}`,
