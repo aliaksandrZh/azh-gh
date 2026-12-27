@@ -102,6 +102,88 @@ describe("GitHub gist operations", () => {
     expect(github.operations.get("github_gist_delete")?.access).toBe("destructive");
   });
 
+  it("lists, gets, creates, updates, and deletes gist comments", async () => {
+    const calls: Array<{
+      path: string;
+      method?: string;
+      query: string;
+      body?: unknown;
+    }> = [];
+    const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
+      const url = new URL(String(input));
+      calls.push({
+        path: url.pathname,
+        method: init?.method,
+        query: url.search,
+        ...(init?.body === undefined ? {} : { body: JSON.parse(String(init.body)) }),
+      });
+      if (init?.method === "DELETE") return new Response(null, { status: 204 });
+      return Response.json({
+        id: 501,
+        body: "Updated comment",
+        created_at: "2026-12-27T00:00:00Z",
+        updated_at: "2026-12-27T01:00:00Z",
+        url: "https://api.example.test/gists/gist-5/comments/501",
+        html_url: "https://example.test/gists/gist-5#comment-501",
+      }, { status: init?.method === "POST" ? 201 : 200 });
+    });
+    const github = createGitHubClient({ ...options, fetch });
+    const identity = { gistId: "gist-5", commentId: 501 };
+
+    const listed = await github.gists.listComments({
+      gistId: identity.gistId,
+      per_page: 25,
+      page: 2,
+    });
+    const fetched = await github.gists.getComment(identity);
+    const created = await github.gists.createComment({
+      gistId: identity.gistId,
+      body: "New comment",
+    });
+    const updated = await github.gists.updateComment({
+      ...identity,
+      body: "Updated comment",
+    });
+    await github.gists.deleteComment(identity);
+
+    expect(listed).toMatchObject([{ id: 501, body: "Updated comment" }]);
+    expect(fetched.id).toBe(501);
+    expect(created.id).toBe(501);
+    expect(updated.body).toBe("Updated comment");
+    expect(calls).toEqual([
+      {
+        path: "/api/v3/gists/gist-5/comments",
+        method: "GET",
+        query: "?per_page=25&page=2",
+      },
+      {
+        path: "/api/v3/gists/gist-5/comments/501",
+        method: "GET",
+        query: "",
+      },
+      {
+        path: "/api/v3/gists/gist-5/comments",
+        method: "POST",
+        query: "",
+        body: { body: "New comment" },
+      },
+      {
+        path: "/api/v3/gists/gist-5/comments/501",
+        method: "PATCH",
+        query: "",
+        body: { body: "Updated comment" },
+      },
+      {
+        path: "/api/v3/gists/gist-5/comments/501",
+        method: "DELETE",
+        query: "",
+      },
+    ]);
+    expect(github.operations.get("github_gist_delete_comment")?.access).toBe("destructive");
+    expect(github.operations.get("github_gist_create_comment")?.access).toBe("write");
+    expect(fetch).toHaveBeenCalledTimes(5);
+  });
+
   it("rejects empty gist input before making a request", async () => {
     const fetch = vi.fn<typeof globalThis.fetch>();
     const github = createGitHubClient({ ...options, fetch });
