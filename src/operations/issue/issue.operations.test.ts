@@ -559,10 +559,12 @@ describe("GitHub issue operations", () => {
     });
 
     expect(assigned).toMatchObject({
-      updateIssueIssueType: { issue: { issueType: { id: "ISSUE_TYPE_NODE" } } },
+      id: "ISSUE_NODE_30",
+      issueType: { id: "ISSUE_TYPE_NODE" },
     });
     expect(cleared).toMatchObject({
-      updateIssueIssueType: { issue: { issueType: null } },
+      id: "ISSUE_NODE_30",
+      issueType: null,
     });
     expect(calls.map(call => call.variables)).toEqual([
       { issueId: "ISSUE_NODE_30", issueTypeId: "ISSUE_TYPE_NODE" },
