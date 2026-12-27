@@ -314,7 +314,7 @@ function validateDownloadRedirect(
 
 function isWithinConfiguredApi(url: URL, restBaseUrl: URL): boolean {
   if (url.origin !== restBaseUrl.origin) return false;
-  const basePath = restBaseUrl.pathname.replace(/\\/+$/, "");
+  const basePath = restBaseUrl.pathname.replace(/\/+$/, "");
   return url.pathname === basePath || url.pathname.startsWith(`${basePath}/`);
 }
 
