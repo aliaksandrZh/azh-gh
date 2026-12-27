@@ -89,3 +89,36 @@ export interface GitHubReviewThread extends GitHubApiRecord {
     readonly nodes: readonly GitHubReviewThreadComment[];
   };
 }
+
+export interface GitHubActionWorkflow extends GitHubApiRecord {
+  readonly id: number;
+  readonly name: string;
+  readonly path: string;
+  readonly state: string;
+  readonly html_url: string;
+}
+
+export interface GitHubWorkflowRun extends GitHubApiRecord {
+  readonly id: number;
+  readonly run_number: number;
+  readonly status: string;
+  readonly conclusion: string | null;
+  readonly html_url: string;
+  readonly workflow_id: number;
+}
+
+export interface GitHubWorkflowJob extends GitHubApiRecord {
+  readonly id: number;
+  readonly name: string;
+  readonly status: string;
+  readonly conclusion: string | null;
+  readonly html_url: string;
+}
+
+export interface GitHubWorkflowArtifact extends GitHubApiRecord {
+  readonly id: number;
+  readonly name: string;
+  readonly expired: boolean;
+  readonly size_in_bytes: number;
+  readonly archive_download_url: string;
+}
