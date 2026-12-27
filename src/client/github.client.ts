@@ -24,6 +24,7 @@ import { registerKeyOperations } from "../operations/key/key.operations.ts";
 import { registerVariableOperations } from "../operations/variable/variable.operations.ts";
 import { registerLabelOperations } from "../operations/label/label.operations.ts";
 import { registerMilestoneOperations } from "../operations/milestone/milestone.operations.ts";
+import { registerRulesetOperations } from "../operations/ruleset/ruleset.operations.ts";
 
 /**
  * Creates one GitHub client bound to a single configured GitHub host.
@@ -53,6 +54,7 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
   const variables = registerVariableOperations(operations);
   const labels = registerLabelOperations(operations);
   const milestones = registerMilestoneOperations(operations);
+  const rulesets = registerRulesetOperations(operations);
 
   return {
     rest,
@@ -75,6 +77,7 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
     variables,
     labels,
     milestones,
+    rulesets,
     endpoints: {
       restBaseUrl: new URL(normalized.restBaseUrl),
       graphqlUrl: new URL(normalized.graphqlUrl),
