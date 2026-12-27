@@ -100,3 +100,6 @@ export type {
   GitHubReviewThread,
   GitHubReviewThreadComment,
 } from "./operations/github-domain-types.ts";
+
+export type { GitHubSearchApi, GitHubSearchInput } from "./operations/search/search.operations.ts";
+export type { GitHubSearchResult } from "./operations/search/search.types.ts";
