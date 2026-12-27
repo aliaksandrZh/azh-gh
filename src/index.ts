@@ -49,3 +49,23 @@ export type {
   GitHubHttpErrorOptions,
   GitHubValidationError,
 } from "./client/github-errors.ts";
+
+export { GitHubOperationRegistry } from "./operations/operation-registry.ts";
+export {
+  GitHubOperationInputError,
+  GitHubOperationNotFoundError,
+} from "./operations/operation-errors.ts";
+
+export type {
+  GitHubJsonSchema,
+  GitHubJsonSchemaType,
+  GitHubJsonSchemaValidationIssue,
+} from "./operations/json-schema.ts";
+
+export type {
+  GitHubOperationAccess,
+  GitHubOperationClient,
+  GitHubOperationContext,
+  GitHubOperationDefinition,
+  GitHubOperationDescriptor,
+} from "./operations/operation.ts";
