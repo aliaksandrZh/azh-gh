@@ -4,6 +4,7 @@ import {
   GitHubConfigurationError,
   GitHubCredentialError,
   GitHubHttpError,
+  GitHubPaginationError,
   GitHubTimeoutError,
 } from "./github-errors.ts";
 import { createGitHubRestClient } from "./rest-client.ts";
@@ -176,7 +177,36 @@ describe("GitHub REST client", () => {
     expect(result.items).toEqual([{ id: 1 }, { id: 2 }]);
     expect(result.pages).toBe(2);
     expect(result.hasMore).toBe(false);
+    expect(result.truncated).toBe(false);
     expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("reports when maxItems truncates the current page", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () =>
+      Response.json([{ id: 1 }, { id: 2 }, { id: 3 }]),
+    );
+    const client = createGitHubRestClient({ ...baseOptions, fetch });
+
+    const result = await client.paginate<{ id: number }>(
+      { path: "/repos/a/b/issues" },
+      { maxItems: 2 },
+    );
+
+    expect(result.items).toEqual([{ id: 1 }, { id: 2 }]);
+    expect(result.hasMore).toBe(true);
+    expect(result.truncated).toBe(true);
+    expect(result.nextUrl).toBeNull();
+  });
+
+  it("rejects non-array pagination data without a selector", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () =>
+      Response.json({ items: [{ id: 1 }] }),
+    );
+    const client = createGitHubRestClient({ ...baseOptions, fetch });
+
+    await expect(client.paginate({ path: "/repos/a/b/issues" })).rejects.toBeInstanceOf(
+      GitHubPaginationError,
+    );
   });
 
   it("rejects pagination links that change the host", async () => {
