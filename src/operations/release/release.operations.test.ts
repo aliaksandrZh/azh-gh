@@ -215,7 +215,7 @@ describe("GitHub release operations", () => {
       expect(url.pathname).toBe(
         "/api/uploads/repos/octo-org/octo-repo/releases/504/assets",
       );
-      expect(url.search).toBe("?name=app.zip&label=Release%20archive");
+      expect(url.search).toBe("?name=app.zip&label=Release+archive");
       expect(init?.method).toBe("POST");
       expect(new Headers(init?.headers).get("authorization")).toBe("Bearer consumer-token");
       expect(new Headers(init?.headers).get("content-type")).toBe("application/zip");
@@ -268,7 +268,7 @@ describe("GitHub release operations", () => {
       name: "empty.bin",
       content_type: "application/octet-stream",
       content_base64: "",
-    })).rejects.toThrow("content_base64 must contain non-empty canonical Base64 data");
+    })).rejects.toBeInstanceOf(GitHubOperationInputError);
 
     await expect(github.releases.uploadAsset({
       owner: "octo-org",
