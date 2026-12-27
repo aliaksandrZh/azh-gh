@@ -227,6 +227,19 @@ export interface GitHubUser extends GitHubApiRecord {
   readonly html_url: string;
 }
 
+export interface GitHubOrganizationInvitation extends GitHubApiRecord {
+  readonly id: number;
+  readonly role: "admin" | "direct_member" | "billing_manager" | "hiring_manager";
+  readonly email?: string | null;
+  readonly login?: string | null;
+}
+
+export interface GitHubOrganizationMembership extends GitHubApiRecord {
+  readonly state: "active" | "pending";
+  readonly role: "admin" | "member";
+  readonly url: string;
+}
+
 export interface GitHubOrganization extends GitHubApiRecord {
   readonly id: number;
   readonly login: string;
