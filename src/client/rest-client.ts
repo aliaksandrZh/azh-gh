@@ -56,6 +56,9 @@ export function createGitHubRestClientFromNormalized(
     requestRaw(input: GitHubRestRequest) {
       return requestRaw(normalized, input);
     },
+    download(input: GitHubRestRequest) {
+      return download(normalized, input);
+    },
     paginate<TPage = unknown, TItem = unknown>(
       input: GitHubRestRequest,
       paginationOptions?: GitHubRestPaginationOptions<TPage, TItem>,
@@ -108,11 +111,13 @@ async function requestRaw(
 interface GitHubRawRequestResult {
   readonly response: Response;
   readonly timeoutSignal: AbortSignal;
+  readonly signal: AbortSignal;
 }
 
 async function requestRawInternal(
   options: NormalizedGitHubClientOptions,
   input: GitHubRestRequest,
+  allowRedirect = false,
 ): Promise<GitHubRawRequestResult> {
   const method = input.method ?? "GET";
   const url = buildRestUrl(options.restBaseUrl, input.path, input.query);
@@ -166,8 +171,8 @@ async function requestRawInternal(
       throw new GitHubTransportError(method, url.toString());
     }
 
-    if (response.ok || response.status === 304) {
-      return { response, timeoutSignal };
+    if (response.ok || response.status === 304 || (allowRedirect && isRedirectStatus(response.status))) {
+      return { response, timeoutSignal, signal };
     }
 
     let error: GitHubHttpError;
@@ -195,6 +200,121 @@ async function requestRawInternal(
 
     throw error;
   }
+}
+
+const MAX_DOWNLOAD_REDIRECTS = 5;
+
+async function download(
+  options: NormalizedGitHubClientOptions,
+  input: GitHubRestRequest,
+): Promise<Response> {
+  const method = input.method ?? "GET";
+  if (method !== "GET") {
+    throw new GitHubConfigurationError("GitHub downloads require the GET method");
+  }
+  if (input.body !== undefined && input.body !== null) {
+    throw new GitHubConfigurationError("GitHub downloads cannot include a request body");
+  }
+
+  const initialUrl = buildRestUrl(options.restBaseUrl, input.path, input.query);
+  const { response: initialResponse, signal } = await requestRawInternal(
+    options,
+    { ...input, method: "GET", body: undefined },
+    true,
+  );
+
+  let response = initialResponse;
+  let currentUrl = initialUrl;
+  let redirects = 0;
+
+  while (isRedirectStatus(response.status)) {
+    if (redirects >= MAX_DOWNLOAD_REDIRECTS) {
+      await response.body?.cancel().catch(() => undefined);
+      throw new GitHubRedirectError("GitHub download exceeded the redirect limit");
+    }
+    redirects += 1;
+
+    const location = response.headers.get("location");
+    if (location === null || location.trim() === "") {
+      await response.body?.cancel().catch(() => undefined);
+      throw new GitHubRedirectError("GitHub download redirect did not include a Location header");
+    }
+
+    const nextUrl = validateDownloadRedirect(currentUrl, location, options.restBaseUrl);
+    const isGitHubApiUrl = isWithinConfiguredApi(nextUrl, options.restBaseUrl);
+    const headers = isGitHubApiUrl
+      ? buildRequestHeaders(options, { ...input, method: "GET", body: undefined })
+      : new Headers({ Accept: "*/*" });
+
+    if (isGitHubApiUrl) {
+      const token = await resolveGitHubToken(options, "rest", nextUrl, signal);
+      if (token !== undefined) headers.set("Authorization", `Bearer ${token}`);
+    }
+
+    await response.body?.cancel().catch(() => undefined);
+
+    try {
+      response = await options.fetch(nextUrl, {
+        method: "GET",
+        headers,
+        redirect: "manual",
+        signal,
+      });
+    } catch (error) {
+      if (input.signal?.aborted) throw new GitHubAbortError();
+      if (signal.aborted) throw new GitHubTimeoutError(options.timeoutMs);
+      throw new GitHubTransportError("GET", nextUrl.toString());
+    }
+
+    currentUrl = nextUrl;
+  }
+
+  return response;
+}
+
+function isRedirectStatus(status: number): boolean {
+  return status === 301 || status === 302 || status === 303 || status === 307 || status === 308;
+}
+
+function validateDownloadRedirect(
+  currentUrl: URL,
+  location: string,
+  restBaseUrl: URL,
+): URL {
+  let nextUrl: URL;
+  try {
+    nextUrl = new URL(location, currentUrl);
+  } catch {
+    throw new GitHubRedirectError("GitHub download returned an invalid redirect URL");
+  }
+
+  if (
+    nextUrl.username !== "" ||
+    nextUrl.password !== "" ||
+    nextUrl.hash !== "" ||
+    nextUrl.hostname === ""
+  ) {
+    throw new GitHubRedirectError("GitHub download redirect contains unsafe URL components");
+  }
+
+  if (!isWithinConfiguredApi(nextUrl, restBaseUrl) && nextUrl.protocol !== "https:") {
+    throw new GitHubRedirectError("External GitHub download redirects must use HTTPS");
+  }
+
+  if (
+    nextUrl.origin === restBaseUrl.origin &&
+    !isWithinConfiguredApi(nextUrl, restBaseUrl)
+  ) {
+    throw new GitHubRedirectError("GitHub download redirect escaped the configured API path");
+  }
+
+  return nextUrl;
+}
+
+function isWithinConfiguredApi(url: URL, restBaseUrl: URL): boolean {
+  if (url.origin !== restBaseUrl.origin) return false;
+  const basePath = restBaseUrl.pathname.replace(/\\/+$/, "");
+  return url.pathname === basePath || url.pathname.startsWith(`${basePath}/`);
 }
 
 async function paginate<TPage, TItem>(
