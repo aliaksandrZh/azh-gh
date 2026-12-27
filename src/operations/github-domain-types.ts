@@ -556,3 +556,79 @@ export interface GitHubDeploymentBranchPolicyList extends GitHubApiRecord {
   readonly total_count: number;
   readonly branch_policies: readonly GitHubDeploymentBranchPolicy[];
 }
+
+
+export interface GitHubCheckAnnotation extends GitHubApiRecord {
+  readonly path: string;
+  readonly start_line: number;
+  readonly end_line: number;
+  readonly start_column?: number;
+  readonly end_column?: number;
+  readonly annotation_level: "notice" | "warning" | "failure";
+  readonly message: string;
+  readonly title?: string;
+  readonly raw_details?: string;
+}
+
+export interface GitHubCheckRunOutput extends GitHubApiRecord {
+  readonly title: string;
+  readonly summary: string;
+  readonly text?: string;
+  readonly annotations?: readonly GitHubCheckAnnotation[];
+  readonly images?: readonly {
+    readonly alt: string;
+    readonly image_url: string;
+    readonly caption?: string;
+  }[];
+}
+
+export interface GitHubCheckRun extends GitHubApiRecord {
+  readonly id: number;
+  readonly name: string;
+  readonly head_sha: string;
+  readonly status: "queued" | "in_progress" | "completed" | "waiting" | "requested" | "pending";
+  readonly conclusion?:
+    | "action_required"
+    | "cancelled"
+    | "failure"
+    | "neutral"
+    | "success"
+    | "skipped"
+    | "stale"
+    | "timed_out"
+    | "startup_failure"
+    | null;
+  readonly details_url?: string | null;
+  readonly external_id?: string | null;
+  readonly started_at?: string | null;
+  readonly completed_at?: string | null;
+  readonly html_url?: string;
+  readonly check_suite?: GitHubApiRecord;
+  readonly output?: GitHubCheckRunOutput;
+}
+
+export interface GitHubCheckRunList extends GitHubApiRecord {
+  readonly total_count: number;
+  readonly check_runs: readonly GitHubCheckRun[];
+}
+
+export interface GitHubCheckSuite extends GitHubApiRecord {
+  readonly id: number;
+  readonly head_sha: string;
+  readonly status: "queued" | "in_progress" | "completed";
+  readonly conclusion?: string | null;
+  readonly before?: string;
+  readonly after?: string;
+  readonly app?: GitHubApiRecord | null;
+  readonly latest_check_runs_count?: number;
+  readonly check_runs_url?: string;
+  readonly head_branch?: string | null;
+  readonly head_commit?: GitHubApiRecord;
+  readonly created_at?: string;
+  readonly updated_at?: string;
+}
+
+export interface GitHubCheckSuiteList extends GitHubApiRecord {
+  readonly total_count: number;
+  readonly check_suites: readonly GitHubCheckSuite[];
+}
