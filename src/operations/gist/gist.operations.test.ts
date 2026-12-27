@@ -272,8 +272,8 @@ describe("GitHub gist operations", () => {
       { path: "/api/v3/gists/gist-7/forks", method: "POST", query: "" },
       { path: "/api/v3/gists/gist-7/commits", method: "GET", query: "?per_page=10" },
       { path: "/api/v3/gists/gist-7/commit-7", method: "GET", query: "" },
-      { path: "/api/v3/gists/gist-7/star", method: undefined, query: "" },
-      { path: "/api/v3/gists/gist-7/star", method: undefined, query: "" },
+      { path: "/api/v3/gists/gist-7/star", method: "GET", query: "" },
+      { path: "/api/v3/gists/gist-7/star", method: "GET", query: "" },
       { path: "/api/v3/gists/gist-7/star", method: "PUT", query: "" },
       { path: "/api/v3/gists/gist-7/star", method: "DELETE", query: "" },
     ]);
