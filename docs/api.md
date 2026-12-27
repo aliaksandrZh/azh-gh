@@ -235,9 +235,9 @@ await github.actions.reviewPendingDeployments({
 });
 ```
 
-Actions run controls also include `forceCancelRun`, `deleteRun`, `deleteRunLogs`, `approveRun` for eligible fork pull-request runs, `getRunApprovals`, and attempt-specific log downloads. Deletion and force cancellation are classified as destructive operations. Rerun methods accept optional debug-logging settings; individual job reruns also support GitHub's debugger flag.
+Actions run controls also include `downloadJobLogs`, `forceCancelRun`, `deleteRun`, `deleteRunLogs`, `approveRun` for eligible fork pull-request runs, `getRunApprovals`, and attempt-specific log downloads. Deletion and force cancellation are classified as destructive operations. Rerun methods accept optional debug-logging settings; individual job reruns also support GitHub's debugger flag.
 
-Actions artifact, workflow-run, and run-attempt log downloads return an unconsumed Fetch `Response` so the consumer can stream or save the body. The REST download path follows redirects manually, requires HTTPS, validates each redirect host against `downloadHosts`, and never forwards GitHub credentials or caller headers to external storage hosts.
+Actions artifact, workflow-run, run-attempt, and individual job-log downloads return an unconsumed Fetch `Response` so the consumer can stream or save the body. The REST download path follows redirects manually, requires HTTPS, validates each redirect host against `downloadHosts`, and never forwards GitHub credentials or caller headers to external storage hosts.
 
 By default, the download host allowlist contains GitHub's commonly used asset/storage hosts (GitHub asset hosts, Azure Blob storage and S3 storage suffixes). GitHub Enterprise consumers can set `downloadHosts` to an explicit list of exact hostnames or DNS suffixes (a suffix entry begins with a dot). Supplying this option replaces the defaults. Redirect chains are bounded to five hops. Only GET/HEAD download requests are accepted.
 
