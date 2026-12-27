@@ -265,13 +265,13 @@ describe("GitHub gist operations", () => {
     expect(starred).toBe(true);
     expect(notStarred).toBe(false);
     expect(calls).toEqual([
-      { path: "/api/v3/gists/public", method: undefined, query: "?per_page=50&page=2" },
-      { path: "/api/v3/gists/starred", method: undefined, query: "?since=2026-12-01T00%3A00%3A00Z" },
-      { path: "/api/v3/users/octocat/gists", method: undefined, query: "?per_page=25" },
-      { path: "/api/v3/gists/gist-7/forks", method: undefined, query: "?page=2" },
+      { path: "/api/v3/gists/public", method: "GET", query: "?per_page=50&page=2" },
+      { path: "/api/v3/gists/starred", method: "GET", query: "?since=2026-12-01T00%3A00%3A00Z" },
+      { path: "/api/v3/users/octocat/gists", method: "GET", query: "?per_page=25" },
+      { path: "/api/v3/gists/gist-7/forks", method: "GET", query: "?page=2" },
       { path: "/api/v3/gists/gist-7/forks", method: "POST", query: "" },
-      { path: "/api/v3/gists/gist-7/commits", method: undefined, query: "?per_page=10" },
-      { path: "/api/v3/gists/gist-7/commit-7", method: undefined, query: "" },
+      { path: "/api/v3/gists/gist-7/commits", method: "GET", query: "?per_page=10" },
+      { path: "/api/v3/gists/gist-7/commit-7", method: "GET", query: "" },
       { path: "/api/v3/gists/gist-7/star", method: undefined, query: "" },
       { path: "/api/v3/gists/gist-7/star", method: undefined, query: "" },
       { path: "/api/v3/gists/gist-7/star", method: "PUT", query: "" },
