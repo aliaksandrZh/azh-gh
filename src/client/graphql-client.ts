@@ -5,7 +5,6 @@ import type {
 import type {
   GitHubGraphQLClient,
   GitHubGraphQLErrorDetail,
-  GitHubGraphQLPageInfo,
   GitHubGraphQLPaginationOptions,
   GitHubGraphQLRequest,
   GitHubGraphQLResponse,
@@ -207,6 +206,7 @@ async function request<TData>(
 
     if (
       errors.length > 0 &&
+      data === null &&
       rateLimit !== null &&
       isRateLimitGraphQLError(errors) &&
       retry !== false &&
