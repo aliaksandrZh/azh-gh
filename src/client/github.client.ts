@@ -25,6 +25,7 @@ import { registerVariableOperations } from "../operations/variable/variable.oper
 import { registerLabelOperations } from "../operations/label/label.operations.ts";
 import { registerMilestoneOperations } from "../operations/milestone/milestone.operations.ts";
 import { registerRulesetOperations } from "../operations/ruleset/ruleset.operations.ts";
+import { registerSecretOperations } from "../operations/secret/secret.operations.ts";
 
 /**
  * Creates one GitHub client bound to a single configured GitHub host.
@@ -37,7 +38,15 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
 
   const rest = createGitHubRestClientFromNormalized(normalized);
   const graphql = createGitHubGraphQLClientFromNormalized(normalized);
-  const operations = new GitHubOperationRegistry({ github: { rest, graphql } });
+  const operations = new GitHubOperationRegistry({
+    github: {
+      rest,
+      graphql,
+      ...(options.secretEncryptionProvider === undefined
+        ? {}
+        : { secretEncryptionProvider: options.secretEncryptionProvider }),
+    },
+  });
   const repositories = registerRepositoryOperations(operations);
   const issues = registerIssueOperations(operations);
   const pullRequests = registerPullRequestOperations(operations);
@@ -55,6 +64,7 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
   const labels = registerLabelOperations(operations);
   const milestones = registerMilestoneOperations(operations);
   const rulesets = registerRulesetOperations(operations);
+  const secrets = registerSecretOperations(operations);
 
   return {
     rest,
@@ -78,6 +88,7 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
     labels,
     milestones,
     rulesets,
+    secrets,
     endpoints: {
       restBaseUrl: new URL(normalized.restBaseUrl),
       graphqlUrl: new URL(normalized.graphqlUrl),
