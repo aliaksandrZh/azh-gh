@@ -4,7 +4,7 @@ This document tracks the implementation coverage for the remote GitHub functiona
 
 **Implementation branch:** `task-1-github-api-mcp`
 
-**Coverage status:** 295 typed operations across 20 namespaces are implemented, including repository/organization rulesets, organization administration, and authenticated user email management. Generic REST/GraphQL remains available for untyped API operations. HTTP and MCP adapters are implemented over the same operation registry; CI has passed, while adapter test expansion and the full CLI/API coverage audit remain in progress.
+**Coverage status:** 305 typed operations across 21 namespaces are implemented, including repository/organization rulesets, organization administration, and authenticated user email management. Generic REST/GraphQL remains available for untyped API operations. HTTP and MCP adapters are implemented over the same operation registry; CI has passed, while adapter test expansion and the full CLI/API coverage audit remain in progress.
 
 ## Coverage levels
 
@@ -465,6 +465,23 @@ The `github.rulesets` namespace selects repository or organization scope explici
 The `github.secrets` namespace supports repository, organization, and environment targets. `set` requires a caller-supplied `GitHubSecretEncryptionProvider` that implements GitHub's LibSodium sealed-box algorithm. The package retrieves the public key and sends only Base64 ciphertext and key ID in the write request; it does not implement crypto primitives, persist secrets, or return plaintext. Organization writes also require explicit visibility; selected visibility requires repository IDs. Organization-wide selected-repository assignment management remains a separate operation gap.
 
 
+### Notifications
+
+| Operation name | GitHub API | Status |
+|---|---|---|
+| `github_notification_list` | `GET /notifications` | Built-in |
+| `github_notification_list_repository` | `GET /repos/{owner}/{repo}/notifications` | Built-in |
+| `github_notification_get_thread` | `GET /notifications/threads/{thread_id}` | Built-in |
+| `github_notification_mark_all_as_read` | `PUT /notifications` | Built-in |
+| `github_notification_mark_thread_as_read` | `PATCH /notifications/threads/{thread_id}` | Built-in |
+| `github_notification_mark_thread_as_done` | `DELETE /notifications/threads/{thread_id}` | Built-in |
+| `github_notification_get_thread_subscription` | `GET /notifications/threads/{thread_id}/subscription` | Built-in |
+| `github_notification_set_thread_subscription` | `PUT /notifications/threads/{thread_id}/subscription` | Built-in |
+| `github_notification_delete_thread_subscription` | `DELETE /notifications/threads/{thread_id}/subscription` | Built-in |
+| `github_notification_mark_repository_as_read` | `PUT /repos/{owner}/{repo}/notifications` | Built-in |
+
+The notification namespace supports user and repository inbox listing, thread retrieval/read/done state, marking all or repository notifications as read, and thread subscription management. Listing filters include `all`, `is_done`, `participating`, `since`, `before`, and REST pagination. See GitHub's notification endpoint permissions: some write endpoints are not available to fine-grained personal access tokens.
+ 
 ### Codespaces
 
 | Operation name | GitHub API | Status |
