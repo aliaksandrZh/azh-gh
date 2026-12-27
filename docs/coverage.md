@@ -202,8 +202,19 @@ Credential storage and authentication flows, shell/browser/editor interaction, l
 | `github_actions_list_artifacts` | `GET .../actions/artifacts` or `.../actions/runs/{run_id}/artifacts` | Built-in |
 | `github_actions_download_artifact` | `GET .../actions/artifacts/{artifact_id}/zip` with safe redirect handling | Built-in |
 | `github_actions_download_run_logs` | `GET .../actions/runs/{run_id}/logs` with safe redirect handling | Built-in |
+| `github_actions_rerun_job` | `POST .../actions/jobs/{job_id}/rerun` | Built-in |
+| `github_actions_force_cancel_run` | `POST .../actions/runs/{run_id}/force-cancel` | Built-in; destructive |
+| `github_actions_delete_run` | `DELETE .../actions/runs/{run_id}` | Built-in; destructive |
+| `github_actions_delete_run_logs` | `DELETE .../actions/runs/{run_id}/logs` | Built-in; destructive |
+| `github_actions_approve_run` | `POST .../actions/runs/{run_id}/approve` | Built-in |
+| `github_actions_list_run_approvals` | `GET .../actions/runs/{run_id}/approvals` | Built-in |
+| `github_actions_get_pending_deployments` | `GET .../actions/runs/{run_id}/pending_deployments` | Built-in |
+| `github_actions_review_pending_deployments` | `POST .../actions/runs/{run_id}/pending_deployments` | Built-in |
+| `github_actions_get_run_attempt` | `GET .../actions/runs/{run_id}/attempts/{attempt_number}` | Built-in |
+| `github_actions_list_jobs_for_run_attempt` | `GET .../actions/runs/{run_id}/attempts/{attempt_number}/jobs` | Built-in |
+| `github_actions_download_run_attempt_logs` | `GET .../actions/runs/{run_id}/attempts/{attempt_number}/logs` with safe redirect handling | Built-in |
 
-The remaining typed Actions work is a cancellable bounded watch/poll helper and additional run/job metadata. Generic REST covers other documented Actions endpoints.
+Actions now exposes 27 typed operations, including bounded watch/poll, attempt-specific metadata and jobs, credential-safe downloads, run/job reruns (with optional debug logging), run deletion, force cancellation, fork-run approval, and environment deployment approval. Rerunning one job also accepts the debugger flag. Generic REST remains available for documented Actions endpoints not yet typed.
 
 
 ### Gists
