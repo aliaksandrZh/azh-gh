@@ -60,7 +60,7 @@ describe("GitHub JSON Schema validation", () => {
           query: {
             type: "object",
             additionalProperties: {
-              type: ["string", "number", "boolean"] as never,
+              type: ["string", "number", "boolean"],
             },
           },
           headers: {
