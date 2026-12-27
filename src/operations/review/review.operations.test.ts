@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createGitHubClient } from "../../client/github.client.ts";
-import { GitHubGraphQLExecutionError } from "../../github-errors.ts";
+import { GitHubGraphQLExecutionError } from "../../client/github-errors.ts";
 
 const options = {
   token: "consumer-token",
