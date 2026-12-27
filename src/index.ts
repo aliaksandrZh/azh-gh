@@ -6,6 +6,7 @@ export type {
   GitHubClientOptions,
   GitHubEndpoints,
   GitHubRetryOptions,
+  GitHubSecretEncryptionProvider,
   GitHubTokenProvider,
   GitHubTokenProviderContext,
 } from "./client/github-client-options.ts";
@@ -133,6 +134,7 @@ export type {
 export type { GitHubProjectsApi } from "./operations/project/project.operations.ts";
 export type { GitHubRulesetsApi } from "./operations/ruleset/ruleset.operations.ts";
 export type { GitHubRuleset } from "./operations/github-domain-types.ts";
+export type { GitHubSecretsApi } from "./operations/secret/secret.operations.ts";
 
 export type {
   GitHubProjectV2,
