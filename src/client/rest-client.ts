@@ -241,7 +241,12 @@ async function download(
       throw new GitHubRedirectError("GitHub download redirect did not include a Location header");
     }
 
-    const nextUrl = validateDownloadRedirect(currentUrl, location, options.restBaseUrl);
+    const nextUrl = validateDownloadRedirect(
+      currentUrl,
+      location,
+      options.restBaseUrl,
+      options.downloadHosts,
+    );
     const isGitHubApiUrl = isWithinConfiguredApi(nextUrl, options.restBaseUrl);
     const headers = isGitHubApiUrl
       ? buildRequestHeaders(options, { ...input, method: "GET", body: undefined })
@@ -258,6 +263,7 @@ async function download(
       response = await options.fetch(nextUrl, {
         method: "GET",
         headers,
+        ...(isGitHubApiUrl ? {} : { credentials: "omit" as const }),
         redirect: "manual",
         signal,
       });
@@ -281,6 +287,7 @@ function validateDownloadRedirect(
   currentUrl: URL,
   location: string,
   restBaseUrl: URL,
+  downloadHosts: readonly string[],
 ): URL {
   let nextUrl: URL;
   try {
@@ -298,18 +305,34 @@ function validateDownloadRedirect(
     throw new GitHubRedirectError("GitHub download redirect contains unsafe URL components");
   }
 
-  if (!isWithinConfiguredApi(nextUrl, restBaseUrl) && nextUrl.protocol !== "https:") {
-    throw new GitHubRedirectError("External GitHub download redirects must use HTTPS");
+  if (nextUrl.origin === restBaseUrl.origin) {
+    if (!isWithinConfiguredApi(nextUrl, restBaseUrl)) {
+      throw new GitHubRedirectError("GitHub download redirect escaped the configured API path");
+    }
+    return nextUrl;
   }
 
-  if (
-    nextUrl.origin === restBaseUrl.origin &&
-    !isWithinConfiguredApi(nextUrl, restBaseUrl)
-  ) {
-    throw new GitHubRedirectError("GitHub download redirect escaped the configured API path");
+  if (nextUrl.protocol !== "https:" || nextUrl.port !== "") {
+    throw new GitHubRedirectError("External GitHub download redirects must use HTTPS on port 443");
+  }
+  if (!isAllowedDownloadHost(nextUrl.hostname, downloadHosts)) {
+    throw new GitHubRedirectError(
+      `GitHub download redirect host '${nextUrl.hostname}' is not in the download allowlist`,
+    );
   }
 
   return nextUrl;
+}
+
+function isAllowedDownloadHost(hostname: string, allowedHosts: readonly string[]): boolean {
+  const normalized = hostname.toLowerCase();
+  return allowedHosts.some(allowed => {
+    if (allowed.startsWith(".")) {
+      const suffix = allowed.toLowerCase();
+      return normalized.endsWith(suffix) && normalized !== suffix.slice(1);
+    }
+    return normalized === allowed.toLowerCase();
+  });
 }
 
 function isWithinConfiguredApi(url: URL, restBaseUrl: URL): boolean {
