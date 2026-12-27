@@ -8,6 +8,7 @@ import {
   stringProperty,
 } from "../input-schema.ts";
 import type {
+  GitHubApiRecord,
   GitHubProjectV2,
   GitHubProjectV2Field,
   GitHubProjectV2Item,
