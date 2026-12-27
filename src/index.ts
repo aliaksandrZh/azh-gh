@@ -113,9 +113,4 @@ export type {
   GitHubWorkflowRun,
 } from "./operations/github-domain-types.ts";
 
-export type {
-  GitHubActionWorkflow,
-  GitHubWorkflowArtifact,
-  GitHubWorkflowJob,
-  GitHubWorkflowRun,
-} from "./operations/github-domain-types.ts";
+
