@@ -121,3 +121,11 @@ export type { GitHubGist } from "./operations/github-domain-types.ts";
 
 export type { GitHubReleasesApi } from "./operations/release/release.operations.ts";
 export type { GitHubRelease, GitHubReleaseAsset } from "./operations/github-domain-types.ts";
+
+export type { GitHubDiscussionsApi } from "./operations/discussion/discussion.operations.ts";
+
+export type {
+  GitHubDiscussion,
+  GitHubDiscussionCategory,
+  GitHubDiscussionComment,
+} from "./operations/github-domain-types.ts";
