@@ -199,7 +199,10 @@ describe("GitHub gist operations", () => {
         query: url.search,
       });
 
-      if (url.pathname === "/api/v3/gists/gist-7/star" && init?.method === undefined) {
+      if (
+        url.pathname === "/api/v3/gists/gist-7/star" &&
+        (init?.method ?? "GET") === "GET"
+      ) {
         starChecks += 1;
         if (starChecks === 2) {
           return Response.json({ message: "Not Found" }, { status: 404 });
