@@ -168,7 +168,7 @@ async function requestRawInternal(
 
     let error: GitHubHttpError;
     try {
-      error = await createGitHubHttpError(response, method, url);
+      error = await createGitHubHttpError(response, method, url.toString());
     } catch (readError) {
       throw getAbortError(input, timeoutSignal, options.timeoutMs) ??
         new GitHubTransportError(method, url.toString());
