@@ -101,3 +101,20 @@ export class GitHubPaginationError extends Error {
     this.name = "GitHubPaginationError";
   }
 }
+
+import type { GitHubGraphQLErrorDetail } from "./github-api-types.ts";
+
+export class GitHubGraphQLExecutionError extends Error {
+  readonly data: unknown;
+  readonly errors: readonly GitHubGraphQLErrorDetail[];
+
+  constructor(
+    data: unknown,
+    errors: readonly GitHubGraphQLErrorDetail[],
+  ) {
+    super(errors.map(error => error.message).join("; ") || "GitHub GraphQL execution failed");
+    this.name = "GitHubGraphQLExecutionError";
+    this.data = data;
+    this.errors = errors;
+  }
+}
