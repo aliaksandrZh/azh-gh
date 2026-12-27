@@ -14,6 +14,13 @@ const DEFAULT_ENDPOINTS: GitHubEndpoints = {
   webBaseUrl: "https://github.com",
 };
 
+const DEFAULT_DOWNLOAD_HOSTS = [
+  "objects.githubusercontent.com",
+  "release-assets.githubusercontent.com",
+  ".blob.core.windows.net",
+  ".s3.amazonaws.com",
+] as const;
+
 const DEFAULT_RETRY_OPTIONS: GitHubRetryOptions = {
   maxRetries: 2,
   baseDelayMs: 250,
@@ -31,6 +38,7 @@ export interface NormalizedGitHubClientOptions {
   readonly userAgent: string;
   readonly fetch: typeof globalThis.fetch;
   readonly timeoutMs: number;
+  readonly downloadHosts: readonly string[];
   readonly retry: GitHubRetryOptions | false;
 }
 
@@ -73,6 +81,7 @@ export function normalizeGitHubClientOptions(
     userAgent,
     fetch: options.fetch ?? globalThis.fetch,
     timeoutMs,
+    downloadHosts: normalizeDownloadHosts(options.downloadHosts),
     retry: normalizeRetryOptions(options.retry),
   };
 }
@@ -103,6 +112,32 @@ function normalizeEndpoint(value: string | URL, name: string): URL {
 
   url.pathname = url.pathname.replace(/\/+$/, "");
   return url;
+}
+
+
+function normalizeDownloadHosts(hosts: readonly string[] | undefined): readonly string[] {
+  const values = hosts ?? DEFAULT_DOWNLOAD_HOSTS;
+  const normalized = values.map(host => host.toLowerCase().trim());
+
+  for (const host of normalized) {
+    const suffix = host.startsWith(".");
+    const hostname = suffix ? host.slice(1) : host;
+    if (
+      hostname === "" ||
+      hostname.includes("/") ||
+      hostname.includes(":") ||
+      hostname.includes("*") ||
+      hostname.includes("@") ||
+      hostname.endsWith(".") ||
+      !hostname.split(".").every(label =>
+        /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(label),
+      )
+    ) {
+      throw new GitHubConfigurationError(`Invalid download redirect hostname: ${host}`);
+    }
+  }
+
+  return [...new Set(normalized)];
 }
 
 function normalizeRetryOptions(
