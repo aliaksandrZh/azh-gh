@@ -4,7 +4,7 @@ This document tracks the implementation coverage for the remote GitHub functiona
 
 **Implementation branch:** `task-1-github-api-mcp`
 
-**Coverage status:** 372 typed operations across 26 namespaces are implemented, including repository/organization rulesets, organization administration, and authenticated user email management. Generic REST/GraphQL remains available for untyped API operations. HTTP and MCP adapters are implemented over the same operation registry; CI has passed, while adapter test expansion and the full CLI/API coverage audit remain in progress.
+**Coverage status:** 399 typed operations across 27 namespaces are implemented, including repository/organization rulesets, organization administration, and authenticated user email management. Generic REST/GraphQL remains available for untyped API operations. HTTP and MCP adapters are implemented over the same operation registry; CI has passed, while adapter test expansion and the full CLI/API coverage audit remain in progress.
 
 ## Coverage levels
 
@@ -667,3 +667,42 @@ The legacy Commit Status API remains separate from Checks. It supports the four 
 | Projects (classic) REST API | Sunset April 1, 2025 on GitHub.com | Excluded. The current `gh project` command family uses Projects V2; its supported remote operations are exposed through the typed GraphQL `github.projects` namespace. |
 
 The old Classic Projects REST routes and their GraphQL schema were removed by GitHub. They must not be reintroduced as planned typed functionality. See GitHub's [Projects (classic) sunset notice](https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/).
+
+
+### GitHub Packages
+
+| Operation name | GitHub API | Status |
+|---|---|---|
+| `github_package_organization_list` | `GET /orgs/{org}/packages` | Built-in |
+| `github_package_organization_get` | `GET /orgs/{org}/packages/{package_type}/{package_name}` | Built-in |
+| `github_package_organization_delete` | `DELETE /orgs/{org}/packages/{package_type}/{package_name}` | Built-in; destructive |
+| `github_package_organization_restore` | `POST /orgs/{org}/packages/{package_type}/{package_name}/restore` | Built-in |
+| `github_package_organization_list_versions` | `GET /orgs/{org}/packages/{package_type}/{package_name}/versions` | Built-in |
+| `github_package_organization_get_version` | `GET /orgs/{org}/packages/{package_type}/{package_name}/versions/{version_id}` | Built-in |
+| `github_package_organization_delete_version` | `DELETE /orgs/{org}/packages/{package_type}/{package_name}/versions/{version_id}` | Built-in; destructive |
+| `github_package_organization_restore_version` | `POST /orgs/{org}/packages/{package_type}/{package_name}/versions/{version_id}/restore` | Built-in |
+| `github_package_organization_list_docker_migration_conflicts` | `GET /orgs/{org}/docker/conflicts` | Built-in |
+| `github_package_authenticated_user_list` | `GET /user/packages` | Built-in |
+| `github_package_authenticated_user_get` | `GET /user/packages/{package_type}/{package_name}` | Built-in |
+| `github_package_authenticated_user_delete` | `DELETE /user/packages/{package_type}/{package_name}` | Built-in; destructive |
+| `github_package_authenticated_user_restore` | `POST /user/packages/{package_type}/{package_name}/restore` | Built-in |
+| `github_package_authenticated_user_list_versions` | `GET /user/packages/{package_type}/{package_name}/versions` | Built-in |
+| `github_package_authenticated_user_get_version` | `GET /user/packages/{package_type}/{package_name}/versions/{version_id}` | Built-in |
+| `github_package_authenticated_user_delete_version` | `DELETE /user/packages/{package_type}/{package_name}/versions/{version_id}` | Built-in; destructive |
+| `github_package_authenticated_user_restore_version` | `POST /user/packages/{package_type}/{package_name}/versions/{version_id}/restore` | Built-in |
+| `github_package_authenticated_user_list_docker_migration_conflicts` | `GET /user/docker/conflicts` | Built-in |
+| `github_package_user_list` | `GET /users/{username}/packages` | Built-in |
+| `github_package_user_get` | `GET /users/{username}/packages/{package_type}/{package_name}` | Built-in |
+| `github_package_user_delete` | `DELETE /users/{username}/packages/{package_type}/{package_name}` | Built-in; destructive |
+| `github_package_user_restore` | `POST /users/{username}/packages/{package_type}/{package_name}/restore` | Built-in |
+| `github_package_user_list_versions` | `GET /users/{username}/packages/{package_type}/{package_name}/versions` | Built-in |
+| `github_package_user_get_version` | `GET /users/{username}/packages/{package_type}/{package_name}/versions/{version_id}` | Built-in |
+| `github_package_user_delete_version` | `DELETE /users/{username}/packages/{package_type}/{package_name}/versions/{version_id}` | Built-in; destructive |
+| `github_package_user_restore_version` | `POST /users/{username}/packages/{package_type}/{package_name}/versions/{version_id}/restore` | Built-in |
+| `github_package_user_list_docker_migration_conflicts` | `GET /users/{username}/docker/conflicts` | Built-in |
+
+The `github.packages` namespace covers package and version metadata lifecycle for organization, authenticated-user, and named-user scopes (27 operations total). It supports `npm`, `maven`, `rubygems`, `docker`, `nuget`, and `container` package types. Scoped npm names and slash-containing container names are encoded as a single path parameter. Package/version deletes are classified as destructive operations.
+
+Fine-grained tokens need the Packages permission matching the action and owner scope. Classic PATs use `read:packages` for reads, `write:packages` for publish-related writes, and `delete:packages` in addition to the required package access for deletes. Some restore operations accept a package token query parameter. GitHub allows deleted packages/versions to be restored only within its documented retention period and subject to namespace availability.
+
+These REST operations manage metadata and package versions; they do not implement registry protocols for pushing/pulling npm, Maven, NuGet, RubyGems, or container layers. Consumers continue to use their registry clients for artifact upload/download.
