@@ -106,6 +106,10 @@ export interface GitHubPackagesApi {
 type PackageScope = "organization" | "authenticatedUser" | "user";
 type PackageInput = Record<string, unknown>;
 
+function scopeSlug(scope: PackageScope): string {
+  return scope === "authenticatedUser" ? "authenticated_user" : scope;
+}
+
 function scopePath(scope: PackageScope, input: PackageInput): string {
   if (scope === "authenticatedUser") return "/user";
 
@@ -175,7 +179,7 @@ const packageRestoreProperties = {
 function createScopeOperations(
   scope: PackageScope,
 ): readonly GitHubOperationDefinition<never, unknown>[] {
-  const prefix = `github_package_${scope}`;
+  const prefix = `github_package_${scopeSlug(scope)}`;
   const properties = scopeSchemaProperties(scope);
   const required = scopeRequired(scope);
   const packageIdentity = {
