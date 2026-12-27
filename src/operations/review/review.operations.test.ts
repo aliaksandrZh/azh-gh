@@ -221,11 +221,119 @@ describe("GitHub review operations", () => {
     ).rejects.toBeInstanceOf(GitHubGraphQLExecutionError);
   });
 
+  it("lists, adds, and deletes reactions on inline review comments", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>()
+      .mockImplementationOnce(async input => {
+        expect(String(input)).toBe(
+          "https://api.example.test/api/v3/repos/octo-org/octo-repo/pulls/comments/501/reactions",
+        );
+        return Response.json([{ id: 700, content: "heart" }]);
+      })
+      .mockImplementationOnce(async (input, init) => {
+        expect(String(input)).toContain("/pulls/comments/501/reactions");
+        expect(init?.method).toBe("POST");
+        expect(JSON.parse(String(init?.body))).toEqual({ content: "rocket" });
+        return Response.json({ id: 701, content: "rocket" }, { status: 201 });
+      })
+      .mockImplementationOnce(async (input, init) => {
+        expect(String(input)).toContain("/pulls/comments/501/reactions/701");
+        expect(init?.method).toBe("DELETE");
+        return new Response(null, { status: 204 });
+      });
+    const github = createGitHubClient({ ...options, fetch });
+    const identity = {
+      owner: "octo-org",
+      repo: "octo-repo",
+      commentId: 501,
+    };
+
+    const reactions = await github.reviews.listCommentReactions(identity);
+    const reaction = await github.reviews.addCommentReaction({
+      ...identity,
+      content: "rocket",
+    });
+    await github.reviews.deleteCommentReaction({
+      ...identity,
+      reactionId: 701,
+    });
+
+    expect(reactions).toEqual([{ id: 700, content: "heart" }]);
+    expect(reaction).toMatchObject({ id: 701, content: "rocket" });
+    expect(fetch).toHaveBeenCalledTimes(3);
+  });
+
+  it("paginates all comments within a review thread", async () => {
+    const cursors: Array<string | null> = [];
+    const fetch = vi.fn<typeof globalThis.fetch>(async (_input, init) => {
+      const payload = JSON.parse(String(init?.body)) as {
+        operationName: string;
+        variables: { threadId: string; after: string | null };
+      };
+      expect(payload.operationName).toBe("PullRequestReviewThreadComments");
+      expect(payload.variables.threadId).toBe("THREAD_1");
+      cursors.push(payload.variables.after);
+
+      if (payload.variables.after === null) {
+        return Response.json({
+          data: {
+            node: {
+              comments: {
+                nodes: [
+                  {
+                    id: "COMMENT_1",
+                    databaseId: 501,
+                    body: "First comment",
+                    path: "src/index.ts",
+                    line: 12,
+                    side: "RIGHT",
+                    url: "https://example.test/comments/501",
+                  },
+                ],
+                pageInfo: { endCursor: "cursor-1", hasNextPage: true },
+              },
+            },
+          },
+        });
+      }
+
+      return Response.json({
+        data: {
+          node: {
+            comments: {
+              nodes: [
+                {
+                  id: "COMMENT_2",
+                  databaseId: 502,
+                  body: "Second comment",
+                  path: "src/index.ts",
+                  line: 14,
+                  side: "RIGHT",
+                  url: "https://example.test/comments/502",
+                },
+              ],
+              pageInfo: { endCursor: null, hasNextPage: false },
+            },
+          },
+        },
+      });
+    });
+    const github = createGitHubClient({ ...options, fetch });
+
+    const comments = await github.reviews.listThreadComments({ threadId: "THREAD_1" });
+
+    expect(comments.map(comment => comment.databaseId)).toEqual([501, 502]);
+    expect(cursors).toEqual([null, "cursor-1"]);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
   it("registers review operations with stable access metadata", () => {
     const github = createGitHubClient(options);
 
     expect(github.operations.get("github_review_list_threads")?.access).toBe("read");
     expect(github.operations.get("github_review_delete_comment")?.access).toBe("destructive");
     expect(github.operations.get("github_review_resolve_thread")?.access).toBe("write");
+    expect(github.operations.get("github_review_add_comment_reaction")?.access).toBe("write");
+    expect(github.operations.get("github_review_delete_comment_reaction")?.access).toBe("destructive");
+    expect(github.operations.get("github_review_list_thread_comments")?.access).toBe("read");
   });
 });
