@@ -69,3 +69,11 @@ export type {
   GitHubOperationDefinition,
   GitHubOperationDescriptor,
 } from "./operations/operation.ts";
+
+export type { GitHubRepositoriesApi } from "./operations/repository/repository.operations.ts";
+
+export type {
+  GitHubApiRecord,
+  GitHubBranch,
+  GitHubRepository,
+} from "./operations/github-domain-types.ts";
