@@ -68,6 +68,16 @@ export interface GitHubReviewComment extends GitHubApiRecord {
   readonly commit_id?: string;
 }
 
+export interface GitHubReviewThreadComment extends GitHubApiRecord {
+  readonly id: string;
+  readonly databaseId: number | null;
+  readonly body: string;
+  readonly path: string;
+  readonly line?: number | null;
+  readonly side?: "LEFT" | "RIGHT";
+  readonly url: string;
+}
+
 export interface GitHubReviewThread extends GitHubApiRecord {
   readonly id: string;
   readonly isResolved: boolean;
@@ -76,6 +86,6 @@ export interface GitHubReviewThread extends GitHubApiRecord {
   readonly line?: number | null;
   readonly startLine?: number | null;
   readonly comments: {
-    readonly nodes: readonly GitHubReviewComment[];
+    readonly nodes: readonly GitHubReviewThreadComment[];
   };
 }
