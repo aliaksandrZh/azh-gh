@@ -53,8 +53,14 @@ interface GraphQLPayload<TData> {
 export function createGitHubGraphQLClient(
   options: GitHubClientOptions,
 ): GitHubGraphQLClient {
-  const normalized = normalizeGitHubClientOptions(options);
+  return createGitHubGraphQLClientFromNormalized(
+    normalizeGitHubClientOptions(options),
+  );
+}
 
+export function createGitHubGraphQLClientFromNormalized(
+  normalized: NormalizedGitHubClientOptions,
+): GitHubGraphQLClient {
   return {
     request<TData = unknown>(input: GitHubGraphQLRequest) {
       return request<TData>(normalized, input);
