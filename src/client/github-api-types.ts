@@ -179,6 +179,7 @@ import type { GitHubWebhooksApi } from "../operations/webhook/webhook.operations
 import type { GitHubDeploymentsApi } from "../operations/deployment/deployment.operations.ts";
 import type { GitHubEnvironmentsApi } from "../operations/environment/environment.operations.ts";
 import type { GitHubChecksApi } from "../operations/check/check.operations.ts";
+import type { GitHubCommitStatusesApi } from "../operations/status/status.operations.ts";
 import type { GitHubRulesetsApi } from "../operations/ruleset/ruleset.operations.ts";
 import type { GitHubSecretsApi } from "../operations/secret/secret.operations.ts";
 
@@ -211,6 +212,7 @@ export interface GitHubClient {
   readonly deployments: GitHubDeploymentsApi;
   readonly environments: GitHubEnvironmentsApi;
   readonly checks: GitHubChecksApi;
+  readonly commitStatuses: GitHubCommitStatusesApi;
   readonly endpoints: Readonly<{
     restBaseUrl: URL;
     graphqlUrl: URL;
