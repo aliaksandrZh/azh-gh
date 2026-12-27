@@ -268,3 +268,28 @@ export type {
   GitHubDeploymentBranchPolicy,
   GitHubDeploymentBranchPolicyList,
 } from "./operations/github-domain-types.ts";
+
+export type {
+  GitHubChecksApi,
+  GitHubCheckRunsApi,
+  GitHubCheckSuitesApi,
+  GitHubCheckRunStatus,
+  GitHubCheckRunConclusion,
+  GitHubCheckAnnotationLevel,
+  GitHubCheckAnnotationInput,
+  GitHubCheckRunImage,
+  GitHubCheckRunAction,
+  GitHubCheckRunOutput,
+  GitHubCheckRunCreateInput,
+  GitHubCheckRunUpdateInput,
+  GitHubCheckListOptions,
+  GitHubCheckSuiteListOptions,
+} from "./operations/check/check.operations.ts";
+export type {
+  GitHubCheckAnnotation,
+  GitHubCheckRun,
+  GitHubCheckRunList,
+  GitHubCheckRunOutput as GitHubCheckRunOutputData,
+  GitHubCheckSuite,
+  GitHubCheckSuiteList,
+} from "./operations/github-domain-types.ts";
