@@ -107,11 +107,11 @@ type PackageScope = "organization" | "authenticatedUser" | "user";
 type PackageInput = Record<string, unknown>;
 
 function scopeSlug(scope: PackageScope): string {
-  return scope === "authenticatedUser" ? "authenticated_user" : scope;
+  return scope === "authenticated_user" ? "authenticated_user" : scope;
 }
 
 function scopePath(scope: PackageScope, input: PackageInput): string {
-  if (scope === "authenticatedUser") return "/user";
+  if (scope === "authenticated_user") return "/user";
 
   const property = scope === "organization" ? "organization" : "username";
   const value = input[property];
@@ -179,7 +179,7 @@ const packageRestoreProperties = {
 function createScopeOperations(
   scope: PackageScope,
 ): readonly GitHubOperationDefinition<never, unknown>[] {
-  const prefix = `github_package_${scopeSlug(scope)}`;
+  const prefix = `github_package_${scope}`;
   const properties = scopeSchemaProperties(scope);
   const required = scopeRequired(scope);
   const packageIdentity = {
@@ -197,8 +197,8 @@ function createScopeOperations(
     {
       name: `${prefix}_list`,
       domain: "package",
-      action: `${scopeSlug(scope)}-list`,
-      description: `List GitHub Packages in the ${scope === "authenticatedUser" ? "authenticated user's" : scope === "organization" ? "organization's" : "user's"} namespace for one package type.`,
+      action: `${scope}-list`,
+      description: `List GitHub Packages in the ${scope === "authenticated_user" ? "authenticated user's" : scope === "organization" ? "organization's" : "user's"} namespace for one package type.`,
       access: "read",
       inputSchema: objectInput(
         {
@@ -234,7 +234,7 @@ function createScopeOperations(
     {
       name: `${prefix}_get`,
       domain: "package",
-      action: `${scopeSlug(scope)}-get`,
+      action: `${scope}-get`,
       description: `Get package metadata from the ${scope} namespace.`,
       access: "read",
       inputSchema: objectInput(packageIdentity, packageRequired),
@@ -252,7 +252,7 @@ function createScopeOperations(
     {
       name: `${prefix}_delete`,
       domain: "package",
-      action: `${scopeSlug(scope)}-delete`,
+      action: `${scope}-delete`,
       description: `Delete a package from the ${scope} namespace. Public packages with a version exceeding GitHub's 5,000 download limit cannot be deleted through this endpoint.`,
       access: "destructive",
       inputSchema: objectInput(packageIdentity, packageRequired),
@@ -270,7 +270,7 @@ function createScopeOperations(
     {
       name: `${prefix}_restore`,
       domain: "package",
-      action: `${scopeSlug(scope)}-restore`,
+      action: `${scope}-restore`,
       description: `Restore a deleted package in the ${scope} namespace. GitHub allows restoration within 30 days when the package namespace is still available.`,
       access: "write",
       inputSchema: objectInput(
@@ -295,7 +295,7 @@ function createScopeOperations(
     {
       name: `${prefix}_list_versions`,
       domain: "package",
-      action: `${scopeSlug(scope)}-list-versions`,
+      action: `${scope}-list-versions`,
       description: `List active or deleted versions of a package in the ${scope} namespace.`,
       access: "read",
       inputSchema: objectInput(
@@ -330,7 +330,7 @@ function createScopeOperations(
     {
       name: `${prefix}_get_version`,
       domain: "package",
-      action: `${scopeSlug(scope)}-get-version`,
+      action: `${scope}-get-version`,
       description: `Get package version metadata from the ${scope} namespace.`,
       access: "read",
       inputSchema: objectInput(versionIdentity, versionRequired),
@@ -348,7 +348,7 @@ function createScopeOperations(
     {
       name: `${prefix}_delete_version`,
       domain: "package",
-      action: `${scopeSlug(scope)}-delete-version`,
+      action: `${scope}-delete-version`,
       description: `Delete a package version in the ${scope} namespace. Public versions with more than 5,000 downloads cannot be deleted.`,
       access: "destructive",
       inputSchema: objectInput(versionIdentity, versionRequired),
@@ -366,7 +366,7 @@ function createScopeOperations(
     {
       name: `${prefix}_restore_version`,
       domain: "package",
-      action: `${scopeSlug(scope)}-restore-version`,
+      action: `${scope}-restore-version`,
       description: `Restore a deleted package version in the ${scope} namespace. GitHub allows restoration within 30 days when the version is still available.`,
       access: "write",
       inputSchema: objectInput(versionIdentity, versionRequired),
@@ -384,7 +384,7 @@ function createScopeOperations(
     {
       name: `${prefix}_list_docker_migration_conflicts`,
       domain: "package",
-      action: `${scopeSlug(scope)}-list-docker-migration-conflicts`,
+      action: `${scope}-list-docker-migration-conflicts`,
       description: `List packages in the ${scope} namespace that encountered conflicts during Docker registry migration.`,
       access: "read",
       inputSchema: objectInput(properties, required),
@@ -407,7 +407,7 @@ export function registerPackagesOperations(
 ): GitHubPackagesApi {
   registry.registerMany([
     ...createScopeOperations("organization"),
-    ...createScopeOperations("authenticatedUser"),
+    ...createScopeOperations("authenticated_user"),
     ...createScopeOperations("user"),
   ]);
 
@@ -424,7 +424,7 @@ export function registerPackagesOperations(
   function createScopeApi<TTarget extends object>(
     scope: PackageScope,
   ): GitHubPackageScopeApi<TTarget> {
-    const prefix = `github_package_${scopeSlug(scope)}`;
+    const prefix = `github_package_${scope}`;
     return {
       list: (input, signal) =>
         invoke(`${prefix}_list`, input, signal),
@@ -449,7 +449,7 @@ export function registerPackagesOperations(
 
   return {
     organization: createScopeApi<GitHubOrganizationPackageTarget>("organization"),
-    authenticatedUser: createScopeApi<GitHubAuthenticatedUserPackageTarget>("authenticatedUser"),
+    authenticatedUser: createScopeApi<GitHubAuthenticatedUserPackageTarget>("authenticated_user"),
     user: createScopeApi<GitHubUserPackageTarget>("user"),
   };
 }
