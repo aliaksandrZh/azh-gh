@@ -29,6 +29,7 @@ import { registerSecretOperations } from "../operations/secret/secret.operations
 import { registerCodespacesOperations } from "../operations/codespace/codespace.operations.ts";
 import { registerNotificationOperations } from "../operations/notification/notification.operations.ts";
 import { registerWebhooksOperations } from "../operations/webhook/webhook.operations.ts";
+import { registerDeploymentOperations } from "../operations/deployment/deployment.operations.ts";
 
 /**
  * Creates one GitHub client bound to a single configured GitHub host.
@@ -71,6 +72,7 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
   const codespaces = registerCodespacesOperations(operations);
   const notifications = registerNotificationOperations(operations);
   const webhooks = registerWebhooksOperations(operations);
+  const deployments = registerDeploymentOperations(operations);
 
   return {
     rest,
@@ -98,6 +100,7 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
     codespaces,
     notifications,
     webhooks,
+    deployments,
     endpoints: {
       restBaseUrl: new URL(normalized.restBaseUrl),
       graphqlUrl: new URL(normalized.graphqlUrl),
