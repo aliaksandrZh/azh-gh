@@ -208,6 +208,52 @@ describe("GitHub Actions operations", () => {
     expect(artifacts.artifacts[0]?.name).toBe("test-results");
   });
 
+  it("downloads workflow artifacts and run logs through credential-safe redirects", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>()
+      .mockImplementationOnce(async (_input, init) => {
+        expect(new Headers(init?.headers).get("authorization")).toBe("Bearer consumer-token");
+        return new Response(null, {
+          status: 302,
+          headers: {
+            location: "https://objects.githubusercontent.com/github-production/artifact.zip?signature=secret",
+          },
+        });
+      })
+      .mockImplementationOnce(async (_input, init) => {
+        expect(new Headers(init?.headers).get("authorization")).toBeNull();
+        return new Response("artifact-bytes");
+      })
+      .mockImplementationOnce(async (_input, init) => {
+        expect(new Headers(init?.headers).get("authorization")).toBe("Bearer consumer-token");
+        return new Response(null, {
+          status: 302,
+          headers: {
+            location: "https://objects.githubusercontent.com/github-production/logs.zip?signature=secret",
+          },
+        });
+      })
+      .mockImplementationOnce(async (_input, init) => {
+        expect(new Headers(init?.headers).get("authorization")).toBeNull();
+        return new Response("log-bytes");
+      });
+    const github = createGitHubClient({ ...options, fetch });
+
+    const artifact = await github.actions.downloadArtifact({
+      owner: "octo-org",
+      repo: "octo-repo",
+      artifactId: 401,
+    });
+    const logs = await github.actions.downloadRunLogs({
+      owner: "octo-org",
+      repo: "octo-repo",
+      runId: 200,
+    });
+
+    await expect(artifact.text()).resolves.toBe("artifact-bytes");
+    await expect(logs.text()).resolves.toBe("log-bytes");
+    expect(fetch).toHaveBeenCalledTimes(4);
+  });
+
   it("validates workflow and run identifiers before requesting GitHub", async () => {
     const fetch = vi.fn<typeof globalThis.fetch>();
     const github = createGitHubClient({ ...options, fetch });
@@ -226,7 +272,7 @@ describe("GitHub Actions operations", () => {
     const github = createGitHubClient(options);
     const operations = github.operations.list().filter(operation => operation.domain === "actions");
 
-    expect(operations).toHaveLength(13);
+    expect(operations).toHaveLength(15);
     expect(github.operations.get("github_actions_cancel_run")?.access).toBe("write");
     expect(github.operations.get("github_actions_get_run")?.access).toBe("read");
   });
