@@ -32,6 +32,7 @@ export type {
   GitHubRestPaginationOptions,
   GitHubRestRequest,
   GitHubRestResponse,
+  GitHubRestUploadRequest,
 } from "./client/github-api-types.ts";
 
 export {
@@ -304,3 +305,5 @@ export type {
   GitHubCommitStatus,
   GitHubCommitCombinedStatus,
 } from "./operations/github-domain-types.ts";
+
+export type { GitHubReleaseAssetUploadInput } from "./operations/release/release.operations.ts";
