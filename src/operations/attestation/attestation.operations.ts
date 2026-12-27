@@ -4,11 +4,9 @@ import {
   integerProperty,
   objectInput,
   ownerRepoProperties,
-  stringArrayProperty,
   stringProperty,
 } from "../input-schema.ts";
 import type {
-  GitHubAttestation,
   GitHubAttestationCreated,
   GitHubAttestationList,
   GitHubAttestationRepository,
@@ -472,10 +470,20 @@ export function registerAttestationsOperations(
     return {
       list: (input, signal) =>
         invoke(`${prefix}_list`, input, signal),
-      listBulk: (input, signal) =>
-        invoke(`${prefix}_list_bulk`, input, signal),
-      deleteBulk: (input, signal) =>
-        invoke(`${prefix}_delete_bulk`, input, signal),
+      listBulk: (input, signal) => {
+        const { subjectDigests, ...target } = input;
+        return invoke(`${prefix}_list_bulk`, {
+          ...target,
+          subject_digests: subjectDigests,
+        }, signal);
+      },
+      deleteBulk: (input, signal) => {
+        const { subjectDigests, ...target } = input;
+        return invoke(`${prefix}_delete_bulk`, {
+          ...target,
+          subject_digests: subjectDigests,
+        }, signal);
+      },
       deleteByDigest: (input, signal) =>
         invoke(`${prefix}_delete_by_digest`, input, signal),
       deleteById: (input, signal) =>
