@@ -4,7 +4,7 @@ This document tracks the implementation coverage for the remote GitHub functiona
 
 **Implementation branch:** `task-1-github-api-mcp`
 
-**Coverage status:** 328 typed operations across 22 namespaces are implemented, including repository/organization rulesets, organization administration, and authenticated user email management. Generic REST/GraphQL remains available for untyped API operations. HTTP and MCP adapters are implemented over the same operation registry; CI has passed, while adapter test expansion and the full CLI/API coverage audit remain in progress.
+**Coverage status:** 335 typed operations across 23 namespaces are implemented, including repository/organization rulesets, organization administration, and authenticated user email management. Generic REST/GraphQL remains available for untyped API operations. HTTP and MCP adapters are implemented over the same operation registry; CI has passed, while adapter test expansion and the full CLI/API coverage audit remain in progress.
 
 ## Coverage levels
 
@@ -582,3 +582,18 @@ The Codespaces namespace exposes user, repository, and organization administrati
 | `github_webhook_organization_ping` | `POST /orgs/{org}/hooks/{hook_id}/pings` | Built-in |
 
 Repository scope has 12 operations, including the dedicated push-test endpoint; organization scope has 11. Both scopes support webhook CRUD, separate config reads/patches, delivery listing and inspection, delivery redelivery, and ping. Delivery list pagination uses GitHub's `cursor` query parameter and Link response header. Organization webhook administration requires organization-owner access; classic PATs require `admin:org_hook`, while fine-grained tokens require the organization Webhooks permission. Repository and organization inbound HTTP receiver processes remain consumer responsibilities.
+
+
+### Deployments
+
+| Operation name | GitHub API | Status |
+|---|---|---|
+| `github_deployment_list` | `GET /repos/{owner}/{repo}/deployments` | Built-in |
+| `github_deployment_create` | `POST /repos/{owner}/{repo}/deployments` | Built-in |
+| `github_deployment_get` | `GET /repos/{owner}/{repo}/deployments/{deployment_id}` | Built-in |
+| `github_deployment_delete` | `DELETE /repos/{owner}/{repo}/deployments/{deployment_id}` | Built-in |
+| `github_deployment_list_statuses` | `GET /repos/{owner}/{repo}/deployments/{deployment_id}/statuses` | Built-in |
+| `github_deployment_create_status` | `POST /repos/{owner}/{repo}/deployments/{deployment_id}/statuses` | Built-in |
+| `github_deployment_get_status` | `GET /repos/{owner}/{repo}/deployments/{deployment_id}/statuses/{status_id}` | Built-in |
+
+The namespace supports filtering deployments by commit SHA, ref, task, and environment; creation supports required commit contexts, JSON/string payload, auto-merge, and transient/production environment flags. Statuses support all documented states, log/target URLs, environment metadata, and the auto-inactive policy. Deletion is classified as destructive; GitHub only permits deleting active deployments when the repository has no other deployments. GitHub dispatches deployment events but does not deploy to external servers. Earlier deployment status history is retained for 90 days. Environment CRUD/protection rules and Check Runs remain separate coverage work.
