@@ -4,7 +4,7 @@ This document tracks the implementation coverage for the remote GitHub functiona
 
 **Implementation branch:** `task-1-github-api-mcp`
 
-**Coverage status:** 413 typed operations across 28 namespaces are implemented, including repository/organization rulesets, organization administration, and authenticated user email management. Generic REST/GraphQL remains available for untyped API operations. HTTP and MCP adapters are implemented over the same operation registry; CI has passed, while adapter test expansion and the full CLI/API coverage audit remain in progress.
+**Coverage status:** 413 typed operations across 28 namespaces are implemented. The count is broken down by namespace in the PR progress comment and the sections below. This is not a claim of full `gh` CLI parity: the command matrix records exactly which families are built-in, partial, generic-only, or excluded. Generic REST/GraphQL and the HTTP/MCP adapters are available for operations without typed helpers; the exhaustive CLI/OpenAPI/GraphQL and security audit remains in progress.
 
 ## Coverage levels
 
@@ -142,23 +142,26 @@ All GitHub REST methods and relative paths can be called through `github.rest.re
 
 | `gh` command family | Current coverage |
 |---|---|
-| `gh api` | Generic REST/GraphQL client built-in; HTTP/MCP adapters pending |
-| `gh repo` | Core repository operations built-in; remaining subcommands pending |
-| `gh issue` | Core issue lifecycle/comments/labels/assignees/reactions built-in; remaining subcommands pending |
-| `gh pr` | Core PR lifecycle/merge/reviews/diff/reviewer operations built-in; remaining subcommands pending |
-| `gh discussion` | Generic API only; typed operations planned in WP-6 |
-| `gh gist` | Generic API only; typed operations planned in WP-6 |
-| `gh project` | Typed Projects V2 GraphQL lifecycle and item/field operations; Projects (classic) is retired and not implemented |
-| `gh release` | Typed release CRUD and asset list/upload/download/delete |
-| `gh run` / `gh workflow` | Generic API only; typed operations planned in WP-6 |
-| `gh search` | Generic API only; typed operations planned in WP-6 |
-| `gh org` / `gh status` | Generic API only; typed operations planned in WP-7 |
-| `gh secret` / `gh variable` | Generic API only; typed operations planned in WP-7 |
-| `gh ssh-key` / `gh gpg-key` | Generic API only; typed operations planned in WP-7 |
-| `gh ruleset` | Typed repository and organization ruleset list/get/create/update/delete; generic API remains available for advanced payloads |
-| `gh codespace` | Typed remote lifecycle, creation, machines, devcontainer metadata, export, and publish operations built-in; local SSH/editor/tunnel actions excluded; logs and port visibility remain planned |
-| `gh attestation` | Typed repository create/list, organization/user list/delete, bundle download; cryptographic verification and TUF trusted-root retrieval remain planned |
-| `gh agent-task` / `gh copilot` | Generic API where available; availability/permission/preview review planned in WP-7 |
+| `gh api` | Generic REST/GraphQL client and HTTP/MCP adapter routes are implemented. The generic API is the fallback for endpoints without typed helpers. |
+| `gh repo` | **Partial:** 46 typed repository operations plus 5 ruleset operations. Covers CRUD, fork, branch/ref/tag/commit/compare, contents, topics, collaborators, deploy keys, autolinks, languages/contributors, branch protection, vulnerability-alert state, and Dependabot security-fix state. Advanced security alert/configuration APIs and exhaustive subcommand parity remain. |
+| `gh issue` | **Partial:** 39 typed issue operations. Covers lifecycle, comments, labels/assignees, lock, reactions, transfer, pinning, milestones, sub-issues, dependencies, and issue types. Remaining remote issue metadata/subcommand coverage is part of WP-10; no separate issue attachment resource is documented. |
+| `gh pr` | **Core typed coverage:** 25 operations for lifecycle/merge, files/diff/commits, reviews/reviewers, draft/ready, branch update, revert, auto-merge, check runs/suites, merge metadata, and status rollup. Exhaustive CLI flag/remote-action parity is still part of WP-10. |
+| `gh discussion` | **Built-in:** 15 typed operations for categories, list/get/create/update discussions, comments/replies, accepted answers, and reactions. |
+| `gh gist` | **Built-in:** 20 typed operations for gist CRUD, comments, public/user/starred lists, forks, revisions/history, and star state. Local `gist clone` is excluded as a local Git operation. |
+| `gh project` | **Partial:** 22 typed Projects V2 GraphQL operations for projects, fields, items, draft issues, repository links, copy, and templates. Views/status updates and team/collaborator administration remain; Projects (classic) REST is retired and excluded. |
+| `gh release` | **Built-in:** 11 typed operations for release CRUD/latest/by-tag and asset list/upload/download/delete. Release asset/signature verification and trust policy are not implemented. |
+| `gh run` / `gh workflow` | **Built-in common remote surface:** 28 Actions operations for workflow list/get/dispatch/enable/disable; run list/get/watch/cancel/force-cancel/rerun/delete/approve; jobs and attempts; pending deployment approval; artifact and run/job/attempt log downloads. Exhaustive option/permission parity remains part of WP-10. |
+| `gh search` | **Built-in:** 6 typed search operations for repositories, code, issues, pull requests, commits, and users. |
+| `gh org` | **Partial:** 17 typed operations for organization lookup/listing, members, teams, team membership/repositories, organization repositories, invitations, and membership lifecycle. Enterprise administration and broader org security settings remain. |
+| `gh status` | **Partial:** 10 notification operations for inbox/repository notifications, thread state, and subscriptions. The composite CLI status summary (review requests and assigned issue/PR aggregation) is not fully represented by a dedicated typed operation. |
+| `gh secret` / `gh variable` | **Built-in:** 9 secret operations and 4 variable operations across repository, organization, and environment scopes; organization secret selected-repository access is covered. Secret synchronization workflows remain. |
+| `gh ssh-key` / `gh gpg-key` | **Built-in:** 6 total operations (list/add/delete for each key type). Local key generation/file management is excluded; further account key metadata/verification depends on API availability. |
+| `gh label` / `gh milestone` | **Built-in:** 5 typed operations for each resource (list/get/create/update/delete). |
+| `gh ruleset` | **Built-in:** 5 repository/organization ruleset operations (list/get/create/update/delete). Advanced strongly typed rule/condition builders are not yet provided; generic payloads retain the documented schema. |
+| `gh codespace` | **Built-in remote surface:** 25 operations for list/create/get/update/delete/start/stop, machine types, devcontainer metadata/permissions, export/publish, organization access policies, and organization member lifecycle. Creation logs use the CLI's SSH path; forwarded-port visibility/forwarding is not exposed as a documented public REST endpoint, and local tunnels/editor are excluded. |
+| `gh attestation` | **Partial:** 14 operations for repository bundle create/list, organization/user list and bulk-list/delete, organization repository listing, and credential-safe signed bundle download. Signature/certificate/identity verification, Rekor trust evaluation, and TUF trusted-root retrieval/verification remain. |
+| `gh agent-task` / `gh copilot` | **Not typed:** no dedicated operations yet. Public API availability, authentication permissions, and preview/host constraints must be established before implementation; generic REST/GraphQL remains available for documented API endpoints. |
+| Other GitHub domains | **Built-in:** Webhooks 23; Deployments/statuses 7; Environments/branch policies 9; Checks 12 (write operations require GitHub App authentication); Commit statuses 3; Packages metadata/version lifecycle 27. Registry artifact push/pull protocols remain consumer-owned. |
 
 ## Excluded CLI behavior
 
