@@ -287,3 +287,10 @@ await github.projects.updateItemField({
 ```
 
 Project creation resolves the organization node ID before calling `createProjectV2`. Project/list-item/field connections use bounded cursor pagination. This namespace currently targets Projects V2; classic Projects and further organization/user project workflows remain in the coverage plan.
+
+
+## MCP tools integration
+
+`createGitHubMcpTools({ github })` returns the complete operation catalog and a `call(name, arguments, signal)` dispatcher. `registerGitHubMcpTools(registrar, { github })` can register the same tools through a small consumer-defined callback interface.
+
+The package does not create or connect an MCP server. The consumer maps its chosen MCP SDK's `tools/list` request to `tools.list()` and `tools/call` request to `tools.call(name, arguments)`. See [mcp.md](mcp.md) for a complete integration example and output limits.
