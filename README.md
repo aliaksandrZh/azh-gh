@@ -4,7 +4,7 @@ A Node.js/TypeScript library that exposes GitHub functionality to consuming appl
 
 The consumer owns credentials, configuration, authorization of its callers, server lifecycle, and transport selection. This package is a dependency, not a daemon or a CLI executable.
 
-> **Implementation status:** WP-0 through WP-5 core collaboration operations are complete. WP-6 domain operations and WP-7 extended administration are in progress. The package currently exposes 305 typed operations across 21 namespaces. WP-8 HTTP and WP-9 MCP adapters are implemented and CI-verified; remaining work is adapter test expansion, coverage/security audit, package-consumer verification, and documentation/release completion.
+> **Implementation status:** WP-0 through WP-5 core collaboration operations are complete. WP-6 domain operations and WP-7 extended administration are in progress. The package currently exposes 328 typed operations across 22 namespaces. WP-8 HTTP and WP-9 MCP adapters are implemented and CI-verified; remaining work is adapter test expansion, coverage/security audit, package-consumer verification, and documentation/release completion.
 
 ## 1. Product goal
 
@@ -287,7 +287,7 @@ This inventory is the command-parity baseline from the GitHub CLI repository. Ev
 | `gh auth` remote-adjacent actions | Only operations that are actual remote GitHub API actions and do not manage consumer credentials; authentication/login/configuration itself is excluded |
 | `gh status` | Retrieve remote notifications, review requests, assigned issues/PRs, and related status data when supported |
 | `gh licenses` | Retrieve GitHub-hosted license metadata/choices where the command uses remote GitHub data |
-| `gh api`-reachable other domains | Webhooks, notifications, environments, deployments, checks, commits/statuses, memberships, invitations, packages, repository security, code scanning, secret scanning, Dependabot, and other documented REST/GraphQL resources |
+| `gh api`-reachable other domains | Typed repository/organization webhook CRUD, delivery history/redelivery/ping, notifications; generic REST/GraphQL for environments, deployments, checks, commits/statuses, packages, repository security and other documented resources |
 
 ### 7.1 Command-family verification checklist
 
@@ -832,7 +832,7 @@ Execute these work packages in order. Update the checkboxes and progress record 
 ### WP-7 — Typed domain operations, batch C (administration and extended API)
 
 - [x] Users and organizations: current user/public user lookup, authenticated email list/add/delete and primary visibility management, organization list/get/members/repos/invitations, team list/get/members/repos, team membership get/add/remove, and organization membership get/set/remove.
-- [ ] Users/organizations remaining: org webhooks and enterprise admin endpoints, and repository settings not covered by the current typed surface.
+- [ ] Users/organizations remaining: enterprise admin endpoints and repository settings not covered by the current typed surface.
 - [x] Actions Variables: list/get/set/delete at repository, organization, and environment scopes.
 - [x] Actions Secrets: list/get/public-key/set/delete at repository, organization, and environment scopes; set uses a caller-supplied LibSodium sealed-box provider and sends only ciphertext to GitHub.
 - [x] Actions Secrets: list/set/add/remove selected repositories for organization secrets with selected visibility.
@@ -846,7 +846,8 @@ Execute these work packages in order. Update the checkboxes and progress record 
 - [ ] Attestations and artifact verification flows.
 - [ ] Agent-task and Copilot operations where documented/available.
 - [x] Notifications and thread subscriptions.
-- [ ] Webhooks, deployments, environments, checks, packages, and remaining REST/GraphQL domains required by coverage review.
+- [x] Repository and organization Webhooks: 23 operations for CRUD, configuration, deliveries, redelivery, ping, and repository push-test.
+- [ ] Deployments, environments, checks, packages, and remaining REST/GraphQL domains required by coverage review.
 - [ ] Add explicit availability/permission tests and document preview/host limitations.
 
 **Exit criteria:** every remote gh command family is classified and either implemented as a typed operation or explicitly recorded as unavailable/unsupported with reason; generic REST/GraphQL still covers remaining API operations.
@@ -1023,7 +1024,7 @@ Update this table and the work-package checkboxes in the same PR whenever a work
 | WP-4 Operation registry | Completed | CI run [#52137332982](https://github.com/aliaksandrZh/azh-gh/actions/runs/52137332982) passed. Covers typed descriptors, JSON Schema validation, duplicate/unknown operations, invocation, immutable metadata, sync/async handlers, and heterogeneous batch registration. |
 | WP-5 Domain operations A: repositories/issues/PR/reviews | Completed | 123 typed operations: `repositories` 46, `issues` 39, `pullRequests` 25, `reviews` 13. CI run [#52143217677](https://github.com/aliaksandrZh/azh-gh/actions/runs/52143217677) passed. Extended rulesets/security administration remains in WP-7. |
 | WP-6 Domain operations B: discussions/projects/Actions/releases/gists/search | In progress | Added six Search, sixteen Actions, twenty Gist, ten Release, fifteen Discussion, and twenty-two Projects V2 operations. Gists now cover all remote REST resource families; Project V2 covers project/item/field/repository/template lifecycle. Actions has bounded run watching and credential-safe artifact/log downloads. CI run [#52145394187](https://github.com/aliaksandrZh/azh-gh/actions/runs/52145394187) passed. Remaining domain gaps are listed in the WP-6 checklist and `docs/coverage.md`. |
-| WP-7 Domain operations C: administration/extended API | In progress | Added 7 user operations, 17 organization/team operations, 6 SSH/GPG key operations, 4 Actions variable operations, 5 ruleset operations, 9 Actions secret operations, 25 Codespaces operations, and 10 notification operations. Secrets use an injected caller-owned LibSodium sealed-box provider; GitHub receives only ciphertext. Codespaces cover user/repository/PR creation, lifecycle, organization access administration, machines, devcontainer metadata, export, and publish; logs/ports remain. Notifications cover inbox listing, thread state, and subscriptions. CI run [#52149700997](https://github.com/aliaksandrZh/azh-gh/actions/runs/52149700997) passed typecheck, 262 tests, build, and generated-output/ignore checks. |
+| WP-7 Domain operations C: administration/extended API | In progress | Added 7 user operations, 17 organization/team operations, 6 SSH/GPG key operations, 4 Actions variable operations, 5 ruleset operations, 9 Actions secret operations, 25 Codespaces operations, 10 notification operations, and 23 repository/organization webhook operations. Secrets use an injected caller-owned LibSodium sealed-box provider; GitHub receives only ciphertext. Codespaces cover user/repository/PR creation, lifecycle, organization access administration, machines, devcontainer metadata, export, and publish; logs/ports remain. Notifications cover inbox listing, thread state, and subscriptions. CI run [#52149700997](https://github.com/aliaksandrZh/azh-gh/actions/runs/52149700997) passed typecheck, 262 tests, build, and generated-output/ignore checks. |
 | WP-8 HTTP adapter | In progress | Implemented `createGitHubHttpHandler`, health/catalog/operation routes, generic REST and GraphQL routes, body limits, error mapping, cancellation, and streamed JSON/binary responses. CI run [#52146269933](https://github.com/aliaksandrZh/azh-gh/actions/runs/52146269933) passed; comprehensive route/error/cancellation test expansion and security audit remain. |
 | WP-9 MCP adapter | Completed | `createGitHubMcpTools` and `registerGitHubMcpTools` expose the complete registry, generic REST/GraphQL tools, annotations, binary embedded resources, bounded streaming, and consumer integration docs. CI run [#52146269933](https://github.com/aliaksandrZh/azh-gh/actions/runs/52146269933) passed. |
 | WP-10 Coverage audit/gap closure | Not started | |
@@ -1076,7 +1077,7 @@ The generic REST and GraphQL clients are additional API access surfaces. The MCP
 
 ### Remaining work
 
-- Finish the unimplemented typed operations recorded as Planned in `docs/coverage.md`, especially classic Projects, asset uploads, additional org/user administration, attestations, webhooks, deployments, and extended repo/issue/PR APIs.
+- Finish the unimplemented typed operations recorded as Planned in `docs/coverage.md`, especially classic Projects, asset uploads, additional org/user administration, attestations, deployments, and extended repo/issue/PR APIs.
 - Verify and complete HTTP/MCP adapter tests and run all checks on the latest branch head.
 - Audit operation coverage against the current `gh` remote command families and the current GitHub REST API inventory.
 - Finish security review, package consumer fixture, full documentation, and CI verification before the PR is considered complete.
