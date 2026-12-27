@@ -57,6 +57,18 @@ type ProjectRepositoryInput = ProjectIdentity & {
 type ProjectItemPositionInput = ProjectItemIdentity & {
   readonly afterId?: string;
 };
+type ProjectCopyInput = {
+  readonly projectId: string;
+  readonly ownerId: string;
+  readonly title: string;
+  readonly includeDraftIssues?: boolean;
+};
+type ProjectFieldUpdateInput = {
+  readonly fieldId: string;
+  readonly name?: string;
+  readonly singleSelectOptions?: readonly ProjectFieldOption[];
+};
+
 
 type ProjectConnection<T> = {
   readonly nodes: readonly T[];
@@ -100,6 +112,10 @@ export interface GitHubProjectsApi {
   deleteField(input: ProjectFieldIdentity, signal?: AbortSignal): Promise<boolean>;
   linkToRepository(input: ProjectRepositoryInput, signal?: AbortSignal): Promise<boolean>;
   unlinkFromRepository(input: ProjectRepositoryInput, signal?: AbortSignal): Promise<boolean>;
+  copy(input: ProjectCopyInput, signal?: AbortSignal): Promise<GitHubProjectV2>;
+  markAsTemplate(input: ProjectIdentity, signal?: AbortSignal): Promise<boolean>;
+  unmarkAsTemplate(input: ProjectIdentity, signal?: AbortSignal): Promise<boolean>;
+  updateField(input: ProjectFieldUpdateInput, signal?: AbortSignal): Promise<GitHubApiRecord>;
 }
 
 const projectOperations = [
@@ -814,6 +830,195 @@ const projectOperations = [
       return true;
     },
   },
+  {
+    name: "github_project_copy",
+    domain: "project",
+    action: "copy",
+    description: "Copy a Projects V2 project to an organization or user owner.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        projectId: stringProperty("Source project GraphQL node ID."),
+        ownerId: stringProperty("GraphQL node ID of the new project owner."),
+        title: stringProperty("Title for the copied project."),
+        includeDraftIssues: { type: "boolean", description: "Include draft issue items in the copied project." },
+      },
+      ["projectId", "ownerId", "title"],
+    ),
+    execute: async (
+      input: ProjectCopyInput,
+      { github, signal },
+    ): Promise<GitHubProjectV2> => {
+      const response = await github.graphql.request<{
+        readonly copyProjectV2?: { readonly projectV2?: GitHubProjectV2 | null } | null;
+      }>({
+        query: `mutation CopyProjectV2(
+          $projectId: ID!,
+          $ownerId: ID!,
+          $title: String!,
+          $includeDraftIssues: Boolean
+        ) {
+          copyProjectV2(input: {
+            projectId: $projectId,
+            ownerId: $ownerId,
+            title: $title,
+            includeDraftIssues: $includeDraftIssues
+          }) {
+            projectV2 { id number title shortDescription url closed public }
+          }
+        }`,
+        operationName: "CopyProjectV2",
+        variables: {
+          projectId: input.projectId,
+          ownerId: input.ownerId,
+          title: input.title,
+          includeDraftIssues: input.includeDraftIssues ?? null,
+        },
+        signal,
+      });
+      const project = response.data?.copyProjectV2?.projectV2;
+      if (response.errors.length > 0 || project == null) {
+        throw new GitHubGraphQLExecutionError(
+          response.data,
+          response.errors.length > 0 ? response.errors : [{ message: "GitHub did not return the copied project" }],
+        );
+      }
+      return project;
+    },
+  },
+  {
+    name: "github_project_mark_as_template",
+    domain: "project",
+    action: "mark-as-template",
+    description: "Mark an organization-owned Projects V2 project as a template.",
+    access: "write",
+    inputSchema: objectInput(
+      { projectId: stringProperty("Project GraphQL node ID.") },
+      ["projectId"],
+    ),
+    execute: async (
+      input: ProjectIdentity,
+      { github, signal },
+    ): Promise<boolean> => {
+      const response = await github.graphql.request<{
+        readonly markProjectV2AsTemplate?: { readonly projectV2?: { readonly id: string } | null } | null;
+      }>({
+        query: "mutation MarkProjectV2AsTemplate($projectId: ID!) { markProjectV2AsTemplate(input: { projectId: $projectId }) { projectV2 { id } } }",
+        operationName: "MarkProjectV2AsTemplate",
+        variables: { projectId: input.projectId },
+        signal,
+      });
+      if (response.errors.length > 0 || !response.data?.markProjectV2AsTemplate?.projectV2?.id) {
+        throw new GitHubGraphQLExecutionError(
+          response.data,
+          response.errors.length > 0 ? response.errors : [{ message: "GitHub did not confirm project template state" }],
+        );
+      }
+      return true;
+    },
+  },
+  {
+    name: "github_project_unmark_as_template",
+    domain: "project",
+    action: "unmark-as-template",
+    description: "Remove template status from a Projects V2 project.",
+    access: "write",
+    inputSchema: objectInput(
+      { projectId: stringProperty("Project GraphQL node ID.") },
+      ["projectId"],
+    ),
+    execute: async (
+      input: ProjectIdentity,
+      { github, signal },
+    ): Promise<boolean> => {
+      const response = await github.graphql.request<{
+        readonly unmarkProjectV2AsTemplate?: { readonly projectV2?: { readonly id: string } | null } | null;
+      }>({
+        query: "mutation UnmarkProjectV2AsTemplate($projectId: ID!) { unmarkProjectV2AsTemplate(input: { projectId: $projectId }) { projectV2 { id } } }",
+        operationName: "UnmarkProjectV2AsTemplate",
+        variables: { projectId: input.projectId },
+        signal,
+      });
+      if (response.errors.length > 0 || !response.data?.unmarkProjectV2AsTemplate?.projectV2?.id) {
+        throw new GitHubGraphQLExecutionError(
+          response.data,
+          response.errors.length > 0 ? response.errors : [{ message: "GitHub did not confirm project template removal" }],
+        );
+      }
+      return true;
+    },
+  },
+  {
+    name: "github_project_update_field",
+    domain: "project",
+    action: "update-field",
+    description: "Update a Projects V2 custom field name or its single-select options.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        fieldId: stringProperty("Project field GraphQL node ID."),
+        name: stringProperty("Replacement field name."),
+        singleSelectOptions: {
+          type: "array",
+          description: "Replacement single-select options; supplying this replaces the existing options.",
+          items: {
+            type: "object",
+            properties: {
+              name: stringProperty("Option name."),
+              description: stringProperty("Option description."),
+              color: { type: "string", enum: ["GRAY", "BLUE", "GREEN", "YELLOW", "ORANGE", "RED", "PINK", "PURPLE"] },
+            },
+            required: ["name", "description", "color"],
+            additionalProperties: false,
+          },
+        },
+      },
+      ["fieldId"],
+    ),
+    execute: async (
+      input: ProjectFieldUpdateInput,
+      { github, signal },
+    ): Promise<GitHubApiRecord> => {
+      if (input.name === undefined && input.singleSelectOptions === undefined) {
+        throw new Error("At least one project field property must be provided");
+      }
+      const response = await github.graphql.request<{
+        readonly updateProjectV2Field?: { readonly projectV2Field?: GitHubApiRecord | null } | null;
+      }>({
+        query: `mutation UpdateProjectV2Field(
+          $fieldId: ID!,
+          $name: String,
+          $singleSelectOptions: [ProjectV2SingleSelectFieldOptionInput!]
+        ) {
+          updateProjectV2Field(input: {
+            fieldId: $fieldId,
+            name: $name,
+            singleSelectOptions: $singleSelectOptions
+          }) {
+            projectV2Field {
+              ... on ProjectV2Field { id name dataType }
+              ... on ProjectV2SingleSelectField { id name dataType options { id name color description } }
+            }
+          }
+        }`,
+        operationName: "UpdateProjectV2Field",
+        variables: {
+          fieldId: input.fieldId,
+          name: input.name ?? null,
+          singleSelectOptions: input.singleSelectOptions ?? null,
+        },
+        signal,
+      });
+      const field = response.data?.updateProjectV2Field?.projectV2Field;
+      if (response.errors.length > 0 || field == null) {
+        throw new GitHubGraphQLExecutionError(
+          response.data,
+          response.errors.length > 0 ? response.errors : [{ message: "GitHub did not return the updated project field" }],
+        );
+      }
+      return field;
+    },
+  },
 ] satisfies readonly GitHubOperationDefinition<never, unknown>[];
 
 export function registerProjectOperations(
@@ -863,5 +1068,13 @@ export function registerProjectOperations(
       invoke("github_project_link_repository", input, signal),
     unlinkFromRepository: (input, signal) =>
       invoke("github_project_unlink_repository", input, signal),
+    copy: (input, signal) =>
+      invoke("github_project_copy", input, signal),
+    markAsTemplate: (input, signal) =>
+      invoke("github_project_mark_as_template", input, signal),
+    unmarkAsTemplate: (input, signal) =>
+      invoke("github_project_unmark_as_template", input, signal),
+    updateField: (input, signal) =>
+      invoke("github_project_update_field", input, signal),
   };
 }
