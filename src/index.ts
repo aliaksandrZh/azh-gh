@@ -84,3 +84,11 @@ export type {
   GitHubIssue,
   GitHubIssueComment,
 } from "./operations/github-domain-types.ts";
+
+export type { GitHubPullRequestsApi } from "./operations/pull-request/pull-request.operations.ts";
+
+export type {
+  GitHubPullRequest,
+  GitHubPullRequestFile,
+  GitHubPullRequestReview,
+} from "./operations/github-domain-types.ts";
