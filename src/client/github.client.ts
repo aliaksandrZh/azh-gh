@@ -23,6 +23,7 @@ import { registerOrganizationOperations } from "../operations/organization/organ
 import { registerKeyOperations } from "../operations/key/key.operations.ts";
 import { registerVariableOperations } from "../operations/variable/variable.operations.ts";
 import { registerLabelOperations } from "../operations/label/label.operations.ts";
+import { registerMilestoneOperations } from "../operations/milestone/milestone.operations.ts";
 
 /**
  * Creates one GitHub client bound to a single configured GitHub host.
@@ -51,6 +52,7 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
   const { sshKeys, gpgKeys } = registerKeyOperations(operations);
   const variables = registerVariableOperations(operations);
   const labels = registerLabelOperations(operations);
+  const milestones = registerMilestoneOperations(operations);
 
   return {
     rest,
@@ -72,6 +74,7 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
     gpgKeys,
     variables,
     labels,
+    milestones,
     endpoints: {
       restBaseUrl: new URL(normalized.restBaseUrl),
       graphqlUrl: new URL(normalized.graphqlUrl),
