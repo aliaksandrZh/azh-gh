@@ -126,6 +126,43 @@ describe("GitHubOperationRegistry", () => {
     ).toThrow("requires an object input schema");
   });
 
+  it("registers heterogeneous typed operations in one batch", async () => {
+    const registry = new GitHubOperationRegistry({ github });
+    const definitions: readonly [
+      GitHubOperationDefinition<EchoInput, { value: string }>,
+      GitHubOperationDefinition<{ readonly count: number }, { readonly doubled: number }>,
+    ] = [
+      echoDefinition,
+      {
+        name: "github_test_double",
+        domain: "test",
+        action: "double",
+        description: "Double a number.",
+        access: "read",
+        inputSchema: {
+          type: "object",
+          properties: { count: { type: "integer", minimum: 0 } },
+          required: ["count"],
+          additionalProperties: false,
+        },
+        execute: input => ({ doubled: input.count * 2 }),
+      },
+    ];
+
+    registry.registerMany(definitions);
+
+    await expect(registry.invoke("github_test_echo", { value: "batch" })).resolves.toMatchObject({
+      value: "batch",
+    });
+    await expect(registry.invoke("github_test_double", { count: 21 })).resolves.toEqual({
+      doubled: 42,
+    });
+    expect(registry.list().map(operation => operation.name)).toEqual([
+      "github_test_echo",
+      "github_test_double",
+    ]);
+  });
+
   it("supports synchronous operation implementations", async () => {
     const registry = new GitHubOperationRegistry({ github });
     registry.register({
