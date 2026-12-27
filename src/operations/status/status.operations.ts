@@ -139,7 +139,7 @@ const statusOperations = [
       const response = await github.rest.request<GitHubCommitStatus>({
         method: "POST",
         path: `${repositoryPath({ owner, repo })}/statuses/${encodeURIComponent(ref)}`,
-        body,
+        body: body as Record<string, unknown>,
         signal,
       });
       return response.data as GitHubCommitStatus;
