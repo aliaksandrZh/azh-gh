@@ -51,6 +51,22 @@ type DiscussionCommentReplyInput = DiscussionNodeIdentity & {
   readonly body: string;
 };
 
+type DiscussionReaction = {
+  readonly id: string;
+  readonly content: string;
+  readonly createdAt: string;
+  readonly user?: { readonly login: string } | null;
+};
+
+type DiscussionReactionListResponse = {
+  readonly node: {
+    readonly reactions: {
+      readonly nodes: readonly DiscussionReaction[];
+      readonly pageInfo: GitHubGraphQLPageInfo;
+    };
+  } | null;
+};
+
 type DiscussionCommentListResponse = {
   readonly node: {
     readonly comments: {
@@ -82,7 +98,11 @@ export interface GitHubDiscussionsApi {
   update(input: DiscussionUpdateInput, signal?: AbortSignal): Promise<GitHubDiscussion>;
   listComments(input: DiscussionNodeIdentity, signal?: AbortSignal): Promise<readonly GitHubDiscussionComment[]>;
   createComment(input: DiscussionCommentCreateInput, signal?: AbortSignal): Promise<GitHubDiscussionComment>;
+  updateComment(input: { readonly commentId: string; readonly body: string }, signal?: AbortSignal): Promise<GitHubDiscussionComment>;
+  deleteComment(input: { readonly commentId: string }, signal?: AbortSignal): Promise<boolean>;
   replyToComment(input: DiscussionCommentReplyInput, signal?: AbortSignal): Promise<GitHubDiscussionComment>;
+  listReactions(input: { readonly subjectId: string }, signal?: AbortSignal): Promise<readonly DiscussionReaction[]>;
+  removeReaction(input: { readonly subjectId: string; readonly content: string }, signal?: AbortSignal): Promise<boolean>;
   markCommentAsAnswer(input: { readonly commentId: string }, signal?: AbortSignal): Promise<boolean>;
   unmarkCommentAsAnswer(input: { readonly commentId: string }, signal?: AbortSignal): Promise<boolean>;
   addReaction(input: { readonly discussionId: string; readonly content: string }, signal?: AbortSignal): Promise<unknown>;
@@ -533,6 +553,149 @@ const discussionOperations = [
       return response.data.addReaction.subject;
     },
   },
+  {
+    name: "github_discussion_update_comment",
+    domain: "discussion",
+    action: "update-comment",
+    description: "Update the Markdown body of a discussion comment.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        commentId: stringProperty("Discussion comment GraphQL node ID."),
+        body: stringProperty("Replacement Markdown comment body.", 0),
+      },
+      ["commentId", "body"],
+    ),
+    execute: async (
+      input: { readonly commentId: string; readonly body: string },
+      { github, signal },
+    ): Promise<GitHubDiscussionComment> => {
+      const response = await github.graphql.request<{
+        readonly updateDiscussionComment?: { readonly comment?: GitHubDiscussionComment | null } | null;
+      }>({
+        query: "mutation UpdateDiscussionComment($commentId: ID!, $body: String!) { updateDiscussionComment(input: { commentId: $commentId, body: $body }) { comment { id body url createdAt author { login } } } }",
+        operationName: "UpdateDiscussionComment",
+        variables: { commentId: input.commentId, body: input.body },
+        signal,
+      });
+      if (response.errors.length > 0 || response.data?.updateDiscussionComment?.comment == null) {
+        throw new GitHubGraphQLExecutionError(
+          response.data,
+          response.errors.length > 0
+            ? response.errors
+            : [{ message: "GitHub did not return the updated discussion comment" }],
+        );
+      }
+      return response.data.updateDiscussionComment.comment;
+    },
+  },
+  {
+    name: "github_discussion_delete_comment",
+    domain: "discussion",
+    action: "delete-comment",
+    description: "Delete a discussion comment. If it has replies, GitHub may replace its body with a deletion marker.",
+    access: "destructive",
+    inputSchema: objectInput(
+      { commentId: stringProperty("Discussion comment GraphQL node ID.") },
+      ["commentId"],
+    ),
+    execute: async (
+      input: { readonly commentId: string },
+      { github, signal },
+    ): Promise<boolean> => {
+      const response = await github.graphql.request<{
+        readonly deleteDiscussionComment?: { readonly comment?: { readonly id: string } | null } | null;
+      }>({
+        query: "mutation DeleteDiscussionComment($commentId: ID!) { deleteDiscussionComment(input: { id: $commentId }) { comment { id } } }",
+        operationName: "DeleteDiscussionComment",
+        variables: { commentId: input.commentId },
+        signal,
+      });
+      if (response.errors.length > 0 || response.data?.deleteDiscussionComment?.comment == null) {
+        throw new GitHubGraphQLExecutionError(
+          response.data,
+          response.errors.length > 0
+            ? response.errors
+            : [{ message: "GitHub did not confirm the discussion comment deletion" }],
+        );
+      }
+      return true;
+    },
+  },
+  {
+    name: "github_discussion_list_reactions",
+    domain: "discussion",
+    action: "list-reactions",
+    description: "List reactions on a discussion or discussion comment with cursor pagination.",
+    access: "read",
+    inputSchema: objectInput(
+      { subjectId: stringProperty("GraphQL node ID of a discussion or discussion comment.") },
+      ["subjectId"],
+    ),
+    execute: async (
+      input: { readonly subjectId: string },
+      { github, signal },
+    ): Promise<readonly DiscussionReaction[]> => {
+      const result = await github.graphql.paginate<DiscussionReactionListResponse, DiscussionReaction>(
+        {
+          query: "query DiscussionReactions($subjectId: ID!, $after: String) { node(id: $subjectId) { ... on Reactable { reactions(first: 100, after: $after) { nodes { id content createdAt user { login } } pageInfo { endCursor hasNextPage } } } } }",
+          operationName: "DiscussionReactions",
+          variables: { subjectId: input.subjectId, after: null },
+          signal,
+        },
+        {
+          maxPages: 10,
+          maxItems: 1_000,
+          getItems: data => {
+            if (data.node === null) throw new Error("Discussion or comment was not found");
+            return data.node.reactions.nodes;
+          },
+          getPageInfo: data => {
+            if (data.node === null) throw new Error("Discussion or comment was not found");
+            return data.node.reactions.pageInfo;
+          },
+          withCursor: (variables, cursor) => ({ ...variables, after: cursor }),
+        },
+      );
+      return result.items;
+    },
+  },
+  {
+    name: "github_discussion_remove_reaction",
+    domain: "discussion",
+    action: "remove-reaction",
+    description: "Remove the authenticated user's reaction from a discussion or discussion comment.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        subjectId: stringProperty("GraphQL node ID of a discussion or discussion comment."),
+        content: stringProperty("GraphQL reaction content, such as THUMBS_UP, HEART, or ROCKET."),
+      },
+      ["subjectId", "content"],
+    ),
+    execute: async (
+      input: { readonly subjectId: string; readonly content: string },
+      { github, signal },
+    ): Promise<boolean> => {
+      const response = await github.graphql.request<{
+        readonly removeReaction?: { readonly subject?: { readonly id: string } | null } | null;
+      }>({
+        query: "mutation RemoveReaction($subjectId: ID!, $content: ReactionContent!) { removeReaction(input: { subjectId: $subjectId, content: $content }) { subject { id } } }",
+        operationName: "RemoveReaction",
+        variables: { subjectId: input.subjectId, content: input.content },
+        signal,
+      });
+      if (response.errors.length > 0 || response.data?.removeReaction?.subject == null) {
+        throw new GitHubGraphQLExecutionError(
+          response.data,
+          response.errors.length > 0
+            ? response.errors
+            : [{ message: "GitHub did not confirm the discussion reaction removal" }],
+        );
+      }
+      return true;
+    },
+  },
 ] satisfies readonly GitHubOperationDefinition<never, unknown>[];
 
 export function registerDiscussionOperations(
@@ -560,8 +723,16 @@ export function registerDiscussionOperations(
       invoke("github_discussion_list_comments", input, signal),
     createComment: (input, signal) =>
       invoke("github_discussion_create_comment", input, signal),
+    updateComment: (input, signal) =>
+      invoke("github_discussion_update_comment", input, signal),
+    deleteComment: async (input, signal) =>
+      Boolean(await invoke<unknown>("github_discussion_delete_comment", input, signal)),
     replyToComment: (input, signal) =>
       invoke("github_discussion_reply_to_comment", input, signal),
+    listReactions: (input, signal) =>
+      invoke("github_discussion_list_reactions", input, signal),
+    removeReaction: (input, signal) =>
+      invoke("github_discussion_remove_reaction", input, signal),
     markCommentAsAnswer: (input, signal) =>
       invoke("github_discussion_mark_comment_as_answer", input, signal),
     unmarkCommentAsAnswer: async (input, signal) => {
