@@ -204,6 +204,7 @@ export type { GitHubIssueLabel } from "./operations/github-domain-types.ts";
 export type { GitHubActionsSecretRepositoryList } from "./operations/github-domain-types.ts";
 
 export type { GitHubCodespacesApi, GitHubCodespaceCreateOptions } from "./operations/codespace/codespace.operations.ts";
+export type { GitHubNotificationsApi } from "./operations/notification/notification.operations.ts";
 export type {
   GitHubCodespace,
   GitHubCodespaceDefaultAttributes,
@@ -214,4 +215,6 @@ export type {
   GitHubCodespaceMachine,
   GitHubCodespaceMachineList,
   GitHubCodespacePermissionCheck,
+  GitHubNotificationThread,
+  GitHubNotificationSubscription,
 } from "./operations/github-domain-types.ts";
