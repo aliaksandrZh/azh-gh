@@ -1,4 +1,5 @@
 import type { GitHubGraphQLClient, GitHubRestClient } from "../client/github-api-types.ts";
+import type { GitHubSecretEncryptionProvider } from "../client/github-client-options.ts";
 import type { GitHubJsonSchema } from "./json-schema.ts";
 
 export type GitHubOperationAccess = "read" | "write" | "destructive";
@@ -6,6 +7,7 @@ export type GitHubOperationAccess = "read" | "write" | "destructive";
 export interface GitHubOperationClient {
   readonly rest: GitHubRestClient;
   readonly graphql: GitHubGraphQLClient;
+  readonly secretEncryptionProvider?: GitHubSecretEncryptionProvider;
 }
 
 export interface GitHubOperationContext {
