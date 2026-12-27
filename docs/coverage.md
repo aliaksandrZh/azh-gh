@@ -1,0 +1,144 @@
+# GitHub CLI and API coverage
+
+This document tracks the implementation coverage for the remote GitHub functionality of `gh`. It is intentionally updated incrementally; a command family must not be described as fully implemented until every retained remote operation has an explicit mapping and tests.
+
+**Implementation branch:** `task-1-github-api-mcp`
+
+**Coverage status:** core repositories/issues/pull-request/review workflows are implemented as typed operations. All GitHub REST/GraphQL resources remain reachable through the generic clients. HTTP and MCP adapters are planned in WP-8/WP-9 and are not implemented yet.
+
+## Coverage levels
+
+| Status | Meaning |
+|---|---|
+| Built-in | Typed direct TypeScript operation registered in `github.operations`; unit tests cover request construction/result mapping |
+| Generic API | Reachable using `github.rest` or `github.graphql`, but no dedicated typed operation yet |
+| Planned | Included in the WP-5/WP-7 inventory; typed method not implemented yet |
+| Excluded | Local CLI behavior, credential management, process/browser/editor/shell interaction |
+
+HTTP and MCP coverage is derived from the same registry after WP-8/WP-9. A built-in registry operation will become one operation endpoint and one MCP tool without another implementation.
+
+## Built-in operation inventory
+
+### Repositories
+
+| Operation name | GitHub API | Status |
+|---|---|---|
+| `github_repository_get` | `GET /repos/{owner}/{repo}` | Built-in |
+| `github_repository_list_for_authenticated_user` | `GET /user/repos` | Built-in |
+| `github_repository_create` | `POST /user/repos` or `POST /orgs/{org}/repos` | Built-in |
+| `github_repository_update` | `PATCH /repos/{owner}/{repo}` | Built-in |
+| `github_repository_delete` | `DELETE /repos/{owner}/{repo}` | Built-in |
+| `github_repository_fork` | `POST /repos/{owner}/{repo}/forks` | Built-in |
+| `github_repository_list_branches` | `GET /repos/{owner}/{repo}/branches` | Built-in |
+| `github_repository_get_branch` | `GET /repos/{owner}/{repo}/branches/{branch}` | Built-in |
+| `github_repository_create_branch` | `POST /repos/{owner}/{repo}/git/refs` | Built-in |
+| `github_repository_compare` | `GET /repos/{owner}/{repo}/compare/{base}...{head}` | Built-in |
+| `github_repository_get_content` | `GET /repos/{owner}/{repo}/contents/{path}` | Built-in |
+| `github_repository_create_or_update_file` | `PUT /repos/{owner}/{repo}/contents/{path}` | Built-in |
+| `github_repository_delete_file` | `DELETE /repos/{owner}/{repo}/contents/{path}` | Built-in |
+| `github_repository_get_topics` | `GET /repos/{owner}/{repo}/topics` | Built-in |
+| `github_repository_replace_topics` | `PUT /repos/{owner}/{repo}/topics` | Built-in |
+
+Remaining typed repository work: repository search, rename/archive/unarchive/sync, refs/tags/commit browsing, collaborators, deploy keys, autolinks, languages and settings. Generic REST already reaches these API routes.
+
+### Issues
+
+| Operation name | GitHub API | Status |
+|---|---|---|
+| `github_issue_get` | `GET /repos/{owner}/{repo}/issues/{issue_number}` | Built-in |
+| `github_issue_list` | `GET /repos/{owner}/{repo}/issues` | Built-in |
+| `github_issue_create` | `POST /repos/{owner}/{repo}/issues` | Built-in |
+| `github_issue_update` | `PATCH /repos/{owner}/{repo}/issues/{issue_number}` | Built-in |
+| `github_issue_close` | `PATCH .../issues/{issue_number}` (`state=closed`) | Built-in |
+| `github_issue_reopen` | `PATCH .../issues/{issue_number}` (`state=open`) | Built-in |
+| `github_issue_delete` | GraphQL `deleteIssue` mutation (node ID fetched first) | Built-in |
+| `github_issue_list_comments` | `GET .../issues/{issue_number}/comments` | Built-in |
+| `github_issue_create_comment` | `POST .../issues/{issue_number}/comments` | Built-in |
+| `github_issue_update_comment` | `PATCH /repos/{owner}/{repo}/issues/comments/{comment_id}` | Built-in |
+| `github_issue_delete_comment` | `DELETE /repos/{owner}/{repo}/issues/comments/{comment_id}` | Built-in |
+| `github_issue_add_labels` | `POST .../issues/{issue_number}/labels` | Built-in |
+| `github_issue_replace_labels` | `PUT .../issues/{issue_number}/labels` | Built-in |
+| `github_issue_set_assignees` | `PUT .../issues/{issue_number}/assignees` | Built-in |
+| `github_issue_lock` | `PUT .../issues/{issue_number}/lock` | Built-in |
+| `github_issue_unlock` | `DELETE .../issues/{issue_number}/lock` | Built-in |
+| `github_issue_list_reactions` | `GET .../issues/{issue_number}/reactions` | Built-in |
+| `github_issue_add_reaction` | `POST .../issues/{issue_number}/reactions` | Built-in |
+
+GitHub's Issues REST resources also return pull request objects in repository issue lists; returned data retains the upstream response rather than pretending all objects are standalone issues.
+
+Remaining typed issue work: search, transfer, pin/unpin, milestones, issue types, sub-issues/dependencies, artifacts, and other metadata. Generic REST/GraphQL routes remain available.
+
+### Pull requests
+
+| Operation name | GitHub API | Status |
+|---|---|---|
+| `github_pull_request_get` | `GET /repos/{owner}/{repo}/pulls/{pull_number}` | Built-in |
+| `github_pull_request_list` | `GET /repos/{owner}/{repo}/pulls` | Built-in |
+| `github_pull_request_create` | `POST /repos/{owner}/{repo}/pulls` | Built-in |
+| `github_pull_request_update` | `PATCH /repos/{owner}/{repo}/pulls/{pull_number}` | Built-in |
+| `github_pull_request_close` | `PATCH .../pulls/{pull_number}` (`state=closed`) | Built-in |
+| `github_pull_request_reopen` | `PATCH .../pulls/{pull_number}` (`state=open`) | Built-in |
+| `github_pull_request_merge` | `PUT .../pulls/{pull_number}/merge` | Built-in |
+| `github_pull_request_list_files` | `GET .../pulls/{pull_number}/files` | Built-in |
+| `github_pull_request_list_commits` | `GET .../pulls/{pull_number}/commits` | Built-in |
+| `github_pull_request_get_diff` | `GET .../pulls/{pull_number}` with diff media type | Built-in |
+| `github_pull_request_list_reviews` | `GET .../pulls/{pull_number}/reviews` | Built-in |
+| `github_pull_request_create_review` | `POST .../pulls/{pull_number}/reviews` | Built-in |
+| `github_pull_request_request_reviewers` | `POST .../pulls/{pull_number}/requested_reviewers` | Built-in |
+| `github_pull_request_remove_reviewers` | `DELETE .../pulls/{pull_number}/requested_reviewers` | Built-in |
+| `github_pull_request_mark_ready` | GraphQL `markPullRequestReadyForReview` mutation | Built-in |
+| `github_pull_request_convert_to_draft` | GraphQL `convertPullRequestToDraft` mutation | Built-in |
+| `github_pull_request_update_branch` | `POST .../pulls/{pull_number}/update-branch` | Built-in |
+
+Remaining typed pull request work: search, revert, checks/status rollup, auto-merge, and extended merge/check metadata. Generic REST/GraphQL still reaches all supported endpoints.
+
+### Reviews and inline comments
+
+| Operation name | GitHub API | Status |
+|---|---|---|
+| `github_review_list_comments` | `GET .../pulls/{pull_number}/comments` | Built-in |
+| `github_review_create_inline_comment` | `POST .../pulls/{pull_number}/comments` | Built-in |
+| `github_review_reply_to_comment` | `POST .../pulls/{pull_number}/comments/{comment_id}/replies` | Built-in |
+| `github_review_update_comment` | `PATCH /repos/{owner}/{repo}/pulls/comments/{comment_id}` | Built-in |
+| `github_review_delete_comment` | `DELETE /repos/{owner}/{repo}/pulls/comments/{comment_id}` | Built-in |
+| `github_review_dismiss` | GraphQL `dismissPullRequestReview` mutation | Built-in |
+| `github_review_list_threads` | GraphQL `PullRequest.reviewThreads` connection | Built-in |
+| `github_review_resolve_thread` | GraphQL `resolveReviewThread` mutation | Built-in |
+| `github_review_unresolve_thread` | GraphQL `unresolveReviewThread` mutation | Built-in |
+
+Remaining typed review work: reactions, full nested comment pagination, and additional review lifecycle metadata.
+
+## Generic API coverage
+
+All GitHub REST methods and relative paths can be called through `github.rest.request` or `github.rest.requestRaw`. Generic GraphQL query/mutation execution is available through `github.graphql.request`. The client is scoped to the consumer-configured host, prevents arbitrary absolute URLs and protected header overrides, and supports pagination helpers. Generic REST/GraphQL access is the fallback for every not-yet-built typed operation.
+
+## Remote CLI families still to cover
+
+| `gh` command family | Current coverage |
+|---|---|
+| `gh api` | Generic REST/GraphQL client built-in; HTTP/MCP adapters pending |
+| `gh repo` | Core repository operations built-in; remaining subcommands pending |
+| `gh issue` | Core issue lifecycle/comments/labels/assignees/reactions built-in; remaining subcommands pending |
+| `gh pr` | Core PR lifecycle/merge/reviews/diff/reviewer operations built-in; remaining subcommands pending |
+| `gh discussion` | Generic API only; typed operations planned in WP-6 |
+| `gh gist` | Generic API only; typed operations planned in WP-6 |
+| `gh project` | Generic API only; typed operations planned in WP-6 |
+| `gh release` | Generic API only; typed operations planned in WP-6 |
+| `gh run` / `gh workflow` | Generic API only; typed operations planned in WP-6 |
+| `gh search` | Generic API only; typed operations planned in WP-6 |
+| `gh org` / `gh status` | Generic API only; typed operations planned in WP-7 |
+| `gh secret` / `gh variable` | Generic API only; typed operations planned in WP-7 |
+| `gh ssh-key` / `gh gpg-key` | Generic API only; typed operations planned in WP-7 |
+| `gh ruleset` | Generic API only; typed operations planned in WP-7 |
+| `gh codespace` / `gh attestation` / `gh agent-task` / `gh copilot` | Generic API where available; availability/permission/preview review planned in WP-7 |
+
+## Excluded CLI behavior
+
+Credential storage and authentication flows, shell/browser/editor interaction, local Git operations, local files/processes, and daemon lifecycle remain consumer responsibilities or explicit non-goals. See the [full plan](../README.md#7-remote-github-cli-command-coverage-inventory) for the exclusion rules.
+
+## Verification notes
+
+- Operation registry names are the source of truth for direct API, HTTP operation catalog, and MCP tool registration.
+- Tests verify the domain request method/path/body and decoded output against mocked fetch responses.
+- No tests require a real PAT or a live GitHub account.
+- Update this matrix as operations are added; do not mark a family complete based solely on generic API fallback.
