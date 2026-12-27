@@ -1,3 +1,5 @@
+export { createGitHubClient } from "./client/github.client.ts";
+
 export type {
   GitHubApiKind,
   GitHubClientBaseOptions,
