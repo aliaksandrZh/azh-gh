@@ -244,4 +244,85 @@ describe("GitHub Actions secret operations", () => {
     expect(github.operations.get("github_secret_delete")?.access).toBe("destructive");
     expect(github.operations.get("github_secret_set")?.access).toBe("write");
   });
+
+  it("lists and manages the selected repositories for an organization secret", async () => {
+    const calls: Array<{ path: string; method: string; query: string; body?: unknown }> = [];
+    const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
+      const url = new URL(String(input));
+      const method = init?.method ?? "GET";
+      calls.push({
+        path: url.pathname,
+        method,
+        query: url.search,
+        ...(init?.body === undefined ? {} : { body: JSON.parse(String(init.body)) }),
+      });
+      if (method === "GET") {
+        return Response.json({
+          total_count: 1,
+          repositories: [{
+            id: 101,
+            name: "deploy",
+            full_name: "octo-org/deploy",
+            private: true,
+            html_url: "https://example.test/octo-org/deploy",
+          }],
+        });
+      }
+      return new Response(null, { status: 204 });
+    });
+    const github = createGitHubClient({ ...options, fetch });
+    const identity = {
+      scope: "organization" as const,
+      organization: "octo-org",
+      secretName: "DEPLOY_TOKEN",
+    };
+
+    const selected = await github.secrets.listSelectedRepositories({
+      ...identity,
+      per_page: 50,
+      page: 2,
+    });
+    await github.secrets.setSelectedRepositories({
+      ...identity,
+      repositoryIds: [101, 202],
+    });
+    await github.secrets.addSelectedRepository({
+      ...identity,
+      repositoryId: 303,
+    });
+    await github.secrets.removeSelectedRepository({
+      ...identity,
+      repositoryId: 404,
+    });
+
+    expect(selected).toMatchObject({
+      total_count: 1,
+      repositories: [{ id: 101, full_name: "octo-org/deploy" }],
+    });
+    expect(calls).toEqual([
+      {
+        path: "/api/v3/orgs/octo-org/actions/secrets/DEPLOY_TOKEN/repositories",
+        method: "GET",
+        query: "?per_page=50&page=2",
+      },
+      {
+        path: "/api/v3/orgs/octo-org/actions/secrets/DEPLOY_TOKEN/repositories",
+        method: "PUT",
+        query: "",
+        body: { selected_repository_ids: [101, 202] },
+      },
+      {
+        path: "/api/v3/orgs/octo-org/actions/secrets/DEPLOY_TOKEN/repositories/303",
+        method: "PUT",
+        query: "",
+      },
+      {
+        path: "/api/v3/orgs/octo-org/actions/secrets/DEPLOY_TOKEN/repositories/404",
+        method: "DELETE",
+        query: "",
+      },
+    ]);
+    expect(github.operations.get("github_secret_remove_selected_repository")?.access)
+      .toBe("destructive");
+  });
 });
