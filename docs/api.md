@@ -194,3 +194,39 @@ const jobs = await github.actions.listJobs({
 Actions artifact and run-log downloads return an unconsumed Fetch `Response` so the consumer can stream or save the body. The REST download path follows redirects manually, requires HTTPS, validates each redirect host against `downloadHosts`, and never forwards GitHub credentials or caller headers to external storage hosts.
 
 By default, the download host allowlist contains GitHub's commonly used asset/storage hosts (GitHub asset hosts, Azure Blob storage and S3 storage suffixes). GitHub Enterprise consumers can set `downloadHosts` to an explicit list of exact hostnames or DNS suffixes (a suffix entry begins with a dot). Supplying this option replaces the defaults. Redirect chains are bounded to five hops. Only GET/HEAD download requests are accepted.
+
+
+## Gists and Releases
+
+```ts
+const gist = await github.gists.create({
+  description: "Agent notes",
+  public: false,
+  files: { "notes.md": { content: "# Notes" } },
+});
+
+await github.gists.update({
+  gistId: gist.id,
+  files: { "old.md": { content: null } },
+});
+
+const release = await github.releases.getLatest({
+  owner: "octo-org",
+  repo: "octo-repo",
+});
+
+const assets = await github.releases.listAssets({
+  owner: "octo-org",
+  repo: "octo-repo",
+  releaseId: release.id,
+});
+
+const archive = await github.releases.downloadAsset({
+  owner: "octo-org",
+  repo: "octo-repo",
+  releaseId: release.id,
+  assetId: assets[0]!.id,
+});
+```
+
+Release asset downloads return an unconsumed Fetch `Response`; use `arrayBuffer()`, `text()`, or stream `body` according to the asset type. Redirect handling uses the same configured download host allowlist as Actions artifacts.
