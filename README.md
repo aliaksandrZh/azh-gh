@@ -192,7 +192,7 @@ Illustrative usage:
 import {
   createGitHubClient,
   createGitHubHttpHandler,
-  createGitHubMcpServer,
+  createGitHubMcpTools,
 } from "@aliaksandrzh/azh-gh";
 
 const github = createGitHubClient({
@@ -858,18 +858,17 @@ Execute these work packages in order. Update the checkboxes and progress record 
 
 ### WP-9 — MCP adapter
 
-- [ ] Verify the official SDK stable release, supported Node version, server factory API, transport API, tool schema format, and package/peer-dependency strategy.
-- [ ] Add the smallest supported stable SDK dependency arrangement; do not depend on alpha/beta APIs unless an explicit version decision is documented.
-- [ ] Implement a server factory that returns an unconnected server.
-- [ ] Register every operation in the canonical registry as an MCP tool with the same name and input schema.
-- [ ] Add generic REST and GraphQL tools.
-- [ ] Add tool output formatting and size/pagination limits.
-- [ ] Add read/write/destructive annotations when supported.
-- [ ] Normalize tool errors and ensure no credentials leak.
-- [ ] Add tests for tool registration parity, schema parity, invocation, failures, and output limits.
-- [ ] Add a consumer example showing transport creation/connection outside this package.
+- [x] Keep MCP server/transport lifecycle with the consumer; no SDK runtime dependency is required by this package.
+- [x] Implement an MCP-compatible tool catalog and dispatcher over the canonical registry.
+- [x] Register every operation as a tool with the same stable name and input schema.
+- [x] Add generic REST and GraphQL tools.
+- [x] Add bounded JSON/text/binary output formatting.
+- [x] Add read/write/destructive intent annotations.
+- [x] Normalize tool errors and ensure credentials are not exposed.
+- [x] Add tool parity, invocation, generic API, binary result, and output-limit tests.
+- [x] Add a consumer integration guide showing how its own MCP SDK server maps tools/list and tools/call to this package.
 
-**Exit criteria:** every registered operation is callable as an MCP tool; the consumer controls transport and lifecycle.
+**Exit criteria:** every registered operation is callable through the MCP tool dispatcher; the consumer controls server, transport, authorization, and lifecycle.
 
 ### WP-10 — Coverage audit and gap closure
 
@@ -1013,12 +1012,12 @@ Update this table and the work-package checkboxes in the same PR whenever a work
 | WP-5 Domain operations A: repositories/issues/PR/reviews | In progress | 59 typed operations across `repositories`, `issues`, `pullRequests`, and `reviews`; all registered in the canonical registry and exposed as direct client namespaces. Current source/test files are under `src/operations/{repository,issue,pull-request,review}`; remaining coverage is listed in this WP-5 checklist and `docs/coverage.md`. |
 | WP-6 Domain operations B: discussions/projects/Actions/releases/gists/search | In progress | Added six search, sixteen Actions, five Gist, ten Release, eleven Discussion, and twelve Projects V2 operations, including workflow dispatch/lifecycle, bounded run watching, binary artifact/log/release asset downloads through validated redirects, and release lifecycle. Files: `src/operations/search` and `src/operations/action`; tests cover endpoint/query/body mapping and credential-safe download redirects. Classic Projects and remaining Gist/Release/Actions operations are still pending. |
 | WP-7 Domain operations C: administration/extended API | Not started | |
-| WP-8 HTTP adapter | Not started | |
-| WP-9 MCP adapter | Not started | |
+| WP-8 HTTP adapter | In progress | Added Node RequestListener factory, operation catalog/dispatch, generic REST/GraphQL routes, input/body limits, error mapping, and streaming. CI verification and final route audit pending. |
+| WP-9 MCP adapter | In progress | Added transport-independent tool catalog/dispatcher, tool annotations, generic REST/GraphQL tools, binary resource results, output limits, registrar helper, and tests. CI verification and final SDK integration audit pending. |
 | WP-10 Coverage audit/gap closure | Not started | |
 | WP-11 Documentation/package/final verification | Not started | |
 
-**Current implementation point:** WP-0 through WP-4 are complete. WP-5 core repository/issue/PR/review operations are in progress. Continue from the existing client and operation registry; keep implementation changes in `task-1-github-api-mcp` and keep the PR targeting `main`.
+**Current implementation point:** WP-0 through WP-4 are complete. WP-5 core repository/issue/PR/review operations and WP-6 Search/Actions/Gists/Releases/Discussions/Projects V2 are in progress. WP-8 HTTP and WP-9 MCP adapters have initial implementations; their CI verification and gap audit remain. Keep implementation changes in `task-1-github-api-mcp` and keep the PR targeting `main`.
 
 ## 20. Development
 
