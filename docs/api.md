@@ -40,10 +40,10 @@ A typed response includes `data`, HTTP status, response headers, request ID, and
 
 `GitHubGraphQLClient` exposes:
 
-- `request<TData>(request)` with query, variables, operation name, and signal;
+- `request<TData>(request)` with query, variables, operation name, per-request feature headers, and signal;
 - `paginate<TData, TItem>(request, options)` with explicit `getItems`, `getPageInfo`, and `withCursor` callbacks plus optional page/item bounds.
 
-GraphQL responses preserve partial data and the complete safe error detail list when GitHub returns both. An HTTP-level failure is surfaced as a typed GitHub API error.
+GraphQL responses preserve partial data and normalized error details (message, locations, path, and extensions) when GitHub returns both. An HTTP-level failure is surfaced as a typed GitHub API error. Automatic retries apply only to read-only query operations; mutations and ambiguous documents are never replayed. Cursor pagination preserves errors from all pages. When pagination cannot continue because GitHub returned errors without data, `GitHubGraphQLExecutionError` exposes the partial result accumulated so far and the GraphQL errors.
 
 ## Common types
 
