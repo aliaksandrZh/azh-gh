@@ -491,7 +491,7 @@ const issueOperations = [
       { github, signal },
     ): Promise<GitHubIssue> => {
       const response = await github.rest.request<GitHubIssue>({
-        method: "POST",
+        method: "PUT",
         path: `${issuePath(input)}/assignees`,
         body: { assignees: input.assignees },
         signal,
