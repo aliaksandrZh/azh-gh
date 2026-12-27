@@ -15,6 +15,7 @@ import type { GitHubOrganizationsApi } from "../operations/organization/organiza
 import type { GitHubSshKeysApi, GitHubGpgKeysApi } from "../operations/key/key.operations.ts";
 import type { GitHubVariablesApi } from "../operations/variable/variable.operations.ts";
 import type { GitHubLabelsApi } from "../operations/label/label.operations.ts";
+import type { GitHubMilestonesApi } from "../operations/milestone/milestone.operations.ts";
 
 export type GitHubHttpMethod =
   | "GET"
@@ -192,6 +193,7 @@ export interface GitHubClient {
   readonly gpgKeys: GitHubGpgKeysApi;
   readonly variables: GitHubVariablesApi;
   readonly labels: GitHubLabelsApi;
+  readonly milestones: GitHubMilestonesApi;
   readonly endpoints: Readonly<{
     restBaseUrl: URL;
     graphqlUrl: URL;
