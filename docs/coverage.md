@@ -330,8 +330,13 @@ MCP tool tests are in `src/mcp/github-mcp-tools.test.ts`. Status: implementation
 |---|---|---|
 | `github_user_get_current` | `GET /user` | Built-in |
 | `github_user_get` | `GET /users/{username}` | Built-in |
+| `github_user_list_emails` | `GET /user/emails` with bounded pagination | Built-in |
+| `github_user_list_public_emails` | `GET /user/public_emails` with bounded pagination | Built-in |
+| `github_user_add_emails` | `POST /user/emails` | Built-in |
+| `github_user_delete_emails` | `DELETE /user/emails` | Built-in |
+| `github_user_set_email_visibility` | `PATCH /user/email/visibility` | Built-in |
 
-Remaining user work: permissioned email/profile resources where required by command parity.
+Email endpoints require the corresponding GitHub user/email permissions or classic PAT scopes. The package does not infer or expand token permissions; GitHub's authorization errors are surfaced through the shared REST error mapping.
 
 ### Organizations and teams
 
