@@ -206,3 +206,22 @@ Remaining Gist work: rename and comment operations where supported by the remote
 | `github_release_download_asset` | `GET .../releases/assets/{asset_id}` with safe redirect handling | Built-in |
 
 Remaining Release work: upload assets, verify/attestation flows, and dedicated upload-host validation.
+
+
+### Discussions
+
+| Operation name | GitHub API | Status |
+|---|---|---|
+| `github_discussion_list_categories` | GraphQL `Repository.discussionCategories` | Built-in |
+| `github_discussion_list` | GraphQL `Repository.discussions` connection | Built-in |
+| `github_discussion_get` | GraphQL `Repository.discussion(number)` | Built-in |
+| `github_discussion_create` | GraphQL `createDiscussion` mutation | Built-in |
+| `github_discussion_update` | GraphQL `updateDiscussion` mutation | Built-in |
+| `github_discussion_list_comments` | GraphQL `Discussion.comments` connection | Built-in |
+| `github_discussion_create_comment` | GraphQL `addDiscussionComment` mutation | Built-in |
+| `github_discussion_reply_to_comment` | GraphQL `addDiscussionCommentReply` mutation | Built-in |
+| `github_discussion_mark_comment_as_answer` | GraphQL `markDiscussionCommentAsAnswer` mutation | Built-in |
+| `github_discussion_unmark_comment_as_answer` | GraphQL `unmarkDiscussionCommentAsAnswer` mutation | Built-in |
+| `github_discussion_add_reaction` | GraphQL `addReaction` mutation | Built-in |
+
+Remaining Discussion work: comment editing/deletion and reaction removal/listing.
