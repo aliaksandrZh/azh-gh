@@ -142,3 +142,37 @@ Credential storage and authentication flows, shell/browser/editor interaction, l
 - Tests verify the domain request method/path/body and decoded output against mocked fetch responses.
 - No tests require a real PAT or a live GitHub account.
 - Update this matrix as operations are added; do not mark a family complete based solely on generic API fallback.
+
+
+### Search
+
+| Operation name | GitHub API | Status |
+|---|---|---|
+| `github_search_repositories` | `GET /search/repositories` | Built-in |
+| `github_search_code` | `GET /search/code` | Built-in |
+| `github_search_issues` | `GET /search/issues` | Built-in |
+| `github_search_pull_requests` | `GET /search/issues` with `is:pr` qualifier | Built-in |
+| `github_search_commits` | `GET /search/commits` | Built-in |
+| `github_search_users` | `GET /search/users` | Built-in |
+
+### GitHub Actions
+
+| Operation name | GitHub API | Status |
+|---|---|---|
+| `github_actions_list_workflows` | `GET /repos/{owner}/{repo}/actions/workflows` | Built-in |
+| `github_actions_get_workflow` | `GET .../actions/workflows/{workflow_id}` | Built-in |
+| `github_actions_dispatch_workflow` | `POST .../actions/workflows/{workflow_id}/dispatches` | Built-in |
+| `github_actions_enable_workflow` | `PUT .../actions/workflows/{workflow_id}/enable` | Built-in |
+| `github_actions_disable_workflow` | `PUT .../actions/workflows/{workflow_id}/disable` | Built-in |
+| `github_actions_list_runs` | `GET .../actions/runs` or `.../workflows/{id}/runs` | Built-in |
+| `github_actions_get_run` | `GET .../actions/runs/{run_id}` | Built-in |
+| `github_actions_cancel_run` | `POST .../actions/runs/{run_id}/cancel` | Built-in |
+| `github_actions_rerun` | `POST .../actions/runs/{run_id}/rerun` | Built-in |
+| `github_actions_rerun_failed_jobs` | `POST .../actions/runs/{run_id}/rerun-failed-jobs` | Built-in |
+| `github_actions_list_jobs` | `GET .../actions/runs/{run_id}/jobs` | Built-in |
+| `github_actions_get_job` | `GET .../actions/jobs/{job_id}` | Built-in |
+| `github_actions_list_artifacts` | `GET .../actions/artifacts` or `.../actions/runs/{run_id}/artifacts` | Built-in |
+| `github_actions_download_artifact` | `GET .../actions/artifacts/{artifact_id}/zip` with safe redirect handling | Built-in |
+| `github_actions_download_run_logs` | `GET .../actions/runs/{run_id}/logs` with safe redirect handling | Built-in |
+
+The remaining typed Actions work is a cancellable bounded watch/poll helper and additional run/job metadata. Generic REST covers other documented Actions endpoints.
