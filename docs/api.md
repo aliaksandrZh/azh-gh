@@ -1058,3 +1058,51 @@ Supported states are `error`, `failure`, `inactive`, `in_progress`, `queued`, `p
 
 Creating a deployment only requests a deployment and dispatches a `deployment` event. GitHub does not connect to or deploy to the user's servers. The consumer's external integration must receive the event, perform the deployment, and report status updates. Fine-grained tokens need the repository Deployments permission (read for reads, write for creation/status/deletion); classic PATs need `repo` or `repo_deployment` scope. GitHub's `repo_deployment` scope is narrower and does not grant repository code access.
 
+
+
+## Environments and deployment branch policies
+
+The `github.environments` namespace supports repository environment listing, retrieval, creation/update, deletion, and custom branch-policy lifecycle.
+
+```ts
+const environments = await github.environments.list({
+  owner: "octo-org",
+  repo: "octo-repo",
+  per_page: 50,
+});
+
+const staging = await github.environments.createOrUpdate({
+  owner: "octo-org",
+  repo: "octo-repo",
+  environmentName: "staging",
+  wait_timer: 15,
+  prevent_self_review: true,
+  reviewers: [
+    { type: "User", id: 123 },
+    { type: "Team", id: 456 },
+  ],
+  deployment_branch_policy: {
+    protected_branches: false,
+    custom_branch_policies: true,
+  },
+});
+
+const policies = await github.environments.listBranchPolicies({
+  owner: "octo-org",
+  repo: "octo-repo",
+  environmentName: staging.name,
+});
+
+await github.environments.createBranchPolicy({
+  owner: "octo-org",
+  repo: "octo-repo",
+  environmentName: staging.name,
+  name: "release/*",
+  type: "branch",
+});
+```
+
+The environment update supports wait timers (0 through 43,200 minutes), up to six user/team reviewers, self-review prevention, and the deployment branch policy switch. The two policy flags must be opposite values; use `deployment_branch_policy: null` to allow all branches. Custom branch-policy endpoints only work when `custom_branch_policies` is enabled. Branch policy patterns support branch or tag targets; wildcard characters do not match slashes.
+
+Environment listing/get and policy listing/get require fine-grained Actions read permission. Environment create/update/delete and branch-policy create/update/delete require Administration write permission. Classic PATs require `repo` scope for private repositories. Environment secrets are managed separately through `github.secrets`; this namespace does not duplicate secret APIs. GitHub plan restrictions can limit environments and protection rules on private/internal repositories.
+
