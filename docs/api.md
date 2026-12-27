@@ -1001,3 +1001,60 @@ const latestExport = await github.codespaces.getExport({
 ```
 
 Codespace creation and export are asynchronous GitHub operations; the returned state may need to be polled with `get` or `getExport`. The current GitHub Codespaces REST reference does not expose a log retrieval or port-forwarding API. Local tunnels, SSH transport, and editor integration remain consumer responsibilities.
+
+
+## Deployments and deployment statuses
+
+The `github.deployments` namespace manages repository deployment requests and their status history. Creation requires a branch, tag, or commit SHA. Optional properties control commit-context checks, automatic merging, environment, task, event payload, and transient/production environment flags.
+
+```ts
+const deployments = await github.deployments.list({
+  owner: "octo-org",
+  repo: "octo-repo",
+  ref: "main",
+  environment: "staging",
+  per_page: 50,
+});
+
+const deployment = await github.deployments.create({
+  owner: "octo-org",
+  repo: "octo-repo",
+  ref: "release/v1.2.3",
+  task: "deploy",
+  required_contexts: [],
+  payload: { version: "1.2.3" },
+  environment: "staging",
+  transient_environment: true,
+  production_environment: false,
+});
+
+const statuses = await github.deployments.listStatuses({
+  owner: "octo-org",
+  repo: "octo-repo",
+  deploymentId: deployment.id,
+});
+
+await github.deployments.createStatus({
+  owner: "octo-org",
+  repo: "octo-repo",
+  deploymentId: deployment.id,
+  state: "in_progress",
+  log_url: "https://deploy.example.test/runs/42",
+  description: "Deploy is running",
+  environment_url: "https://staging.example.test",
+});
+
+await github.deployments.createStatus({
+  owner: "octo-org",
+  repo: "octo-repo",
+  deploymentId: deployment.id,
+  state: "success",
+  log_url: "https://deploy.example.test/runs/42",
+  description: "Deployment completed",
+});
+```
+
+Supported states are `error`, `failure`, `inactive`, `in_progress`, `queued`, `pending`, and `success`. The status API also exposes `target_url` for legacy integrations, `log_url`, environment fields, and `auto_inactive`. GitHub retains prior deployment statuses for 90 days. Deleting a deployment is destructive; where a repository has multiple deployments, GitHub only allows inactive deployments to be deleted.
+
+Creating a deployment only requests a deployment and dispatches a `deployment` event. GitHub does not connect to or deploy to the user's servers. The consumer's external integration must receive the event, perform the deployment, and report status updates. Fine-grained tokens need the repository Deployments permission (read for reads, write for creation/status/deletion); classic PATs need `repo` or `repo_deployment` scope. GitHub's `repo_deployment` scope is narrower and does not grant repository code access.
+
