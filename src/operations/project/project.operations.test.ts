@@ -300,6 +300,107 @@ describe("GitHub Projects V2 operations", () => {
     expect(fetch).toHaveBeenCalledTimes(7);
   });
 
+  it("copies projects, toggles template state, and updates custom fields", async () => {
+    const calls: Array<{
+      operationName: string;
+      variables: Record<string, unknown>;
+    }> = [];
+    const fetch = vi.fn<typeof globalThis.fetch>(async (_input, init) => {
+      const payload = JSON.parse(String(init?.body)) as {
+        operationName: string;
+        variables: Record<string, unknown>;
+      };
+      calls.push(payload);
+      switch (payload.operationName) {
+        case "CopyProjectV2":
+          return Response.json({
+            data: {
+              copyProjectV2: {
+                projectV2: {
+                  id: "PROJECT_COPY",
+                  number: 2,
+                  title: "Copied roadmap",
+                  shortDescription: "Copied",
+                  url: "https://example.test/projects/2",
+                  closed: false,
+                  public: false,
+                },
+              },
+            },
+          });
+        case "MarkProjectV2AsTemplate":
+          return Response.json({
+            data: { markProjectV2AsTemplate: { projectV2: { id: "PROJECT_NODE" } } },
+          });
+        case "UnmarkProjectV2AsTemplate":
+          return Response.json({
+            data: { unmarkProjectV2AsTemplate: { projectV2: { id: "PROJECT_NODE" } } },
+          });
+        case "UpdateProjectV2Field":
+          return Response.json({
+            data: {
+              updateProjectV2Field: {
+                projectV2Field: { id: "FIELD_1", name: "Priority", dataType: "SINGLE_SELECT" },
+              },
+            },
+          });
+        default:
+          throw new Error(`Unexpected GraphQL operation: ${payload.operationName}`);
+      }
+    });
+    const github = createGitHubClient({ ...options, fetch });
+
+    const copied = await github.projects.copy({
+      projectId: "SOURCE_PROJECT",
+      ownerId: "ORG_NODE",
+      title: "Copied roadmap",
+      includeDraftIssues: true,
+    });
+    await expect(
+      github.projects.markAsTemplate({ projectId: "PROJECT_NODE" }),
+    ).resolves.toBe(true);
+    await expect(
+      github.projects.unmarkAsTemplate({ projectId: "PROJECT_NODE" }),
+    ).resolves.toBe(true);
+
+    await expect(
+      github.projects.updateField({ fieldId: "FIELD_1" }),
+    ).rejects.toThrow("At least one project field property must be provided");
+    const updatedField = await github.projects.updateField({
+      fieldId: "FIELD_1",
+      name: "Priority",
+    });
+
+    expect(copied).toMatchObject({
+      id: "PROJECT_COPY",
+      number: 2,
+      title: "Copied roadmap",
+    });
+    expect(updatedField).toMatchObject({
+      id: "FIELD_1",
+      name: "Priority",
+      dataType: "SINGLE_SELECT",
+    });
+    expect(calls.map(call => call.operationName)).toEqual([
+      "CopyProjectV2",
+      "MarkProjectV2AsTemplate",
+      "UnmarkProjectV2AsTemplate",
+      "UpdateProjectV2Field",
+    ]);
+    expect(calls[0]?.variables).toEqual({
+      projectId: "SOURCE_PROJECT",
+      ownerId: "ORG_NODE",
+      title: "Copied roadmap",
+      includeDraftIssues: true,
+    });
+    expect(calls[3]?.variables).toEqual({
+      fieldId: "FIELD_1",
+      name: "Priority",
+      singleSelectOptions: null,
+    });
+    expect(fetch).toHaveBeenCalledTimes(4);
+  });
+
   it("rejects multiple field values and preserves GraphQL errors", async () => {
     const fetch = vi.fn<typeof globalThis.fetch>(async () =>
       Response.json({
