@@ -287,8 +287,11 @@ describe("GitHub user Packages operations", () => {
   it("uses the requested username for package and package-version operations", async () => {
     const calls: string[] = [];
     const fetch = vi.fn<typeof globalThis.fetch>(async input => {
-      calls.push(new URL(String(input)).pathname);
-      return Response.json(packageInfo);
+      const pathname = new URL(String(input)).pathname;
+      calls.push(pathname);
+      return pathname.endsWith("/packages") || pathname.endsWith("/docker/conflicts")
+        ? Response.json([packageInfo])
+        : Response.json(packageInfo);
     });
     const github = createGitHubClient({ ...options, fetch });
 
