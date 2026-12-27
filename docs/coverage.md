@@ -225,3 +225,23 @@ Remaining Release work: upload assets, verify/attestation flows, and dedicated u
 | `github_discussion_add_reaction` | GraphQL `addReaction` mutation | Built-in |
 
 Remaining Discussion work: comment editing/deletion and reaction removal/listing.
+
+
+### Projects V2
+
+| Operation name | GitHub API | Status |
+|---|---|---|
+| `github_project_list` | GraphQL `Organization.projectsV2` connection | Built-in |
+| `github_project_get` | GraphQL `Organization.projectV2(number)` | Built-in |
+| `github_project_create` | GraphQL `createProjectV2` mutation | Built-in |
+| `github_project_update` | GraphQL `updateProjectV2` mutation | Built-in |
+| `github_project_delete` | GraphQL `deleteProjectV2` mutation | Built-in |
+| `github_project_list_fields` | GraphQL `ProjectV2.fields` connection | Built-in |
+| `github_project_list_items` | GraphQL `ProjectV2.items` connection | Built-in |
+| `github_project_add_item` | GraphQL `addProjectV2ItemById` mutation | Built-in |
+| `github_project_delete_item` | GraphQL `deleteProjectV2Item` mutation | Built-in |
+| `github_project_archive_item` | GraphQL `archiveProjectV2Item` mutation | Built-in |
+| `github_project_update_item_field` | GraphQL `updateProjectV2ItemFieldValue` mutation | Built-in |
+| `github_project_create_draft_issue` | GraphQL `addProjectV2DraftIssue` mutation | Built-in |
+
+Remaining Project work: classic Projects, project copy, link/unlink repositories, project templates, field create/delete, and unarchive item.
