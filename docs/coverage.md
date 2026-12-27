@@ -49,7 +49,7 @@ HTTP and MCP coverage is derived from the same registry after WP-8/WP-9. A built
 | `github_repository_list_deploy_keys` / `github_repository_add_deploy_key` / `github_repository_delete_deploy_key` | Repository deploy-key endpoints | Built-in |
 | `github_repository_list_autolinks` / `github_repository_create_autolink` / `github_repository_delete_autolink` | Repository autolink endpoints | Built-in |
 
-The typed repository inventory now also includes search, rename, archive/unarchive, sync fork, tags, commits, create/update/delete refs, collaborator list/add/remove, deploy-key list/add/delete, and autolink list/create/delete. The remaining typed work is administrative configuration such as branch protection, repository rulesets, security settings and other repository settings tracked in WP-7.
+The typed repository inventory now also includes search, rename, archive/unarchive, sync fork, tags, commits, create/update/delete refs, collaborator list/add/remove, deploy-key list/add/delete, and autolink list/create/delete. The typed repository inventory now also includes languages, contributors, branch protection get/replace/delete, vulnerability-alert state/enable/disable, and Dependabot security-fix state/enable/disable. Remaining typed work is repository rulesets, advanced security feature configuration, and broader organization/security administration tracked in WP-7.
 
 ### Issues
 
@@ -165,7 +165,7 @@ Credential storage and authentication flows, shell/browser/editor interaction, l
 ## Verification notes
 
 - Operation registry names are the source of truth for direct API, HTTP operation catalog, and MCP tool registration.
-- The current WP-5 inventory contains 109 registered direct operations: 35 repositories, 39 issues, 22 pull requests, and 13 reviews/comments.
+- The current WP-5 inventory contains 123 registered direct operations: 46 repositories, 39 issues, 25 pull requests, and 13 reviews/comments.
 - Tests verify the domain request method/path/body and decoded output against mocked fetch responses.
 - No tests require a real PAT or a live GitHub account.
 - Update this matrix as operations are added; do not mark a family complete based solely on generic API fallback.
