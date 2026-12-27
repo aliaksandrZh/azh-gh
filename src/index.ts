@@ -33,6 +33,7 @@ export type {
   GitHubRestRequest,
   GitHubRestResponse,
   GitHubRestUploadRequest,
+  GitHubExternalDownloadRequest,
 } from "./client/github-api-types.ts";
 
 export {
