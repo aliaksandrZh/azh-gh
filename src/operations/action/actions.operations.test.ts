@@ -89,8 +89,8 @@ describe("GitHub Actions operations", () => {
     await github.actions.disableWorkflow(identity);
 
     expect(methods).toEqual(["PUT", "PUT"]);
-    expect(paths[0]).toEndWith("/actions/workflows/101/enable");
-    expect(paths[1]).toEndWith("/actions/workflows/101/disable");
+    expect(paths[0]?.endsWith("/actions/workflows/101/enable")).toBe(true);
+    expect(paths[1]?.endsWith("/actions/workflows/101/disable")).toBe(true);
   });
 
   it("lists workflow runs with filters", async () => {
