@@ -380,3 +380,23 @@ Check-run and combined-status methods first read the pull request head SHA, then
 ## Review comments and reactions
 
 `github.reviews.listThreadComments({ threadId })` returns the nested comments for a GraphQL review-thread node using bounded cursor pagination. Inline review-comment reactions are available through `listCommentReactions`, `addCommentReaction`, and `deleteCommentReaction`.
+
+
+## Users and organizations
+
+```ts
+const authenticatedUser = await github.users.getCurrent();
+const organization = await github.organizations.get({
+  organization: "octo-org",
+});
+const teams = await github.organizations.listTeams({
+  organization: organization.login,
+});
+const membership = await github.organizations.getTeamMembership({
+  organization: organization.login,
+  teamSlug: teams[0]!.slug,
+  username: authenticatedUser.login,
+});
+```
+
+Organization team membership writes require the corresponding GitHub organization permissions. The API response retains GitHub's membership state and role.
