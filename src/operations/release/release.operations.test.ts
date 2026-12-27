@@ -206,4 +206,80 @@ describe("GitHub release operations", () => {
 
     expect(fetch).not.toHaveBeenCalled();
   });
+
+  it("uploads a release asset as binary to the configured upload endpoint", async () => {
+    const bytes = new Uint8Array([0, 1, 2, 255]);
+    const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
+      const url = new URL(String(input));
+      expect(url.origin).toBe("https://uploads.example.test");
+      expect(url.pathname).toBe(
+        "/api/uploads/repos/octo-org/octo-repo/releases/504/assets",
+      );
+      expect(url.search).toBe("?name=app.zip&label=Release%20archive");
+      expect(init?.method).toBe("POST");
+      expect(new Headers(init?.headers).get("authorization")).toBe("Bearer consumer-token");
+      expect(new Headers(init?.headers).get("content-type")).toBe("application/zip");
+      const received = new Uint8Array(await new Response(init?.body).arrayBuffer());
+      expect([...received]).toEqual([...bytes]);
+      return Response.json({
+        id: 605,
+        name: "app.zip",
+        size: bytes.length,
+        content_type: "application/zip",
+        browser_download_url: "https://example.test/app.zip",
+      }, { status: 201 });
+    });
+    const github = createGitHubClient({
+      ...options,
+      endpoints: {
+        ...options.endpoints,
+        uploadBaseUrl: "https://uploads.example.test/api/uploads",
+      },
+      fetch,
+    });
+
+    const asset = await github.releases.uploadAsset({
+      owner: "octo-org",
+      repo: "octo-repo",
+      releaseId: 504,
+      name: "app.zip",
+      label: "Release archive",
+      content_type: "application/zip",
+      content_base64: "AAEC/w==",
+    });
+
+    expect(asset).toMatchObject({
+      id: 605,
+      name: "app.zip",
+      size: 4,
+      content_type: "application/zip",
+    });
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  it("rejects malformed or empty Base64 before uploading", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>();
+    const github = createGitHubClient({ ...options, fetch });
+
+    await expect(github.releases.uploadAsset({
+      owner: "octo-org",
+      repo: "octo-repo",
+      releaseId: 504,
+      name: "empty.bin",
+      content_type: "application/octet-stream",
+      content_base64: "",
+    })).rejects.toThrow("content_base64 must contain non-empty canonical Base64 data");
+
+    await expect(github.releases.uploadAsset({
+      owner: "octo-org",
+      repo: "octo-repo",
+      releaseId: 504,
+      name: "bad.bin",
+      content_type: "application/octet-stream",
+      content_base64: "%%%=",
+    })).rejects.toThrow("content_base64 must contain non-empty canonical Base64 data");
+
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
 });
