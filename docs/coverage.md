@@ -300,3 +300,30 @@ The transport-independent MCP tool catalog/dispatcher is implemented in `src/mcp
 - `registerGitHubMcpTools` exposes a small registrar interface for consumer-owned MCP servers.
 
 MCP tool tests are in `src/mcp/github-mcp-tools.test.ts`. Status: implementation and test suite added; latest-branch CI verification and consumer SDK integration audit remain.
+
+
+### Users
+
+| Operation name | GitHub API | Status |
+|---|---|---|
+| `github_user_get_current` | `GET /user` | Built-in |
+| `github_user_get` | `GET /users/{username}` | Built-in |
+
+Remaining user work: permissioned email/profile resources where required by command parity.
+
+### Organizations and teams
+
+| Operation name | GitHub API | Status |
+|---|---|---|
+| `github_organization_list` | `GET /user/orgs` | Built-in |
+| `github_organization_get` | `GET /orgs/{org}` | Built-in |
+| `github_organization_list_members` | `GET /orgs/{org}/members` | Built-in |
+| `github_organization_list_teams` | `GET /orgs/{org}/teams` | Built-in |
+| `github_organization_get_team` | `GET /orgs/{org}/teams/{team_slug}` | Built-in |
+| `github_organization_list_team_members` | `GET /orgs/{org}/teams/{team_slug}/members` | Built-in |
+| `github_organization_list_team_repositories` | `GET /orgs/{org}/teams/{team_slug}/repos` | Built-in |
+| `github_organization_get_team_membership` | `GET /orgs/{org}/teams/{team_slug}/memberships/{username}` | Built-in |
+| `github_organization_add_team_member` | `PUT /orgs/{org}/teams/{team_slug}/memberships/{username}` | Built-in |
+| `github_organization_remove_team_member` | `DELETE /orgs/{org}/teams/{team_slug}/memberships/{username}` | Built-in |
+
+Remaining organization work: organization invitations/membership lifecycle, repository listing/settings, and administrative endpoints requiring additional permissions.
