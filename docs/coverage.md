@@ -4,7 +4,7 @@ This document tracks the implementation coverage for the remote GitHub functiona
 
 **Implementation branch:** `task-1-github-api-mcp`
 
-**Coverage status:** 305 typed operations across 21 namespaces are implemented, including repository/organization rulesets, organization administration, and authenticated user email management. Generic REST/GraphQL remains available for untyped API operations. HTTP and MCP adapters are implemented over the same operation registry; CI has passed, while adapter test expansion and the full CLI/API coverage audit remain in progress.
+**Coverage status:** 328 typed operations across 22 namespaces are implemented, including repository/organization rulesets, organization administration, and authenticated user email management. Generic REST/GraphQL remains available for untyped API operations. HTTP and MCP adapters are implemented over the same operation registry; CI has passed, while adapter test expansion and the full CLI/API coverage audit remain in progress.
 
 ## Coverage levels
 
@@ -368,7 +368,7 @@ Email endpoints require the corresponding GitHub user/email permissions or class
 | `github_organization_set_membership` | `PUT /orgs/{org}/memberships/{username}` | Built-in |
 | `github_organization_remove_membership` | `DELETE /orgs/{org}/memberships/{username}` | Built-in |
 
-Remaining organization work: permissioned public/private email resources, webhooks, enterprise administration, and additional repository settings.
+Remaining organization work: permissioned public/private email resources, enterprise administration, and additional repository settings.
 
 
 ### SSH keys
@@ -551,3 +551,34 @@ The `github.secrets` namespace supports repository, organization, and environmen
 | `github_codespace_publish` | `POST /user/codespaces/{codespace_name}/publish` | Built-in |
 
 The Codespaces namespace exposes user, repository, and organization administration endpoints. Organization operations include listing billed codespaces, listing one member's codespaces, changing organization visibility, adding/removing selected users, and stopping/deleting a member's codespace. These require organization Codespaces permissions; classic PATs require `admin:org`. The current REST endpoint reference does not define log retrieval or port forwarding endpoints; local SSH/tunnel/editor functions remain outside this package's scope.
+
+
+### Webhooks
+
+| Operation name | GitHub API | Status |
+|---|---|---|
+| `github_webhook_repository_list` | `GET /repos/{owner}/{repo}/hooks` | Built-in |
+| `github_webhook_repository_create` | `POST /repos/{owner}/{repo}/hooks` | Built-in |
+| `github_webhook_repository_get` | `GET /repos/{owner}/{repo}/hooks/{hook_id}` | Built-in |
+| `github_webhook_repository_update` | `PATCH /repos/{owner}/{repo}/hooks/{hook_id}` | Built-in |
+| `github_webhook_repository_delete` | `DELETE /repos/{owner}/{repo}/hooks/{hook_id}` | Built-in |
+| `github_webhook_repository_get_config` | `GET /repos/{owner}/{repo}/hooks/{hook_id}/config` | Built-in |
+| `github_webhook_repository_update_config` | `PATCH /repos/{owner}/{repo}/hooks/{hook_id}/config` | Built-in |
+| `github_webhook_repository_list_deliveries` | `GET /repos/{owner}/{repo}/hooks/{hook_id}/deliveries` | Built-in |
+| `github_webhook_repository_get_delivery` | `GET /repos/{owner}/{repo}/hooks/{hook_id}/deliveries/{delivery_id}` | Built-in |
+| `github_webhook_repository_redeliver_delivery` | `POST /repos/{owner}/{repo}/hooks/{hook_id}/deliveries/{delivery_id}/attempts` | Built-in |
+| `github_webhook_repository_ping` | `POST /repos/{owner}/{repo}/hooks/{hook_id}/pings` | Built-in |
+| `github_webhook_repository_test_push` | `POST /repos/{owner}/{repo}/hooks/{hook_id}/tests` | Built-in |
+| `github_webhook_organization_list` | `GET /orgs/{org}/hooks` | Built-in |
+| `github_webhook_organization_create` | `POST /orgs/{org}/hooks` | Built-in |
+| `github_webhook_organization_get` | `GET /orgs/{org}/hooks/{hook_id}` | Built-in |
+| `github_webhook_organization_update` | `PATCH /orgs/{org}/hooks/{hook_id}` | Built-in |
+| `github_webhook_organization_delete` | `DELETE /orgs/{org}/hooks/{hook_id}` | Built-in |
+| `github_webhook_organization_get_config` | `GET /orgs/{org}/hooks/{hook_id}/config` | Built-in |
+| `github_webhook_organization_update_config` | `PATCH /orgs/{org}/hooks/{hook_id}/config` | Built-in |
+| `github_webhook_organization_list_deliveries` | `GET /orgs/{org}/hooks/{hook_id}/deliveries` | Built-in |
+| `github_webhook_organization_get_delivery` | `GET /orgs/{org}/hooks/{hook_id}/deliveries/{delivery_id}` | Built-in |
+| `github_webhook_organization_redeliver_delivery` | `POST /orgs/{org}/hooks/{hook_id}/deliveries/{delivery_id}/attempts` | Built-in |
+| `github_webhook_organization_ping` | `POST /orgs/{org}/hooks/{hook_id}/pings` | Built-in |
+
+Repository scope has 12 operations, including the dedicated push-test endpoint; organization scope has 11. Both scopes support webhook CRUD, separate config reads/patches, delivery listing and inspection, delivery redelivery, and ping. Delivery list pagination uses GitHub's `cursor` query parameter and Link response header. Organization webhook administration requires organization-owner access; classic PATs require `admin:org_hook`, while fine-grained tokens require the organization Webhooks permission. Repository and organization inbound HTTP receiver processes remain consumer responsibilities.
