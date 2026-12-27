@@ -222,6 +222,7 @@ export type {
 export type {
   GitHubWebhooksApi,
   GitHubWebhookScopeApi,
+  GitHubRepositoryWebhooksApi,
   GitHubRepositoryWebhookTarget,
   GitHubOrganizationWebhookTarget,
   GitHubWebhookConfigInput,
