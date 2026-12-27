@@ -4,6 +4,7 @@ import type { GitHubRepositoriesApi } from "../operations/repository/repository.
 import type { GitHubIssuesApi } from "../operations/issue/issue.operations.ts";
 import type { GitHubPullRequestsApi } from "../operations/pull-request/pull-request.operations.ts";
 import type { GitHubReviewsApi } from "../operations/review/review.operations.ts";
+import type { GitHubSearchApi } from "../operations/search/search.operations.ts";
 
 export type GitHubHttpMethod =
   | "GET"
@@ -163,6 +164,7 @@ export interface GitHubClient {
   readonly issues: GitHubIssuesApi;
   readonly pullRequests: GitHubPullRequestsApi;
   readonly reviews: GitHubReviewsApi;
+  readonly search: GitHubSearchApi;
   readonly endpoints: Readonly<{
     restBaseUrl: URL;
     graphqlUrl: URL;
