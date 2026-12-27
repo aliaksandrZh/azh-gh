@@ -47,9 +47,10 @@ Defaults and validation behavior are implemented and tested with the transport i
 
 - `request<TData>(request)` for JSON API responses;
 - `requestRaw(request)` for an unconsumed Fetch `Response`, which the caller must consume or cancel;
+- `download(request)` for binary or archive resources that may redirect to a signed external URL;
 - `paginate<TPage, TItem>(request, options)` for bounded REST Link-header pagination.
 
-`requestRaw` preserves non-JSON and binary response bodies and returns the upstream Fetch `Response` without consuming it. The caller must consume or cancel that body. Request bodies may be JSON objects/arrays or supported Fetch `BodyInit` values, including streams.
+`requestRaw` preserves non-JSON and binary response bodies and returns the upstream Fetch `Response` without consuming it. The caller must consume or cancel that body. `download` follows a bounded redirect chain manually: redirects within the configured REST API base path may use the consumer credential, while external redirects must use HTTPS and never receive GitHub credentials or caller-supplied headers. The final response body remains owned by the caller. Request bodies may be JSON objects/arrays or supported Fetch `BodyInit` values, including streams.
 
 REST paths are API-relative paths, never arbitrary absolute URLs. Query parameters, request headers, body, and cancellation are explicit. The implementation is responsible for preventing caller-supplied headers from overriding authentication or host configuration.
 
