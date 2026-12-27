@@ -160,3 +160,12 @@ export type {
   GitHubMcpTools,
   GitHubMcpToolsOptions,
 } from "./mcp/github-mcp-tools.ts";
+
+export type { GitHubUsersApi } from "./operations/user/user.operations.ts";
+export type { GitHubOrganizationsApi } from "./operations/organization/organization.operations.ts";
+
+export type {
+  GitHubOrganization,
+  GitHubTeam,
+  GitHubUser,
+} from "./operations/github-domain-types.ts";
