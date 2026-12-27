@@ -126,7 +126,7 @@ async function requestRawInternal(
     : timeoutSignal;
 
   while (true) {
-    const abortError = getAbortError(input, timeoutSignal);
+    const abortError = getAbortError(input, timeoutSignal, options.timeoutMs);
     if (abortError !== null) throw abortError;
 
     let response: Response;
