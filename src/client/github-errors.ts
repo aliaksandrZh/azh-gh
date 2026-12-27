@@ -118,3 +118,10 @@ export class GitHubGraphQLExecutionError extends Error {
     this.errors = errors;
   }
 }
+
+export class GitHubRedirectError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "GitHubRedirectError";
+  }
+}
