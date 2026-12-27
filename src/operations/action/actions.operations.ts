@@ -120,7 +120,7 @@ export interface GitHubActionsApi {
   enableWorkflow(input: WorkflowIdentity, signal?: AbortSignal): Promise<void>;
   disableWorkflow(input: WorkflowIdentity, signal?: AbortSignal): Promise<void>;
   listRuns(input: WorkflowRunListInput, signal?: AbortSignal): Promise<RunList>;
-  getRun(input: RunIdentity, signal?: AbortSignal): Promise<GitHubWorkflowRun>;
+  getRun(input: RunGetInput, signal?: AbortSignal): Promise<GitHubWorkflowRun>;
   cancelRun(input: RunIdentity, signal?: AbortSignal): Promise<void>;
   rerun(input: RunRerunInput, signal?: AbortSignal): Promise<void>;
   rerunFailedJobs(input: RunRerunInput, signal?: AbortSignal): Promise<void>;
