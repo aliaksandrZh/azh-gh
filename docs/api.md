@@ -189,9 +189,55 @@ const jobs = await github.actions.listJobs({
   repo: "octo-repo",
   runId: runs.workflow_runs[0]!.id,
 });
+
+const attempt = await github.actions.getRunAttempt({
+  owner: "octo-org",
+  repo: "octo-repo",
+  runId: runs.workflow_runs[0]!.id,
+  attemptNumber: 2,
+});
+
+const attemptJobs = await github.actions.listJobsForRunAttempt({
+  owner: "octo-org",
+  repo: "octo-repo",
+  runId: attempt.id,
+  attemptNumber: 2,
+});
+
+await github.actions.rerunJob({
+  owner: "octo-org",
+  repo: "octo-repo",
+  jobId: attemptJobs.jobs[0]!.id,
+  enable_debug_logging: true,
+  enable_debugger: false,
+});
+
+await github.actions.rerun({
+  owner: "octo-org",
+  repo: "octo-repo",
+  runId: attempt.id,
+  enable_debug_logging: true,
+});
+
+const pendingDeployments = await github.actions.getPendingDeployments({
+  owner: "octo-org",
+  repo: "octo-repo",
+  runId: attempt.id,
+});
+
+await github.actions.reviewPendingDeployments({
+  owner: "octo-org",
+  repo: "octo-repo",
+  runId: attempt.id,
+  environment_ids: pendingDeployments.map(item => Number((item.environment as { id: number }).id)),
+  state: "approved",
+  comment: "Deployment review passed.",
+});
 ```
 
-Actions artifact and run-log downloads return an unconsumed Fetch `Response` so the consumer can stream or save the body. The REST download path follows redirects manually, requires HTTPS, validates each redirect host against `downloadHosts`, and never forwards GitHub credentials or caller headers to external storage hosts.
+Actions run controls also include `forceCancelRun`, `deleteRun`, `deleteRunLogs`, `approveRun` for eligible fork pull-request runs, `getRunApprovals`, and attempt-specific log downloads. Deletion and force cancellation are classified as destructive operations. Rerun methods accept optional debug-logging settings; individual job reruns also support GitHub's debugger flag.
+
+Actions artifact, workflow-run, and run-attempt log downloads return an unconsumed Fetch `Response` so the consumer can stream or save the body. The REST download path follows redirects manually, requires HTTPS, validates each redirect host against `downloadHosts`, and never forwards GitHub credentials or caller headers to external storage hosts.
 
 By default, the download host allowlist contains GitHub's commonly used asset/storage hosts (GitHub asset hosts, Azure Blob storage and S3 storage suffixes). GitHub Enterprise consumers can set `downloadHosts` to an explicit list of exact hostnames or DNS suffixes (a suffix entry begins with a dot). Supplying this option replaces the defaults. Redirect chains are bounded to five hops. Only GET/HEAD download requests are accepted.
 
