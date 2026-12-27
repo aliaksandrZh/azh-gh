@@ -14,7 +14,7 @@ export interface GitHubJsonSchema {
   readonly enum?: readonly (string | number | boolean | null)[];
   readonly properties?: Readonly<Record<string, GitHubJsonSchema>>;
   readonly required?: readonly string[];
-  readonly additionalProperties?: boolean;
+  readonly additionalProperties?: boolean | GitHubJsonSchema;
   readonly nullable?: boolean;
   readonly items?: GitHubJsonSchema;
   readonly minLength?: number;
@@ -108,6 +108,14 @@ export function validateGitHubJsonSchema(
             path: `${path}.${key}`,
             message: "Additional properties are not allowed",
           });
+        } else if (typeof schema.additionalProperties === "object") {
+          issues.push(
+            ...validateGitHubJsonSchema(
+              schema.additionalProperties,
+              propertyValue,
+              `${path}.${key}`,
+            ),
+          );
         }
         continue;
       }
