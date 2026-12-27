@@ -188,6 +188,98 @@ describe("GitHub gist operations", () => {
     expect(fetch).toHaveBeenCalledTimes(5);
   });
 
+  it("lists, forks, reads revisions, and manages gist stars", async () => {
+    const calls: Array<{ path: string; method?: string; query: string }> = [];
+    let starChecks = 0;
+    const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
+      const url = new URL(String(input));
+      calls.push({
+        path: url.pathname,
+        method: init?.method,
+        query: url.search,
+      });
+
+      if (url.pathname === "/api/v3/gists/gist-7/star" && init?.method === undefined) {
+        starChecks += 1;
+        if (starChecks === 2) {
+          return Response.json({ message: "Not Found" }, { status: 404 });
+        }
+        return new Response(null, { status: 204 });
+      }
+      if (url.pathname === "/api/v3/gists/gist-7/star") {
+        return new Response(null, { status: 204 });
+      }
+      if (url.pathname === "/api/v3/gists/gist-7/forks" && init?.method === "POST") {
+        return Response.json({
+          id: "gist-fork",
+          description: "Forked gist",
+          public: true,
+          html_url: "https://example.test/gists/gist-fork",
+          files: {},
+        }, { status: 201 });
+      }
+      if (url.pathname === "/api/v3/gists/gist-7/commits") {
+        return Response.json([{ version: "commit-7" }]);
+      }
+      if (url.pathname === "/api/v3/gists/gist-7/commit-7") {
+        return Response.json({
+          id: "gist-7",
+          description: "Revision",
+          public: true,
+          html_url: "https://example.test/gists/gist-7",
+          files: {},
+        });
+      }
+      return Response.json([{
+        id: "gist-7",
+        description: "Example",
+        public: true,
+        html_url: "https://example.test/gists/gist-7",
+        files: {},
+      }]);
+    });
+    const github = createGitHubClient({ ...options, fetch });
+
+    const publicGists = await github.gists.listPublic({ per_page: 50, page: 2 });
+    const starredGists = await github.gists.listStarred({ since: "2026-12-01T00:00:00Z" });
+    const userGists = await github.gists.listForUser({ username: "octocat", per_page: 25 });
+    const forks = await github.gists.listForks({ gistId: "gist-7", page: 2 });
+    const fork = await github.gists.fork({ gistId: "gist-7" });
+    const commits = await github.gists.listCommits({ gistId: "gist-7", per_page: 10 });
+    const revision = await github.gists.getRevision({ gistId: "gist-7", sha: "commit-7" });
+    const starred = await github.gists.isStarred({ gistId: "gist-7" });
+    const notStarred = await github.gists.isStarred({ gistId: "gist-7" });
+    await github.gists.star({ gistId: "gist-7" });
+    await github.gists.unstar({ gistId: "gist-7" });
+
+    expect(publicGists[0]?.id).toBe("gist-7");
+    expect(starredGists[0]?.id).toBe("gist-7");
+    expect(userGists[0]?.id).toBe("gist-7");
+    expect(forks[0]?.id).toBe("gist-7");
+    expect(fork.id).toBe("gist-fork");
+    expect(commits[0]?.version).toBe("commit-7");
+    expect(revision.id).toBe("gist-7");
+    expect(starred).toBe(true);
+    expect(notStarred).toBe(false);
+    expect(calls).toEqual([
+      { path: "/api/v3/gists/public", method: undefined, query: "?per_page=50&page=2" },
+      { path: "/api/v3/gists/starred", method: undefined, query: "?since=2026-12-01T00%3A00%3A00Z" },
+      { path: "/api/v3/users/octocat/gists", method: undefined, query: "?per_page=25" },
+      { path: "/api/v3/gists/gist-7/forks", method: undefined, query: "?page=2" },
+      { path: "/api/v3/gists/gist-7/forks", method: "POST", query: "" },
+      { path: "/api/v3/gists/gist-7/commits", method: undefined, query: "?per_page=10" },
+      { path: "/api/v3/gists/gist-7/commit-7", method: undefined, query: "" },
+      { path: "/api/v3/gists/gist-7/star", method: undefined, query: "" },
+      { path: "/api/v3/gists/gist-7/star", method: undefined, query: "" },
+      { path: "/api/v3/gists/gist-7/star", method: "PUT", query: "" },
+      { path: "/api/v3/gists/gist-7/star", method: "DELETE", query: "" },
+    ]);
+    expect(github.operations.get("github_gist_fork")?.access).toBe("write");
+    expect(github.operations.get("github_gist_star")?.access).toBe("write");
+    expect(github.operations.get("github_gist_unstar")?.access).toBe("write");
+    expect(fetch).toHaveBeenCalledTimes(11);
+  });
+
   it("rejects empty gist input before making a request", async () => {
     const fetch = vi.fn<typeof globalThis.fetch>();
     const github = createGitHubClient({ ...options, fetch });
