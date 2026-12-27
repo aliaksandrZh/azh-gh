@@ -202,3 +202,16 @@ export type { GitHubLabelsApi } from "./operations/label/label.operations.ts";
 export type { GitHubIssueLabel } from "./operations/github-domain-types.ts";
 
 export type { GitHubActionsSecretRepositoryList } from "./operations/github-domain-types.ts";
+
+export type { GitHubCodespacesApi, GitHubCodespaceCreateOptions } from "./operations/codespace/codespace.operations.ts";
+export type {
+  GitHubCodespace,
+  GitHubCodespaceDefaultAttributes,
+  GitHubCodespaceDevcontainer,
+  GitHubCodespaceDevcontainerList,
+  GitHubCodespaceExport,
+  GitHubCodespaceList,
+  GitHubCodespaceMachine,
+  GitHubCodespaceMachineList,
+  GitHubCodespacePermissionCheck,
+} from "./operations/github-domain-types.ts";
