@@ -1,3 +1,4 @@
+import { GitHubAbortError, GitHubTimeoutError } from "../../client/github-errors.ts";
 import type { GitHubOperationDefinition } from "../operation.ts";
 import { GitHubOperationRegistry } from "../operation-registry.ts";
 import {
@@ -103,6 +104,10 @@ export interface GitHubActionsApi {
     signal?: AbortSignal,
   ): Promise<Response>;
   downloadRunLogs(input: RunIdentity, signal?: AbortSignal): Promise<Response>;
+  watchRun(
+    input: RunIdentity & { readonly intervalMs?: number; readonly timeoutMs?: number },
+    signal?: AbortSignal,
+  ): Promise<GitHubWorkflowRun>;
 }
 
 const workflowIdentitySchema = objectInput(
@@ -439,6 +444,50 @@ const workflowOperations = [
     },
   },
   {
+    name: "github_actions_watch_run",
+    domain: "actions",
+    action: "watch-run",
+    description: "Poll a workflow run until it completes. Polling is bounded by timeoutMs and can be cancelled.",
+    access: "read",
+    inputSchema: objectInput(
+      {
+        ...ownerRepoProperties,
+        runId: integerProperty("Workflow run ID."),
+        intervalMs: integerProperty("Polling interval in milliseconds.", 250),
+        timeoutMs: integerProperty("Maximum time to wait in milliseconds.", 1_000),
+      },
+      ["owner", "repo", "runId"],
+    ),
+    execute: async (
+      input: RunIdentity & { readonly intervalMs?: number; readonly timeoutMs?: number },
+      { github, signal },
+    ): Promise<GitHubWorkflowRun> => {
+      const intervalMs = input.intervalMs ?? 5_000;
+      const timeoutMs = input.timeoutMs ?? 300_000;
+      if (intervalMs < 250 || intervalMs > 60_000) {
+        throw new Error("intervalMs must be between 250 and 60000");
+      }
+      if (timeoutMs < intervalMs || timeoutMs > 600_000) {
+        throw new Error("timeoutMs must be between intervalMs and 600000");
+      }
+
+      const deadline = Date.now() + timeoutMs;
+      while (true) {
+        if (signal?.aborted) throw new GitHubAbortError();
+        const response = await github.rest.request<GitHubWorkflowRun>({
+          path: `${repositoryPath(input)}/actions/runs/${input.runId}`,
+          signal,
+        });
+        const run = response.data as GitHubWorkflowRun;
+        if (run.status === "completed") return run;
+
+        const remainingMs = deadline - Date.now();
+        if (remainingMs <= 0) throw new GitHubTimeoutError(timeoutMs);
+        await waitForNextPoll(Math.min(intervalMs, remainingMs), signal);
+      }
+    },
+  },
+  {
     name: "github_actions_download_artifact",
     domain: "actions",
     action: "download-artifact",
@@ -521,5 +570,30 @@ export function registerActionsOperations(
       invoke("github_actions_download_artifact", input, signal),
     downloadRunLogs: (input, signal) =>
       invoke("github_actions_download_run_logs", input, signal),
+    watchRun: (input, signal) =>
+      invoke("github_actions_watch_run", input, signal),
   };
+}
+
+
+function waitForNextPoll(
+  delayMs: number,
+  signal?: AbortSignal,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new GitHubAbortError());
+      return;
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, delayMs);
+    const onAbort = (): void => {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
+      reject(new GitHubAbortError());
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
 }
