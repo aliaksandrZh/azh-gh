@@ -38,8 +38,18 @@ HTTP and MCP coverage is derived from the same registry after WP-8/WP-9. A built
 | `github_repository_delete_file` | `DELETE /repos/{owner}/{repo}/contents/{path}` | Built-in |
 | `github_repository_get_topics` | `GET /repos/{owner}/{repo}/topics` | Built-in |
 | `github_repository_replace_topics` | `PUT /repos/{owner}/{repo}/topics` | Built-in |
+| `github_repository_search` | `GET /search/repositories` | Built-in |
+| `github_repository_rename` | `PATCH /repos/{owner}/{repo}` (`name`) | Built-in |
+| `github_repository_archive` / `github_repository_unarchive` | `PATCH /repos/{owner}/{repo}` (`archived`) | Built-in |
+| `github_repository_sync_fork` | `POST /repos/{owner}/{repo}/merge-upstream` | Built-in |
+| `github_repository_list_tags` | `GET /repos/{owner}/{repo}/tags` | Built-in |
+| `github_repository_list_commits` / `github_repository_get_commit` | `GET /repos/{owner}/{repo}/commits` | Built-in |
+| `github_repository_create_ref` / `github_repository_update_ref` / `github_repository_delete_ref` | Git refs endpoints | Built-in |
+| `github_repository_list_collaborators` / `github_repository_add_collaborator` / `github_repository_remove_collaborator` | Repository collaborator endpoints | Built-in |
+| `github_repository_list_deploy_keys` / `github_repository_add_deploy_key` / `github_repository_delete_deploy_key` | Repository deploy-key endpoints | Built-in |
+| `github_repository_list_autolinks` / `github_repository_create_autolink` / `github_repository_delete_autolink` | Repository autolink endpoints | Built-in |
 
-Remaining typed repository work: repository search, rename/archive/unarchive/sync, refs/tags/commit browsing, collaborators, deploy keys, autolinks, languages and settings. Generic REST already reaches these API routes.
+The typed repository inventory now also includes search, rename, archive/unarchive, sync fork, tags, commits, create/update/delete refs, collaborator list/add/remove, deploy-key list/add/delete, and autolink list/create/delete. The remaining typed work is administrative configuration such as branch protection, repository rulesets, security settings and other repository settings tracked in WP-7.
 
 ### Issues
 
@@ -63,10 +73,20 @@ Remaining typed repository work: repository search, rename/archive/unarchive/syn
 | `github_issue_unlock` | `DELETE .../issues/{issue_number}/lock` | Built-in |
 | `github_issue_list_reactions` | `GET .../issues/{issue_number}/reactions` | Built-in |
 | `github_issue_add_reaction` | `POST .../issues/{issue_number}/reactions` | Built-in |
+| `github_issue_delete_reaction` | `DELETE .../issues/{issue_number}/reactions/{reaction_id}` | Built-in |
+| `github_issue_transfer` | `POST .../issues/{issue_number}/transfer` | Built-in |
+| `github_issue_pin` / `github_issue_unpin` | GraphQL `pinIssue` / `unpinIssue` | Built-in |
+| `github_issue_list_milestones` / `github_issue_get_milestone` / create/update/delete | Repository milestone endpoints | Built-in |
+| `github_issue_get_parent` / `github_issue_list_sub_issues` | Issue parent/sub-issue endpoints | Built-in |
+| `github_issue_add_sub_issue` / `github_issue_remove_sub_issue` / `github_issue_reprioritize_sub_issue` | Sub-issue relationship endpoints | Built-in |
+| `github_issue_list_blocked_by` / `github_issue_list_blocking` | Issue dependency endpoints | Built-in |
+| `github_issue_add_blocked_by` / `github_issue_remove_blocked_by` | Issue dependency endpoints | Built-in |
+| `github_issue_list_issue_types_for_repository` / `github_issue_list_available_issue_types` | Repository and user issue-type endpoints | Built-in |
+| `github_issue_set_issue_type` | GraphQL `updateIssueIssueType` mutation | Built-in |
 
 GitHub's Issues REST resources also return pull request objects in repository issue lists; returned data retains the upstream response rather than pretending all objects are standalone issues.
 
-Remaining typed issue work: search, transfer, pin/unpin, milestones, issue types, sub-issues/dependencies, artifacts, and other metadata. Generic REST/GraphQL routes remain available.
+The typed issue inventory now also includes repository issue search through `github.search.issues`, transfer, pin/unpin, milestone CRUD, parent/sub-issue lookup and management, ordered sub-issue reprioritization, blocked-by/blocking dependency management, repository/user issue-type discovery, and GraphQL issue-type assignment/clearing. No distinct issue-attachment/artifact resource is exposed by the documented GitHub issue API; additional issue metadata gaps remain under review.
 
 ### Pull requests
 
@@ -89,8 +109,12 @@ Remaining typed issue work: search, transfer, pin/unpin, milestones, issue types
 | `github_pull_request_mark_ready` | GraphQL `markPullRequestReadyForReview` mutation | Built-in |
 | `github_pull_request_convert_to_draft` | GraphQL `convertPullRequestToDraft` mutation | Built-in |
 | `github_pull_request_update_branch` | `POST .../pulls/{pull_number}/update-branch` | Built-in |
+| `github_pull_request_revert` | GraphQL `revertPullRequest` mutation | Built-in |
+| `github_pull_request_enable_auto_merge` / `github_pull_request_disable_auto_merge` | GraphQL auto-merge mutations | Built-in |
+| `github_pull_request_list_check_runs` | `GET /repos/{owner}/{repo}/commits/{head_sha}/check-runs` | Built-in |
+| `github_pull_request_get_commit_status` | `GET /repos/{owner}/{repo}/commits/{head_sha}/status` | Built-in |
 
-Remaining typed pull request work: search, revert, checks/status rollup, auto-merge, and extended merge/check metadata. Generic REST/GraphQL still reaches all supported endpoints.
+The typed pull-request inventory now also includes search through `github.search.pullRequests`, revert of merged pull requests, enable/disable auto-merge, listing check runs on the current head SHA, and combined commit status. Remaining typed work is the GraphQL status-check rollup/merge-state summary, check-suite detail, and additional merge metadata.
 
 ### Reviews and inline comments
 
@@ -105,8 +129,10 @@ Remaining typed pull request work: search, revert, checks/status rollup, auto-me
 | `github_review_list_threads` | GraphQL `PullRequest.reviewThreads` connection | Built-in |
 | `github_review_resolve_thread` | GraphQL `resolveReviewThread` mutation | Built-in |
 | `github_review_unresolve_thread` | GraphQL `unresolveReviewThread` mutation | Built-in |
+| `github_review_list_comment_reactions` / `github_review_add_comment_reaction` / `github_review_delete_comment_reaction` | Inline review comment reaction endpoints | Built-in |
+| `github_review_list_thread_comments` | GraphQL `PullRequestReviewThread.comments` cursor connection | Built-in |
 
-Remaining typed review work: reactions, full nested comment pagination, and additional review lifecycle metadata.
+The typed review inventory now also includes list/add/delete reactions on inline review comments and bounded GraphQL cursor pagination over all comments nested in a review thread. Remaining work is limited to further review lifecycle and metadata gaps identified by coverage audit.
 
 ## Generic API coverage
 
@@ -139,6 +165,7 @@ Credential storage and authentication flows, shell/browser/editor interaction, l
 ## Verification notes
 
 - Operation registry names are the source of truth for direct API, HTTP operation catalog, and MCP tool registration.
+- The current WP-5 inventory contains 109 registered direct operations: 35 repositories, 39 issues, 22 pull requests, and 13 reviews/comments.
 - Tests verify the domain request method/path/body and decoded output against mocked fetch responses.
 - No tests require a real PAT or a live GitHub account.
 - Update this matrix as operations are added; do not mark a family complete based solely on generic API fallback.
