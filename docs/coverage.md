@@ -245,3 +245,31 @@ Remaining Discussion work: comment editing/deletion and reaction removal/listing
 | `github_project_create_draft_issue` | GraphQL `addProjectV2DraftIssue` mutation | Built-in |
 
 Remaining Project work: classic Projects, project copy, link/unlink repositories, project templates, field create/delete, and unarchive item.
+
+
+## Adapter coverage status
+
+### HTTP
+
+The initial consumer-mounted Node `RequestListener` is implemented in `src/http/github-http-handler.ts`:
+
+- health and operation discovery;
+- operation schema lookup and execution;
+- generic REST and GraphQL endpoints;
+- request body limit, input/error mapping, caller-header allowlist;
+- response header allowlist and streamed upstream/binary responses.
+
+HTTP route tests are in `src/http/github-http-handler.test.ts`. Status: implementation and test suite added; latest-branch CI verification and security audit remain pending.
+
+### MCP
+
+The transport-independent MCP tool catalog/dispatcher is implemented in `src/mcp/github-mcp-tools.ts`:
+
+- all operation-registry entries become tools with the same stable names and input schemas;
+- generic REST and GraphQL tools are included;
+- read/write/destructive intent annotations are included;
+- binary downloads are represented as embedded resources;
+- JSON/text/binary output is bounded and streamed to a size-limited buffer;
+- `registerGitHubMcpTools` exposes a small registrar interface for consumer-owned MCP servers.
+
+MCP tool tests are in `src/mcp/github-mcp-tools.test.ts`. Status: implementation and test suite added; latest-branch CI verification and consumer SDK integration audit remain.
