@@ -26,7 +26,7 @@ export interface GitHubOrganizationPackageTarget {
   readonly organization: string;
 }
 
-export type GitHubAuthenticatedUserPackageTarget = Record<string, never>;
+export type GitHubAuthenticatedUserPackageTarget = Record<never, never>;
 
 export interface GitHubUserPackageTarget {
   readonly username: string;
