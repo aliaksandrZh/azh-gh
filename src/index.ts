@@ -98,4 +98,5 @@ export type { GitHubReviewsApi } from "./operations/review/review.operations.ts"
 export type {
   GitHubReviewComment,
   GitHubReviewThread,
+  GitHubReviewThreadComment,
 } from "./operations/github-domain-types.ts";
