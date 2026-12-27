@@ -43,6 +43,60 @@ describe("GitHub REST client", () => {
     expect(fetch).toHaveBeenCalledOnce();
   });
 
+  it("preserves text and binary responses through requestRaw", async () => {
+    const binary = new Uint8Array([0, 255, 42]);
+    const fetch = vi.fn<typeof globalThis.fetch>(async input => {
+      const url = new URL(String(input));
+      if (url.pathname.endsWith("/binary")) {
+        return new Response(binary, {
+          headers: { "content-type": "application/octet-stream" },
+        });
+      }
+      return new Response("plain text", {
+        headers: { "content-type": "text/plain; charset=utf-8" },
+      });
+    });
+    const client = createGitHubRestClient({ ...baseOptions, fetch });
+
+    const textResponse = await client.requestRaw({ path: "/text" });
+    const binaryResponse = await client.requestRaw({ path: "/binary" });
+
+    expect(await textResponse.text()).toBe("plain text");
+    expect([...new Uint8Array(await binaryResponse.arrayBuffer())]).toEqual([0, 255, 42]);
+  });
+
+  it("handles 304 responses without attempting JSON decoding", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => new Response(null, { status: 304 }));
+    const client = createGitHubRestClient({ ...baseOptions, fetch });
+
+    const response = await client.request({ path: "/repos/a/b" });
+
+    expect(response.status).toBe(304);
+    expect(response.data).toBeUndefined();
+  });
+
+  it("sets the Node fetch duplex option for streaming request bodies", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async (_input, init) => {
+      expect(init?.duplex).toBe("half");
+      return Response.json({ accepted: true });
+    });
+    const client = createGitHubRestClient({ ...baseOptions, fetch });
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode("payload"));
+        controller.close();
+      },
+    });
+
+    await client.request({
+      method: "POST",
+      path: "/repos/a/b/releases/assets",
+      body: stream,
+    });
+
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
   it("serializes object bodies as JSON", async () => {
     const fetch = vi.fn<typeof globalThis.fetch>(async (_input, init) => {
       expect(init?.method).toBe("POST");
