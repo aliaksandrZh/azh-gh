@@ -654,3 +654,30 @@ export interface GitHubCommitCombinedStatus extends GitHubApiRecord {
   readonly commit_url: string;
   readonly url: string;
 }
+
+
+export interface GitHubPackage extends GitHubApiRecord {
+  readonly id: number;
+  readonly name: string;
+  readonly package_type: "npm" | "maven" | "rubygems" | "docker" | "nuget" | "container";
+  readonly owner?: GitHubApiRecord;
+  readonly repository?: GitHubApiRecord | null;
+  readonly version_count: number;
+  readonly visibility: "public" | "private" | "internal";
+  readonly url: string;
+  readonly created_at: string;
+  readonly updated_at: string;
+  readonly html_url: string;
+}
+
+export interface GitHubPackageVersion extends GitHubApiRecord {
+  readonly id: number;
+  readonly name: string;
+  readonly url: string;
+  readonly package_html_url: string;
+  readonly html_url: string;
+  readonly created_at: string;
+  readonly updated_at: string;
+  readonly description?: string | null;
+  readonly metadata?: GitHubApiRecord;
+}
