@@ -359,6 +359,13 @@ Email endpoints require the corresponding GitHub user/email permissions or class
 | `github_organization_get_membership` | `GET /orgs/{org}/memberships/{username}` | Built-in |
 | `github_organization_set_membership` | `PUT /orgs/{org}/memberships/{username}` | Built-in |
 | `github_organization_remove_membership` | `DELETE /orgs/{org}/memberships/{username}` | Built-in |
+| `github_organization_list_repositories` | `GET /orgs/{org}/repos` | Built-in |
+| `github_organization_list_invitations` | `GET /orgs/{org}/invitations` | Built-in |
+| `github_organization_create_invitation` | `POST /orgs/{org}/invitations` | Built-in |
+| `github_organization_cancel_invitation` | `DELETE /orgs/{org}/invitations/{invitation_id}` | Built-in |
+| `github_organization_get_membership` | `GET /orgs/{org}/memberships/{username}` | Built-in |
+| `github_organization_set_membership` | `PUT /orgs/{org}/memberships/{username}` | Built-in |
+| `github_organization_remove_membership` | `DELETE /orgs/{org}/memberships/{username}` | Built-in |
 
 Remaining organization work: permissioned public/private email resources, webhooks, enterprise administration, and additional repository settings.
 
