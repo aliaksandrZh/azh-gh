@@ -1,5 +1,3 @@
-import type { GitHubOperationRegistry } from "./operation-registry.ts";
-
 export interface GitHubRepositoryCoordinates {
   readonly owner: string;
   readonly repo: string;
@@ -32,4 +30,3 @@ export function encodeRepositoryPath(path: string): string {
   return path.split("/").map(segment => encodeURIComponent(segment)).join("/");
 }
 
-export type GitHubOperationRegistryReference = GitHubOperationRegistry;
