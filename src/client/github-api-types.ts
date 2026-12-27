@@ -108,6 +108,12 @@ export interface GitHubRestPaginationOptions<TPage, TItem>
   readonly getItems?: (page: TPage) => readonly TItem[];
 }
 
+export interface GitHubExternalDownloadRequest {
+  /** Signed URL returned by a trusted GitHub API response, such as an attestation bundle URL. */
+  readonly url: string | URL;
+  readonly signal?: AbortSignal;
+}
+
 export interface GitHubRestClient {
   request<TData = unknown>(
     request: GitHubRestRequest,
@@ -133,6 +139,12 @@ export interface GitHubRestClient {
    * External redirect hosts are validated and never receive GitHub credentials.
    */
   download(request: GitHubRestRequest): Promise<Response>;
+
+  /**
+   * Downloads a signed external URL without sending GitHub credentials.
+   * The initial URL and every redirect must use an allowed HTTPS download host.
+   */
+  downloadUrl(request: GitHubExternalDownloadRequest): Promise<Response>;
 
   paginate<TPage = unknown, TItem = unknown>(
     request: GitHubRestRequest,
