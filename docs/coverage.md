@@ -4,7 +4,7 @@ This document tracks the implementation coverage for the remote GitHub functiona
 
 **Implementation branch:** `task-1-github-api-mcp`
 
-**Coverage status:** 360 typed operations across 26 namespaces are implemented, including repository/organization rulesets, organization administration, and authenticated user email management. Generic REST/GraphQL remains available for untyped API operations. HTTP and MCP adapters are implemented over the same operation registry; CI has passed, while adapter test expansion and the full CLI/API coverage audit remain in progress.
+**Coverage status:** 372 typed operations across 26 namespaces are implemented, including repository/organization rulesets, organization administration, and authenticated user email management. Generic REST/GraphQL remains available for untyped API operations. HTTP and MCP adapters are implemented over the same operation registry; CI has passed, while adapter test expansion and the full CLI/API coverage audit remain in progress.
 
 ## Coverage levels
 
@@ -213,8 +213,9 @@ Credential storage and authentication flows, shell/browser/editor interaction, l
 | `github_actions_get_run_attempt` | `GET .../actions/runs/{run_id}/attempts/{attempt_number}` | Built-in |
 | `github_actions_list_jobs_for_run_attempt` | `GET .../actions/runs/{run_id}/attempts/{attempt_number}/jobs` | Built-in |
 | `github_actions_download_run_attempt_logs` | `GET .../actions/runs/{run_id}/attempts/{attempt_number}/logs` with safe redirect handling | Built-in |
+| `github_actions_download_job_logs` | `GET .../actions/jobs/{job_id}/logs` with safe redirect handling | Built-in |
 
-Actions now exposes 27 typed operations, including bounded watch/poll, attempt-specific metadata and jobs, credential-safe downloads, run/job reruns (with optional debug logging), run deletion, force cancellation, fork-run approval, and environment deployment approval. Rerunning one job also accepts the debugger flag. Generic REST remains available for documented Actions endpoints not yet typed.
+Actions now exposes 28 typed operations, including bounded watch/poll, attempt-specific metadata and jobs, credential-safe downloads, run/job reruns (with optional debug logging), run deletion, force cancellation, fork-run approval, and environment deployment approval. Rerunning one job also accepts the debugger flag. Generic REST remains available for documented Actions endpoints not yet typed.
 
 
 ### Gists
