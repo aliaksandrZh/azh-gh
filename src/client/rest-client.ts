@@ -15,6 +15,7 @@ import {
   GitHubConfigurationError,
   GitHubCredentialError,
   GitHubHttpError,
+  GitHubPaginationError,
   GitHubResponseError,
   GitHubTimeoutError,
   GitHubTransportError,
