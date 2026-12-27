@@ -200,7 +200,7 @@ async function handleRequest(
       path: `/${rawPath}`,
       query,
       headers,
-      ...(body === undefined ? {} : { body }),
+      ...(body === undefined ? {} : { body: new Uint8Array(body) }),
       signal,
     });
     await sendFetchResponse(response, upstream);
