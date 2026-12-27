@@ -4,7 +4,7 @@ A Node.js/TypeScript library that exposes GitHub functionality to consuming appl
 
 The consumer owns credentials, configuration, authorization of its callers, server lifecycle, and transport selection. This package is a dependency, not a daemon or a CLI executable.
 
-> **Implementation status:** WP-0 through WP-5 core collaboration operations are complete. WP-6 domain operations and WP-7 extended administration are in progress. The package currently exposes 335 typed operations across 23 namespaces. WP-8 HTTP and WP-9 MCP adapters are implemented and CI-verified; remaining work is adapter test expansion, coverage/security audit, package-consumer verification, and documentation/release completion.
+> **Implementation status:** WP-0 through WP-5 core collaboration operations are complete. WP-6 domain operations and WP-7 extended administration are in progress. The package currently exposes 344 typed operations across 24 namespaces. WP-8 HTTP and WP-9 MCP adapters are implemented and CI-verified; remaining work is adapter test expansion, coverage/security audit, package-consumer verification, and documentation/release completion.
 
 ## 1. Product goal
 
@@ -287,7 +287,7 @@ This inventory is the command-parity baseline from the GitHub CLI repository. Ev
 | `gh auth` remote-adjacent actions | Only operations that are actual remote GitHub API actions and do not manage consumer credentials; authentication/login/configuration itself is excluded |
 | `gh status` | Retrieve remote notifications, review requests, assigned issues/PRs, and related status data when supported |
 | `gh licenses` | Retrieve GitHub-hosted license metadata/choices where the command uses remote GitHub data |
-| `gh api`-reachable other domains | Typed repository/organization webhooks, notifications, deployments/statuses; generic REST/GraphQL for environments, checks, commits/statuses, packages, repository security and other documented resources |
+| `gh api`-reachable other domains | Typed repository/organization webhooks, notifications, deployments/statuses, environments and deployment branch policies; generic REST/GraphQL for checks, commits/statuses, packages, repository security and other documented resources |
 
 ### 7.1 Command-family verification checklist
 
@@ -848,7 +848,8 @@ Execute these work packages in order. Update the checkboxes and progress record 
 - [x] Notifications and thread subscriptions.
 - [x] Repository and organization Webhooks: 23 operations for CRUD, configuration, deliveries, redelivery, ping, and repository push-test.
 - [x] Deployments and deployment statuses: 7 operations for repository deployment creation/list/get/delete and status list/create/get.
-- [ ] Environments, checks, packages, and remaining REST/GraphQL domains required by coverage review.
+- [x] Environments and custom deployment branch policies: 9 operations for CRUD and branch policy lifecycle.
+- [ ] Check Runs, packages, and remaining REST/GraphQL domains required by coverage review.
 - [ ] Add explicit availability/permission tests and document preview/host limitations.
 
 **Exit criteria:** every remote gh command family is classified and either implemented as a typed operation or explicitly recorded as unavailable/unsupported with reason; generic REST/GraphQL still covers remaining API operations.
@@ -1078,7 +1079,7 @@ The generic REST and GraphQL clients are additional API access surfaces. The MCP
 
 ### Remaining work
 
-- Finish the unimplemented typed operations recorded as Planned in `docs/coverage.md`, especially classic Projects, asset uploads, additional org/user administration, attestations, environments, checks, and extended repo/issue/PR APIs.
+- Finish the unimplemented typed operations recorded as Planned in `docs/coverage.md`, especially classic Projects, asset uploads, additional org/user administration, attestations, Check Runs, and extended repo/issue/PR APIs.
 - Verify and complete HTTP/MCP adapter tests and run all checks on the latest branch head.
 - Audit operation coverage against the current `gh` remote command families and the current GitHub REST API inventory.
 - Finish security review, package consumer fixture, full documentation, and CI verification before the PR is considered complete.
