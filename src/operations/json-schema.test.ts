@@ -52,6 +52,38 @@ describe("GitHub JSON Schema validation", () => {
     );
   });
 
+  it("validates additional properties against their value schema", () => {
+    const issues = validateGitHubJsonSchema(
+      {
+        type: "object",
+        properties: {
+          query: {
+            type: "object",
+            additionalProperties: {
+              type: ["string", "number", "boolean"] as never,
+            },
+          },
+          headers: {
+            type: "object",
+            additionalProperties: { type: "string" },
+          },
+        },
+        required: ["query", "headers"],
+      },
+      {
+        query: { page: 2, state: "open", include: true },
+        headers: { accept: "application/json", "if-none-match": 42 },
+      },
+    );
+
+    expect(issues).toEqual([
+      {
+        path: "$.headers.if-none-match",
+        message: "Expected string, received number",
+      },
+    ]);
+  });
+
   it("rejects values with an incompatible root type", () => {
     expect(validateGitHubJsonSchema(schema, null)).toEqual([
       { path: "$", message: "Expected object, received null" },
