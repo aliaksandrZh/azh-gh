@@ -169,3 +169,13 @@ export type {
   GitHubTeam,
   GitHubUser,
 } from "./operations/github-domain-types.ts";
+
+export type {
+  GitHubSshKeysApi,
+  GitHubGpgKeysApi,
+} from "./operations/key/key.operations.ts";
+
+export type {
+  GitHubSshKey,
+  GitHubGpgKey,
+} from "./operations/github-domain-types.ts";
