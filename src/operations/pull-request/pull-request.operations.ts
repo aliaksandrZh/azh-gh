@@ -76,6 +76,35 @@ type PullRequestUpdateBranchInput = PullRequestIdentity & {
   readonly expected_head_sha?: string;
 };
 
+type PullRequestAutoMergeInput = PullRequestIdentity & {
+  readonly mergeMethod?: "MERGE" | "SQUASH" | "REBASE";
+  readonly expectedHeadSha?: string;
+  readonly commitHeadline?: string;
+  readonly commitBody?: string;
+  readonly includeStack?: boolean;
+  readonly authorEmail?: string;
+};
+
+type PullRequestAutoMergeToggleInput = PullRequestIdentity & {
+  readonly includeStack?: boolean;
+};
+
+type PullRequestRevertInput = PullRequestIdentity & {
+  readonly title?: string;
+  readonly body?: string;
+  readonly draft?: boolean;
+};
+
+type PullRequestCheckRunsInput = PullRequestIdentity & {
+  readonly check_name?: string;
+  readonly status?: "queued" | "in_progress" | "completed";
+  readonly filter?: "latest" | "all";
+  readonly per_page?: number;
+  readonly page?: number;
+};
+
+type PullRequestChecksInput = PullRequestIdentity;
+
 export interface GitHubPullRequestsApi {
   get(input: PullRequestIdentity, signal?: AbortSignal): Promise<GitHubPullRequest>;
   list(input: PullRequestListInput, signal?: AbortSignal): Promise<readonly GitHubPullRequest[]>;
@@ -94,6 +123,11 @@ export interface GitHubPullRequestsApi {
   markReadyForReview(input: PullRequestIdentity, signal?: AbortSignal): Promise<GitHubPullRequest>;
   convertToDraft(input: PullRequestIdentity, signal?: AbortSignal): Promise<GitHubPullRequest>;
   updateBranch(input: PullRequestUpdateBranchInput, signal?: AbortSignal): Promise<GitHubApiRecord>;
+  revert(input: PullRequestRevertInput, signal?: AbortSignal): Promise<GitHubPullRequest>;
+  enableAutoMerge(input: PullRequestAutoMergeInput, signal?: AbortSignal): Promise<GitHubApiRecord>;
+  disableAutoMerge(input: PullRequestAutoMergeToggleInput, signal?: AbortSignal): Promise<GitHubApiRecord>;
+  listCheckRuns(input: PullRequestCheckRunsInput, signal?: AbortSignal): Promise<GitHubApiRecord>;
+  getCommitStatus(input: PullRequestChecksInput, signal?: AbortSignal): Promise<GitHubApiRecord>;
 }
 
 const pullRequestIdentitySchema = objectInput(
@@ -614,6 +648,295 @@ const pullRequestOperations = [
       return response.data as GitHubApiRecord;
     },
   },
+  {
+    name: "github_pull_request_revert",
+    domain: "pull-request",
+    action: "revert",
+    description: "Create a new pull request that reverts the changes from a merged pull request.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        ...ownerRepoProperties,
+        pullRequestNumber: integerProperty("Merged pull request number."),
+        title: stringProperty("Optional revert pull request title."),
+        body: stringProperty("Optional revert pull request description.", 0),
+        draft: { type: "boolean", description: "Create the revert pull request as a draft." },
+      },
+      ["owner", "repo", "pullRequestNumber"],
+    ),
+    execute: async (
+      input: PullRequestRevertInput,
+      { github, signal },
+    ): Promise<GitHubPullRequest> => {
+      const current = await github.rest.request<{ node_id?: string }>({
+        path: pullRequestPath(input),
+        signal,
+      });
+      const nodeId = current.data?.node_id;
+      if (typeof nodeId !== "string" || nodeId === "") {
+        throw new GitHubGraphQLExecutionError(current.data ?? null, [{
+          message: "GitHub did not return the pull request node ID required for revert",
+        }]);
+      }
+      const result = await github.graphql.request<{
+        revertPullRequest?: { revertPullRequest?: GitHubPullRequest | null } | null;
+      }>({
+        query: `mutation RevertPullRequest(
+          $pullRequestId: ID!,
+          $title: String,
+          $body: String,
+          $draft: Boolean
+        ) {
+          revertPullRequest(input: {
+            pullRequestId: $pullRequestId,
+            title: $title,
+            body: $body,
+            draft: $draft
+          }) {
+            revertPullRequest {
+              id
+              number
+              title
+              state
+              html_url
+              draft
+              head { ref sha }
+              base { ref sha }
+            }
+          }
+        }`,
+        operationName: "RevertPullRequest",
+        variables: {
+          pullRequestId: nodeId,
+          ...(input.title === undefined ? {} : { title: input.title }),
+          ...(input.body === undefined ? {} : { body: input.body }),
+          ...(input.draft === undefined ? {} : { draft: input.draft }),
+        },
+        signal,
+      });
+      if (
+        result.errors.length > 0 ||
+        result.data?.revertPullRequest?.revertPullRequest == null
+      ) {
+        throw new GitHubGraphQLExecutionError(
+          result.data,
+          result.errors.length > 0
+            ? result.errors
+            : [{ message: "GitHub did not return the revert pull request" }],
+        );
+      }
+      return result.data.revertPullRequest.revertPullRequest;
+    },
+  },
+  {
+    name: "github_pull_request_enable_auto_merge",
+    domain: "pull-request",
+    action: "enable-auto-merge",
+    description: "Enable GitHub auto-merge for a pull request after required checks and reviews pass.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        ...ownerRepoProperties,
+        pullRequestNumber: integerProperty("Pull request number."),
+        mergeMethod: { type: "string", enum: ["MERGE", "SQUASH", "REBASE"] },
+        expectedHeadSha: stringProperty("Optional expected head commit SHA."),
+        commitHeadline: stringProperty("Optional merge commit headline.", 0),
+        commitBody: stringProperty("Optional merge commit body.", 0),
+        includeStack: { type: "boolean", description: "Enable auto-merge for the whole eligible stack." },
+        authorEmail: stringProperty("Optional email address for the merge commit."),
+      },
+      ["owner", "repo", "pullRequestNumber"],
+    ),
+    execute: async (
+      input: PullRequestAutoMergeInput,
+      { github, signal },
+    ): Promise<GitHubApiRecord> => {
+      const current = await github.rest.request<{ node_id?: string }>({
+        path: pullRequestPath(input),
+        signal,
+      });
+      const nodeId = current.data?.node_id;
+      if (typeof nodeId !== "string" || nodeId === "") {
+        throw new GitHubGraphQLExecutionError(current.data ?? null, [{
+          message: "GitHub did not return the pull request node ID required for auto-merge",
+        }]);
+      }
+      const result = await github.graphql.request<GitHubApiRecord>({
+        query: `mutation EnablePullRequestAutoMerge(
+          $pullRequestId: ID!,
+          $mergeMethod: PullRequestMergeMethod,
+          $expectedHeadOid: GitObjectID,
+          $commitHeadline: String,
+          $commitBody: String,
+          $includeStack: Boolean,
+          $authorEmail: String
+        ) {
+          enablePullRequestAutoMerge(input: {
+            pullRequestId: $pullRequestId,
+            mergeMethod: $mergeMethod,
+            expectedHeadOid: $expectedHeadOid,
+            commitHeadline: $commitHeadline,
+            commitBody: $commitBody,
+            includeStack: $includeStack,
+            authorEmail: $authorEmail
+          }) {
+            pullRequest {
+              id
+              autoMergeRequest { mergeMethod enabledAt }
+            }
+          }
+        }`,
+        operationName: "EnablePullRequestAutoMerge",
+        variables: {
+          pullRequestId: nodeId,
+          ...(input.mergeMethod === undefined ? {} : { mergeMethod: input.mergeMethod }),
+          ...(input.expectedHeadSha === undefined ? {} : { expectedHeadOid: input.expectedHeadSha }),
+          ...(input.commitHeadline === undefined ? {} : { commitHeadline: input.commitHeadline }),
+          ...(input.commitBody === undefined ? {} : { commitBody: input.commitBody }),
+          ...(input.includeStack === undefined ? {} : { includeStack: input.includeStack }),
+          ...(input.authorEmail === undefined ? {} : { authorEmail: input.authorEmail }),
+        },
+        signal,
+      });
+      if (result.errors.length > 0) {
+        throw new GitHubGraphQLExecutionError(result.data, result.errors);
+      }
+      return result.data as GitHubApiRecord;
+    },
+  },
+  {
+    name: "github_pull_request_disable_auto_merge",
+    domain: "pull-request",
+    action: "disable-auto-merge",
+    description: "Disable GitHub auto-merge for a pull request.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        ...ownerRepoProperties,
+        pullRequestNumber: integerProperty("Pull request number."),
+        includeStack: { type: "boolean", description: "Also disable auto-merge for the associated stack." },
+      },
+      ["owner", "repo", "pullRequestNumber"],
+    ),
+    execute: async (
+      input: PullRequestAutoMergeToggleInput,
+      { github, signal },
+    ): Promise<GitHubApiRecord> => {
+      const current = await github.rest.request<{ node_id?: string }>({
+        path: pullRequestPath(input),
+        signal,
+      });
+      const nodeId = current.data?.node_id;
+      if (typeof nodeId !== "string" || nodeId === "") {
+        throw new GitHubGraphQLExecutionError(current.data ?? null, [{
+          message: "GitHub did not return the pull request node ID required to disable auto-merge",
+        }]);
+      }
+      const result = await github.graphql.request<GitHubApiRecord>({
+        query: `mutation DisablePullRequestAutoMerge(
+          $pullRequestId: ID!,
+          $includeStack: Boolean
+        ) {
+          disablePullRequestAutoMerge(input: {
+            pullRequestId: $pullRequestId,
+            includeStack: $includeStack
+          }) {
+            pullRequest { id autoMergeRequest { mergeMethod } }
+          }
+        }`,
+        operationName: "DisablePullRequestAutoMerge",
+        variables: {
+          pullRequestId: nodeId,
+          ...(input.includeStack === undefined ? {} : { includeStack: input.includeStack }),
+        },
+        signal,
+      });
+      if (result.errors.length > 0) {
+        throw new GitHubGraphQLExecutionError(result.data, result.errors);
+      }
+      return result.data as GitHubApiRecord;
+    },
+  },
+  {
+    name: "github_pull_request_list_check_runs",
+    domain: "pull-request",
+    action: "list-check-runs",
+    description: "List check runs associated with the current head commit of a pull request.",
+    access: "read",
+    inputSchema: objectInput(
+      {
+        ...ownerRepoProperties,
+        pullRequestNumber: integerProperty("Pull request number."),
+        check_name: stringProperty("Optional check run name."),
+        status: { type: "string", enum: ["queued", "in_progress", "completed"] },
+        filter: { type: "string", enum: ["latest", "all"] },
+        per_page: integerProperty("Number of check runs per page.", 1),
+        page: integerProperty("Page number.", 1),
+      },
+      ["owner", "repo", "pullRequestNumber"],
+    ),
+    execute: async (
+      input: PullRequestCheckRunsInput,
+      { github, signal },
+    ): Promise<GitHubApiRecord> => {
+      const pullRequest = await github.rest.request<{ head?: { sha?: string } }>({
+        path: pullRequestPath(input),
+        signal,
+      });
+      const headSha = pullRequest.data?.head?.sha;
+      if (typeof headSha !== "string" || headSha === "") {
+        throw new GitHubGraphQLExecutionError(pullRequest.data ?? null, [{
+          message: "GitHub did not return the pull request head SHA required to list check runs",
+        }]);
+      }
+      const response = await github.rest.request<GitHubApiRecord>({
+        path: `${repositoryPath(input)}/commits/${encodeURIComponent(headSha)}/check-runs`,
+        query: {
+          ...(input.check_name === undefined ? {} : { check_name: input.check_name }),
+          ...(input.status === undefined ? {} : { status: input.status }),
+          ...(input.filter === undefined ? {} : { filter: input.filter }),
+          ...(input.per_page === undefined ? {} : { per_page: input.per_page }),
+          ...(input.page === undefined ? {} : { page: input.page }),
+        },
+        signal,
+      });
+      return response.data as GitHubApiRecord;
+    },
+  },
+  {
+    name: "github_pull_request_get_commit_status",
+    domain: "pull-request",
+    action: "get-commit-status",
+    description: "Get the combined commit status for the current head commit of a pull request.",
+    access: "read",
+    inputSchema: objectInput(
+      {
+        ...ownerRepoProperties,
+        pullRequestNumber: integerProperty("Pull request number."),
+      },
+      ["owner", "repo", "pullRequestNumber"],
+    ),
+    execute: async (
+      input: PullRequestChecksInput,
+      { github, signal },
+    ): Promise<GitHubApiRecord> => {
+      const pullRequest = await github.rest.request<{ head?: { sha?: string } }>({
+        path: pullRequestPath(input),
+        signal,
+      });
+      const headSha = pullRequest.data?.head?.sha;
+      if (typeof headSha !== "string" || headSha === "") {
+        throw new GitHubGraphQLExecutionError(pullRequest.data ?? null, [{
+          message: "GitHub did not return the pull request head SHA required to read commit status",
+        }]);
+      }
+      const response = await github.rest.request<GitHubApiRecord>({
+        path: `${repositoryPath(input)}/commits/${encodeURIComponent(headSha)}/status`,
+        signal,
+      });
+      return response.data as GitHubApiRecord;
+    },
+  },
 ] satisfies readonly GitHubOperationDefinition<never, unknown>[];
 
 export function registerPullRequestOperations(
@@ -662,5 +985,15 @@ export function registerPullRequestOperations(
       invoke("github_pull_request_convert_to_draft", input, signal),
     updateBranch: (input, signal) =>
       invoke("github_pull_request_update_branch", input, signal),
+    revert: (input, signal) =>
+      invoke("github_pull_request_revert", input, signal),
+    enableAutoMerge: (input, signal) =>
+      invoke("github_pull_request_enable_auto_merge", input, signal),
+    disableAutoMerge: (input, signal) =>
+      invoke("github_pull_request_disable_auto_merge", input, signal),
+    listCheckRuns: (input, signal) =>
+      invoke("github_pull_request_list_check_runs", input, signal),
+    getCommitStatus: (input, signal) =>
+      invoke("github_pull_request_get_commit_status", input, signal),
   };
 }
