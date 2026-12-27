@@ -293,3 +293,14 @@ export type {
   GitHubCheckSuite,
   GitHubCheckSuiteList,
 } from "./operations/github-domain-types.ts";
+
+export type {
+  GitHubCommitStatusesApi,
+  GitHubCommitStatusTarget,
+  GitHubCommitStatusCreateInput,
+  GitHubCommitStatusState,
+} from "./operations/status/status.operations.ts";
+export type {
+  GitHubCommitStatus,
+  GitHubCommitCombinedStatus,
+} from "./operations/github-domain-types.ts";
