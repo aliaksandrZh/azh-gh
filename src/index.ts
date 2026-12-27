@@ -179,3 +179,11 @@ export type {
   GitHubSshKey,
   GitHubGpgKey,
 } from "./operations/github-domain-types.ts";
+
+export type {
+  GitHubVariableScope,
+  GitHubVariableTarget,
+  GitHubVariablesApi,
+} from "./operations/variable/variable.operations.ts";
+
+export type { GitHubActionsVariable } from "./operations/github-domain-types.ts";
