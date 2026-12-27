@@ -34,6 +34,7 @@ import { registerEnvironmentsOperations } from "../operations/environment/enviro
 import { registerChecksOperations } from "../operations/check/check.operations.ts";
 import { registerCommitStatusesOperations } from "../operations/status/status.operations.ts";
 import { registerPackagesOperations } from "../operations/package/package.operations.ts";
+import { registerAttestationsOperations } from "../operations/attestation/attestation.operations.ts";
 
 /**
  * Creates one GitHub client bound to a single configured GitHub host.
@@ -81,6 +82,7 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
   const checks = registerChecksOperations(operations);
   const commitStatuses = registerCommitStatusesOperations(operations);
   const packages = registerPackagesOperations(operations);
+  const attestations = registerAttestationsOperations(operations);
 
   return {
     rest,
@@ -113,6 +115,7 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
     checks,
     commitStatuses,
     packages,
+    attestations,
     endpoints: {
       restBaseUrl: new URL(normalized.restBaseUrl),
       graphqlUrl: new URL(normalized.graphqlUrl),
