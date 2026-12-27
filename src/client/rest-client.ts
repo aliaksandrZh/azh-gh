@@ -43,9 +43,15 @@ export function createGitHubRestClient(options: GitHubClientOptions): GitHubRest
   const normalized = normalizeGitHubClientOptions(options);
 
   return {
-    request: request.bind(undefined, normalized),
-    requestRaw: requestRaw.bind(undefined, normalized),
-    paginate: paginate.bind(undefined, normalized),
+    request<TData = unknown>(input) {
+      return request<TData>(normalized, input);
+    },
+    requestRaw(input) {
+      return requestRaw(normalized, input);
+    },
+    paginate<TPage = unknown, TItem = unknown>(input, paginationOptions) {
+      return paginate<TPage, TItem>(normalized, input, paginationOptions);
+    },
   };
 }
 
@@ -104,7 +110,10 @@ async function requestRaw(
       ? AbortSignal.any([input.signal, timeoutSignal])
       : timeoutSignal;
 
-    signal.throwIfAborted();
+    if (signal.aborted) {
+      if (input.signal?.aborted) throw new GitHubAbortError();
+      throw new GitHubTimeoutError(options.timeoutMs);
+    }
 
     let response: Response;
     try {
@@ -164,7 +173,7 @@ async function paginate<TPage, TItem>(
   validatePaginationBounds(maxPages, maxItems);
 
   const items: TItem[] = [];
-  let pageRequest = { ...input, method: input.method ?? "GET" as const };
+  let pageRequest: GitHubRestRequest = { ...input, method: input.method ?? "GET" };
   let pages = 0;
   let nextUrl: string | null = null;
 
