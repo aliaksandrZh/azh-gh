@@ -4,7 +4,7 @@ A Node.js/TypeScript library that exposes GitHub functionality to consuming appl
 
 The consumer owns credentials, configuration, authorization of its callers, server lifecycle, and transport selection. This package is a dependency, not a daemon or a CLI executable.
 
-> **Implementation status:** WP-0 through WP-5 core collaboration operations are complete. WP-6 domain operations and WP-7 extended administration are in progress. The package currently exposes 256 typed operations across 18 namespaces. WP-8 HTTP and WP-9 MCP adapters are implemented and CI-verified; remaining work is adapter test expansion, coverage/security audit, package-consumer verification, and documentation/release completion.
+> **Implementation status:** WP-0 through WP-5 core collaboration operations are complete. WP-6 domain operations and WP-7 extended administration are in progress. The package currently exposes 261 typed operations across 18 namespaces. WP-8 HTTP and WP-9 MCP adapters are implemented and CI-verified; remaining work is adapter test expansion, coverage/security audit, package-consumer verification, and documentation/release completion.
 
 ## 1. Product goal
 
@@ -828,8 +828,8 @@ Execute these work packages in order. Update the checkboxes and progress record 
 
 ### WP-7 — Typed domain operations, batch C (administration and extended API)
 
-- [x] Users and organizations: current user/public user lookup, organization list/get/members/repos/invitations, team list/get/members/repos, team membership get/add/remove, and organization membership get/set/remove.
-- [ ] Users/organizations remaining: public/private emails where permissioned, org webhooks and enterprise admin endpoints, and repository settings not covered by the current typed surface.
+- [x] Users and organizations: current user/public user lookup, authenticated email list/add/delete and primary visibility management, organization list/get/members/repos/invitations, team list/get/members/repos, team membership get/add/remove, and organization membership get/set/remove.
+- [ ] Users/organizations remaining: org webhooks and enterprise admin endpoints, and repository settings not covered by the current typed surface.
 - [x] Actions Variables: list/get/set/delete at repository, organization, and environment scopes.
 - [ ] Actions Secrets: list/get/delete metadata and set with GitHub public-key sealed-box encryption; never store or return plaintext.
 - [x] SSH and GPG public keys: list/add/delete for the authenticated account.
@@ -1022,7 +1022,7 @@ Update this table and the work-package checkboxes in the same PR whenever a work
 | WP-10 Coverage audit/gap closure | Not started | |
 | WP-11 Documentation/package/final verification | Not started | |
 
-**Current implementation point:** the package exposes 256 typed operations across 18 namespaces, including repositories, issues, pull requests, reviews, search, Actions, Gists, Releases, Discussions, Projects V2, users, organizations/teams, keys, variables, labels, milestones, and rulesets. WP-6 and WP-7 still have documented typed-operation gaps. WP-8 HTTP and WP-9 MCP adapters are implemented; the latest CI run passed typecheck, all tests, build, and generated-output checks. WP-10 coverage/security audit and WP-11 package/documentation delivery remain. Keep implementation changes in `task-1-github-api-mcp` and keep the PR targeting `main`.
+**Current implementation point:** the package exposes 261 typed operations across 18 namespaces, including repositories, issues, pull requests, reviews, search, Actions, Gists, Releases, Discussions, Projects V2, users, organizations/teams, keys, variables, labels, milestones, and rulesets. WP-6 and WP-7 still have documented typed-operation gaps. WP-8 HTTP and WP-9 MCP adapters are implemented; the latest CI run passed typecheck, all tests, build, and generated-output checks. WP-10 coverage/security audit and WP-11 package/documentation delivery remain. Keep implementation changes in `task-1-github-api-mcp` and keep the PR targeting `main`.
 
 ## 20. Development
 
@@ -1043,7 +1043,7 @@ This section is the current implementation handoff snapshot. The detailed work-p
 | Reviews | 13 | `github.reviews` |
 | Search | 6 | `github.search` |
 | Actions | 16 | `github.actions` |
-| Users | 2 | `github.users` |
+| Users | 7 | `github.users` |
 | Organizations/teams | 17 | `github.organizations` |
 | SSH keys | 3 | `github.sshKeys` |
 | GPG keys | 3 | `github.gpgKeys` |
@@ -1055,9 +1055,9 @@ This section is the current implementation handoff snapshot. The detailed work-p
 | Discussions | 15 | `github.discussions` |
 | Projects V2 | 22 | `github.projects` |
 | Rulesets | 5 | `github.rulesets` |
-| **Total built-in operations** | **249** | **18 namespaces** |
+| **Total built-in operations** | **261** | **18 namespaces** |
 
-The generic REST and GraphQL clients are additional API access surfaces. The MCP catalog exposes all 249 built-in operations plus `github_rest_request` and `github_graphql_query`.
+The generic REST and GraphQL clients are additional API access surfaces. The MCP catalog exposes all 261 built-in operations plus `github_rest_request` and `github_graphql_query`.
 
 ### Adapter implementation
 
