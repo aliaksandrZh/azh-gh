@@ -85,16 +85,16 @@ describe("GitHub REST client", () => {
   });
 
   it("obtains the token from the provider for each request", async () => {
-    const tokenProvider = vi.fn(async () => `token-${tokenProvider.mock.calls.length}`);
+    const tokenProvider = vi.fn(async () => `token-${tokenProvider.mock.calls.length + 1}`);
     const fetch = vi.fn<typeof globalThis.fetch>(async (_input, init) => {
       return Response.json({ authorization: new Headers(init?.headers).get("authorization") });
     });
     const client = createGitHubRestClient({
-      ...baseOptions,
-      token: undefined,
       tokenProvider,
+      endpoints: baseOptions.endpoints,
+      retry: false,
       fetch,
-    } as never);
+    });
 
     const first = await client.request<{ authorization: string }>({ path: "/user" });
     const second = await client.request<{ authorization: string }>({ path: "/user" });
@@ -116,8 +116,12 @@ describe("GitHub REST client", () => {
     );
     const client = createGitHubRestClient({ ...baseOptions, fetch });
 
-    await expect(client.request({ path: "/repos/a/b/issues", method: "POST" })).rejects.toMatchObject({
-      constructor: GitHubHttpError,
+    const error = await client
+      .request({ path: "/repos/a/b/issues", method: "POST" })
+      .catch(value => value);
+
+    expect(error).toBeInstanceOf(GitHubHttpError);
+    expect(error).toMatchObject({
       status: 422,
       requestId: "request-2",
       validationErrors: [{ resource: "Issue", field: "title", code: "missing" }],
@@ -252,10 +256,10 @@ describe("GitHub REST client", () => {
     );
     const client = createGitHubRestClient({ ...baseOptions, fetch });
 
-    await expect(client.request({ path: "/user" })).rejects.toSatisfy(error => {
-      expect(String(error)).not.toContain("consumer-token");
-      return true;
-    });
+    const error = await client.request({ path: "/user" }).catch(value => value);
+
+    expect(error).toBeInstanceOf(GitHubHttpError);
+    expect(String(error)).not.toContain("consumer-token");
   });
 
   it("does not include a token in provider failures", async () => {
@@ -269,7 +273,9 @@ describe("GitHub REST client", () => {
       fetch: vi.fn<typeof globalThis.fetch>(),
     });
 
-    await expect(client.request({ path: "/user" })).rejects.toBeInstanceOf(GitHubCredentialError);
-    await expect(client.request({ path: "/user" })).rejects.not.toThrow("consumer-token");
+    const error = await client.request({ path: "/user" }).catch(value => value);
+
+    expect(error).toBeInstanceOf(GitHubCredentialError);
+    expect(String(error)).not.toContain("consumer-token");
   });
 });
