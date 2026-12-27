@@ -60,7 +60,7 @@ function variablePath(input: VariableIdentity): string {
 }
 
 const variableTargetProperties = {
-  scope: { type: "string", enum: ["repository", "organization", "environment"] },
+  scope: { type: "string" as const, enum: ["repository", "organization", "environment"] },
   owner: stringProperty("Repository owner or organization login."),
   repo: stringProperty("Repository name for repository/environment scope."),
   environment: stringProperty("Environment name for environment scope."),
