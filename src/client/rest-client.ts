@@ -69,7 +69,7 @@ async function request<TData>(
   if (response.status !== 204 && response.status !== 205 && response.status !== 304 && input.method !== "HEAD") {
     const contentType = response.headers.get("content-type") ?? "";
     if (!isJsonContentType(contentType)) {
-      await response.body?.cancel();
+      await response.body?.cancel().catch(() => undefined);
       throw new GitHubResponseError(response.status, requestId);
     }
     try {
@@ -150,7 +150,7 @@ async function requestRawInternal(
       }
       if (retry !== false && retrySafe && attempt < maxRetries) {
         await waitBeforeRetry(retry, attempt, null, signal).catch(waitError => {
-          throw getAbortError(input, timeoutSignal) ?? waitError;
+          throw getAbortError(input, timeoutSignal, options.timeoutMs) ?? waitError;
         });
         attempt += 1;
         continue;
@@ -158,9 +158,17 @@ async function requestRawInternal(
       throw new GitHubTransportError(method, url.toString());
     }
 
-    if (response.ok || response.status === 304) return response;
+    if (response.ok || response.status === 304) {
+      return { response, timeoutSignal };
+    }
 
-    const error = await createHttpError(response, method, url);
+    let error: GitHubHttpError;
+    try {
+      error = await createHttpError(response, method, url);
+    } catch (readError) {
+      throw getAbortError(input, timeoutSignal, options.timeoutMs) ??
+        new GitHubTransportError(method, url.toString());
+    }
     if (
       retry !== false &&
       retrySafe &&
@@ -170,7 +178,7 @@ async function requestRawInternal(
       const delayMs = calculateRetryDelay(retry, attempt, error);
       if (delayMs !== null) {
         await waitBeforeRetry(retry, attempt, delayMs, signal).catch(error => {
-          throw getAbortError(input, timeoutSignal) ?? error;
+          throw getAbortError(input, timeoutSignal, options.timeoutMs) ?? error;
         });
         attempt += 1;
         continue;
