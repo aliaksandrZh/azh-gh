@@ -103,11 +103,11 @@ export interface GitHubPackagesApi {
   readonly user: GitHubPackageScopeApi<GitHubUserPackageTarget>;
 }
 
-type PackageScope = "organization" | "authenticatedUser" | "user";
+type PackageScope = "organization" | "authenticated_user" | "user";
 type PackageInput = Record<string, unknown>;
 
 function scopeSlug(scope: PackageScope): string {
-  return scope === "authenticated_user" ? "authenticated_user" : scope;
+  return scope;
 }
 
 function scopePath(scope: PackageScope, input: PackageInput): string {
