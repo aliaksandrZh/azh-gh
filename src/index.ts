@@ -92,3 +92,10 @@ export type {
   GitHubPullRequestFile,
   GitHubPullRequestReview,
 } from "./operations/github-domain-types.ts";
+
+export type { GitHubReviewsApi } from "./operations/review/review.operations.ts";
+
+export type {
+  GitHubReviewComment,
+  GitHubReviewThread,
+} from "./operations/github-domain-types.ts";
