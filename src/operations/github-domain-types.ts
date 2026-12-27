@@ -681,3 +681,30 @@ export interface GitHubPackageVersion extends GitHubApiRecord {
   readonly description?: string | null;
   readonly metadata?: GitHubApiRecord;
 }
+
+
+export interface GitHubAttestation extends GitHubApiRecord {
+  readonly repository_id: number;
+  readonly bundle_url: string;
+  readonly initiator: string;
+}
+
+export interface GitHubAttestationList extends GitHubApiRecord {
+  readonly attestations: readonly GitHubAttestation[];
+}
+
+export interface GitHubAttestationCreated extends GitHubApiRecord {
+  readonly id: number;
+}
+
+export interface GitHubAttestationRepository extends GitHubApiRecord {
+  readonly id: number;
+  readonly name: string;
+  readonly full_name?: string;
+}
+
+export interface GitHubSigstoreBundle extends GitHubApiRecord {
+  readonly mediaType: string;
+  readonly verificationMaterial: GitHubApiRecord;
+  readonly dsseEnvelope: GitHubApiRecord;
+}
