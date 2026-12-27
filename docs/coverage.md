@@ -4,7 +4,7 @@ This document tracks the implementation coverage for the remote GitHub functiona
 
 **Implementation branch:** `task-1-github-api-mcp`
 
-**Coverage status:** 249 typed operations across 18 namespaces are implemented, including the repository/organization rulesets domain. Generic REST/GraphQL remains available for untyped API operations. HTTP and MCP adapters are implemented over the same operation registry; CI has passed, while adapter test expansion and the full CLI/API coverage audit remain in progress.
+**Coverage status:** 256 typed operations across 18 namespaces are implemented, including the repository/organization rulesets domain. Generic REST/GraphQL remains available for untyped API operations. HTTP and MCP adapters are implemented over the same operation registry; CI has passed, while adapter test expansion and the full CLI/API coverage audit remain in progress.
 
 ## Coverage levels
 
@@ -347,8 +347,15 @@ Remaining user work: permissioned email/profile resources where required by comm
 | `github_organization_get_team_membership` | `GET /orgs/{org}/teams/{team_slug}/memberships/{username}` | Built-in |
 | `github_organization_add_team_member` | `PUT /orgs/{org}/teams/{team_slug}/memberships/{username}` | Built-in |
 | `github_organization_remove_team_member` | `DELETE /orgs/{org}/teams/{team_slug}/memberships/{username}` | Built-in |
+| `github_organization_list_repositories` | `GET /orgs/{org}/repos` | Built-in |
+| `github_organization_list_invitations` | `GET /orgs/{org}/invitations` | Built-in |
+| `github_organization_create_invitation` | `POST /orgs/{org}/invitations` | Built-in |
+| `github_organization_cancel_invitation` | `DELETE /orgs/{org}/invitations/{invitation_id}` | Built-in |
+| `github_organization_get_membership` | `GET /orgs/{org}/memberships/{username}` | Built-in |
+| `github_organization_set_membership` | `PUT /orgs/{org}/memberships/{username}` | Built-in |
+| `github_organization_remove_membership` | `DELETE /orgs/{org}/memberships/{username}` | Built-in |
 
-Remaining organization work: organization invitations/membership lifecycle, repository listing/settings, and administrative endpoints requiring additional permissions.
+Remaining organization work: permissioned public/private email resources, webhooks, enterprise administration, and additional repository settings.
 
 
 ### SSH keys
