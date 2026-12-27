@@ -148,7 +148,7 @@ All GitHub REST methods and relative paths can be called through `github.rest.re
 | `gh pr` | Core PR lifecycle/merge/reviews/diff/reviewer operations built-in; remaining subcommands pending |
 | `gh discussion` | Generic API only; typed operations planned in WP-6 |
 | `gh gist` | Generic API only; typed operations planned in WP-6 |
-| `gh project` | Generic API only; typed operations planned in WP-6 |
+| `gh project` | Typed Projects V2 GraphQL lifecycle and item/field operations; Projects (classic) is retired and not implemented |
 | `gh release` | Typed release CRUD and asset list/upload/download/delete |
 | `gh run` / `gh workflow` | Generic API only; typed operations planned in WP-6 |
 | `gh search` | Generic API only; typed operations planned in WP-6 |
@@ -295,7 +295,7 @@ Discussion comment editing/deletion and reaction listing/removal are now impleme
 | `github_project_copy` | GraphQL `copyProjectV2` mutation | Built-in |
 | `github_project_mark_as_template` / `github_project_unmark_as_template` | GraphQL project template mutations | Built-in |
 
-Remaining Project work: classic Projects compatibility, views/status updates, team linking/collaborator administration, and additional project workflow metadata.
+Remaining Project V2 work: project views/status updates, team linking/collaborator administration, and additional project workflow metadata. Projects (classic) REST API was sunset on April 1, 2025 and is excluded.
 
 
 ## Adapter coverage status
@@ -646,3 +646,12 @@ The `github.checks` namespace covers check-run and check-suite reads, writes, an
 | `github_commit_status_create` | `POST /repos/{owner}/{repo}/statuses/{sha}` | Built-in |
 
 The legacy Commit Status API remains separate from Checks. It supports the four states `error`, `failure`, `pending`, and `success`, and is available to repository tokens with Commit statuses read/write permission.
+
+
+### Retired GitHub APIs
+
+| API family | State | Coverage decision |
+|---|---|---|
+| Projects (classic) REST API | Sunset April 1, 2025 on GitHub.com | Excluded. The current `gh project` command family uses Projects V2; its supported remote operations are exposed through the typed GraphQL `github.projects` namespace. |
+
+The old Classic Projects REST routes and their GraphQL schema were removed by GitHub. They must not be reintroduced as planned typed functionality. See GitHub's [Projects (classic) sunset notice](https://github.blog/changelog/2024-05-23-sunset-notice-projects-classic/).
