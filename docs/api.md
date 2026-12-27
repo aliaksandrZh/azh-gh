@@ -529,7 +529,38 @@ const exportStatus = await github.codespaces.export({
 });
 ```
 
-The client also exposes update/delete/get, machine types for an existing codespace, default creation attributes, devcontainer permission checks, export status, and publishing an unpublished codespace. Delete is classified as destructive. These are remote API calls; the consumer remains responsible for authorization and any local orchestration.
+The client also exposes update/delete/get, machine types for an existing codespace, default creation attributes, devcontainer permission checks, export status, and publishing an unpublished codespace. Organization administration is available through `listForOrganization`, `listForOrganizationMember`, `setOrganizationAccess`, `addOrganizationAccessUsers`, `removeOrganizationAccessUsers`, `stopOrganizationMemberCodespace`, and `deleteOrganizationMemberCodespace`:
+
+```ts
+const billedCodespaces = await github.codespaces.listForOrganization({
+  organization: "octo-org",
+  per_page: 50,
+});
+
+await github.codespaces.setOrganizationAccess({
+  organization: "octo-org",
+  visibility: "selected_members",
+  selectedUsernames: ["octocat", "hubot"],
+});
+
+await github.codespaces.addOrganizationAccessUsers({
+  organization: "octo-org",
+  usernames: ["new-member"],
+});
+
+const memberCodespaces = await github.codespaces.listForOrganizationMember({
+  organization: "octo-org",
+  username: "octocat",
+});
+
+await github.codespaces.stopOrganizationMemberCodespace({
+  organization: "octo-org",
+  username: "octocat",
+  codespaceName: memberCodespaces.codespaces[0]!.name,
+});
+```
+
+Organization management requires the documented organization Codespaces permissions; classic PATs need `admin:org`. Removal of user access and deletion of a member's codespace are classified as destructive operations. Delete is classified as destructive. These are remote API calls; the consumer remains responsible for authorization and any local orchestration.
 
 SSH/session attachment, editor launch, and local port forwarding are not REST operations and are not implemented here. Codespace logs and remote port visibility/configuration remain explicit coverage gaps rather than implied functionality.
 
