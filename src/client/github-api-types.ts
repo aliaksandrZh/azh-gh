@@ -174,6 +174,7 @@ export interface GitHubGraphQLClient {
 }
 
 import type { GitHubCodespacesApi } from "../operations/codespace/codespace.operations.ts";
+import type { GitHubNotificationsApi } from "../operations/notification/notification.operations.ts";
 import type { GitHubRulesetsApi } from "../operations/ruleset/ruleset.operations.ts";
 import type { GitHubSecretsApi } from "../operations/secret/secret.operations.ts";
 
@@ -201,6 +202,7 @@ export interface GitHubClient {
   readonly rulesets: GitHubRulesetsApi;
   readonly secrets: GitHubSecretsApi;
   readonly codespaces: GitHubCodespacesApi;
+  readonly notifications: GitHubNotificationsApi;
   readonly endpoints: Readonly<{
     restBaseUrl: URL;
     graphqlUrl: URL;
