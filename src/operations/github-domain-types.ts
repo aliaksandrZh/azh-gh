@@ -431,3 +431,56 @@ export interface GitHubCodespaceExport extends GitHubApiRecord {
   readonly sha?: string;
   readonly export_url?: string;
 }
+
+
+export interface GitHubWebhookConfig extends GitHubApiRecord {
+  readonly url: string;
+  readonly content_type?: "json" | "form" | string;
+  readonly insecure_ssl?: "0" | "1" | string;
+  readonly secret?: string;
+  readonly username?: string;
+}
+
+export interface GitHubWebhook extends GitHubApiRecord {
+  readonly id: number;
+  readonly name: "web" | string;
+  readonly active: boolean;
+  readonly events: readonly string[];
+  readonly config: GitHubWebhookConfig;
+  readonly type?: "Repository" | "Organization" | string;
+  readonly url: string;
+  readonly test_url?: string;
+  readonly ping_url?: string;
+  readonly deliveries_url?: string;
+  readonly created_at?: string;
+  readonly updated_at?: string;
+  readonly last_response?: {
+    readonly code?: number | null;
+    readonly status?: string | null;
+    readonly message?: string | null;
+  } | null;
+}
+
+export interface GitHubWebhookDelivery extends GitHubApiRecord {
+  readonly id: number;
+  readonly guid: string;
+  readonly delivered_at: string;
+  readonly redelivery: boolean;
+  readonly duration: number;
+  readonly status?: string;
+  readonly status_code?: number;
+  readonly event: string;
+  readonly action?: string;
+  readonly installation_id?: number;
+  readonly repository_id?: number;
+  readonly throttled_at?: string | null;
+  readonly url?: string;
+  readonly request?: {
+    readonly headers: Readonly<Record<string, string>>;
+    readonly payload: unknown;
+  };
+  readonly response?: {
+    readonly headers: Readonly<Record<string, string>>;
+    readonly payload: unknown;
+  };
+}
