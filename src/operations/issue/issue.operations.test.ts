@@ -234,11 +234,122 @@ describe("GitHub issue operations", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it("transfers an issue to a new repository owner", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
+      expect(String(input)).toBe(
+        "https://api.example.test/api/v3/repos/octo-org/octo-repo/issues/42/transfer",
+      );
+      expect(init?.method).toBe("POST");
+      expect(JSON.parse(String(init?.body))).toEqual({
+        new_owner: "new-org",
+        new_repository_name: "new-repo",
+      });
+      return new Response(null, { status: 202 });
+    });
+    const github = createGitHubClient({ ...options, fetch });
+
+    await expect(
+      github.issues.transfer({
+        owner: "octo-org",
+        repo: "octo-repo",
+        issueNumber: 42,
+        new_owner: "new-org",
+        new_repository_name: "new-repo",
+      }),
+    ).resolves.toBeUndefined();
+  });
+
+  it("pins and unpins issues through GraphQL node IDs", async () => {
+    const operations: string[] = [];
+    const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
+      const url = new URL(String(input));
+      if (url.pathname.endsWith("/issues/43")) {
+        return Response.json({ node_id: "ISSUE_NODE_43" });
+      }
+
+      const payload = JSON.parse(String(init?.body)) as {
+        query: string;
+        variables: { issueId: string };
+      };
+      operations.push(payload.query);
+      expect(payload.variables.issueId).toBe("ISSUE_NODE_43");
+      return Response.json({
+        data: {
+          [payload.query.includes("pinIssue") ? "pinIssue" : "unpinIssue"]: {
+            issue: { id: "ISSUE_NODE_43", isPinned: payload.query.includes("pinIssue") },
+          },
+        },
+      });
+    });
+    const github = createGitHubClient({ ...options, fetch });
+    const identity = { owner: "octo-org", repo: "octo-repo", issueNumber: 43 };
+
+    const pinned = await github.issues.pin(identity);
+    const unpinned = await github.issues.unpin(identity);
+
+    expect(pinned).toMatchObject({ pinIssue: { issue: { isPinned: true } } });
+    expect(unpinned).toMatchObject({ unpinIssue: { issue: { isPinned: false } } });
+    expect(operations).toHaveLength(2);
+    expect(fetch).toHaveBeenCalledTimes(4);
+  });
+
+  it("creates and updates milestones, including clearing a due date", async () => {
+    const bodies: unknown[] = [];
+    const fetch = vi.fn<typeof globalThis.fetch>(async (_input, init) => {
+      if (init?.body !== undefined) bodies.push(JSON.parse(String(init.body)));
+      return Response.json({ number: 7, title: "Milestone" });
+    });
+    const github = createGitHubClient({ ...options, fetch });
+
+    await github.issues.createMilestone({
+      owner: "octo-org",
+      repo: "octo-repo",
+      title: "Milestone",
+      description: "Release milestone",
+      due_on: "2027-01-31T00:00:00Z",
+    });
+    await github.issues.updateMilestone({
+      owner: "octo-org",
+      repo: "octo-repo",
+      milestoneNumber: 7,
+      due_on: null,
+    });
+
+    expect(bodies).toEqual([
+      {
+        title: "Milestone",
+        description: "Release milestone",
+        due_on: "2027-01-31T00:00:00Z",
+      },
+      { due_on: null },
+    ]);
+  });
+
+  it("deletes an issue reaction using the issue-scoped endpoint", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
+      expect(String(input)).toBe(
+        "https://api.example.test/api/v3/repos/octo-org/octo-repo/issues/44/reactions/99",
+      );
+      expect(init?.method).toBe("DELETE");
+      return new Response(null, { status: 204 });
+    });
+    const github = createGitHubClient({ ...options, fetch });
+
+    await github.issues.deleteReaction({
+      owner: "octo-org",
+      repo: "octo-repo",
+      issueNumber: 44,
+      reactionId: 99,
+    });
+  });
+
   it("registers issue operations with correct destructive classifications", () => {
     const github = createGitHubClient(options);
 
     expect(github.operations.get("github_issue_delete")?.access).toBe("destructive");
     expect(github.operations.get("github_issue_delete_comment")?.access).toBe("destructive");
     expect(github.operations.get("github_issue_add_labels")?.access).toBe("write");
+    expect(github.operations.get("github_issue_delete_milestone")?.access).toBe("destructive");
+    expect(github.operations.get("github_issue_pin")?.access).toBe("write");
   });
 });
