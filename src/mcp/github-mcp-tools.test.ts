@@ -59,7 +59,8 @@ describe("GitHub MCP tools", () => {
 
     expect(result.isError).toBeUndefined();
     expect(result.structuredContent).toMatchObject({
-      data: { number: 11, title: "MCP issue" },
+      number: 11,
+      title: "MCP issue",
     });
     expect(fetch).toHaveBeenCalledOnce();
   });
@@ -83,7 +84,7 @@ describe("GitHub MCP tools", () => {
     });
 
     expect(result.structuredContent).toMatchObject({
-      data: { full_name: "octo-org/octo-repo" },
+      full_name: "octo-org/octo-repo",
     });
   });
 
