@@ -1,4 +1,5 @@
 import type { GitHubOperationDefinition } from "../operation.ts";
+import type { GitHubJsonSchema } from "../json-schema.ts";
 import { GitHubOperationRegistry } from "../operation-registry.ts";
 import {
   integerProperty,
@@ -138,7 +139,9 @@ function packageVersionPath(
   return `${packagePath(scope, input)}/versions/${versionId}`;
 }
 
-function scopeSchemaProperties(scope: PackageScope): Record<string, unknown> {
+function scopeSchemaProperties(
+  scope: PackageScope,
+): Readonly<Record<string, GitHubJsonSchema>> {
   if (scope === "organization") {
     return { organization: stringProperty("Organization login.") };
   }
@@ -414,7 +417,7 @@ export function registerPackagesOperations(
     signal,
   );
 
-  function createScopeApi<TTarget>(
+  function createScopeApi<TTarget extends object>(
     scope: PackageScope,
   ): GitHubPackageScopeApi<TTarget> {
     const prefix = `github_package_${scope}`;
