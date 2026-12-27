@@ -41,6 +41,7 @@ export {
   GitHubGraphQLExecutionError,
   GitHubPaginationError,
   GitHubResponseError,
+  GitHubRedirectError,
   GitHubTimeoutError,
   GitHubTransportError,
 } from "./client/github-errors.ts";
