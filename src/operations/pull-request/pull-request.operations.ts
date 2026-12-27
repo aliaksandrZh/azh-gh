@@ -1,3 +1,4 @@
+import { GitHubGraphQLExecutionError } from "../../client/github-errors.ts";
 import type { GitHubOperationDefinition } from "../operation.ts";
 import { GitHubOperationRegistry } from "../operation-registry.ts";
 import {
@@ -527,8 +528,16 @@ const pullRequestOperations = [
         variables: { pullRequestId: nodeId },
         signal,
       });
-      if (result.errors.length > 0) {
-        throw new Error(result.errors.map(error => error.message).join("; "));
+      if (
+        result.errors.length > 0 ||
+        result.data?.markPullRequestReadyForReview?.pullRequest == null
+      ) {
+        throw new GitHubGraphQLExecutionError(
+          result.data,
+          result.errors.length > 0
+            ? result.errors
+            : [{ message: "GitHub did not confirm the pull request ready transition" }],
+        );
       }
       return { ...(pullRequest.data as GitHubPullRequest), draft: false };
     },
@@ -562,8 +571,16 @@ const pullRequestOperations = [
         variables: { pullRequestId: nodeId },
         signal,
       });
-      if (result.errors.length > 0) {
-        throw new Error(result.errors.map(error => error.message).join("; "));
+      if (
+        result.errors.length > 0 ||
+        result.data?.convertPullRequestToDraft?.pullRequest == null
+      ) {
+        throw new GitHubGraphQLExecutionError(
+          result.data,
+          result.errors.length > 0
+            ? result.errors
+            : [{ message: "GitHub did not confirm the draft transition" }],
+        );
       }
       return { ...(pullRequest.data as GitHubPullRequest), draft: true };
     },
