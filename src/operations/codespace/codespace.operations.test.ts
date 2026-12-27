@@ -27,131 +27,7 @@ const codespace = {
 
 afterEach(() => {
   vi.restoreAllMocks();
-  it("manages organization Codespaces access and member lifecycle", async () => {
-    const calls: Array<{
-      path: string;
-      method: string;
-      query: string;
-      body?: unknown;
-    }> = [];
-    const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
-      const url = new URL(String(input));
-      const method = init?.method ?? "GET";
-      calls.push({
-        path: url.pathname,
-        method,
-        query: url.search,
-        ...(init?.body === undefined ? {} : { body: JSON.parse(String(init.body)) }),
-      });
 
-      if (method === "GET") {
-        return Response.json({ total_count: 1, codespaces: [codespace] });
-      }
-      if (method === "POST" && url.pathname.endsWith("/stop")) {
-        return Response.json(codespace);
-      }
-      if (method === "DELETE" && url.pathname.includes("/members/")) {
-        return new Response(null, { status: 202 });
-      }
-      return new Response(null, { status: 204 });
-    });
-    const github = createGitHubClient({ ...options, fetch });
-
-    const organizationCodespaces = await github.codespaces.listForOrganization({
-      organization: "octo-org",
-      per_page: 50,
-      page: 2,
-    });
-    const memberCodespaces = await github.codespaces.listForOrganizationMember({
-      organization: "octo-org",
-      username: "octocat",
-    });
-    await github.codespaces.setOrganizationAccess({
-      organization: "octo-org",
-      visibility: "selected_members",
-      selectedUsernames: ["octocat", "hubot"],
-    });
-    await github.codespaces.addOrganizationAccessUsers({
-      organization: "octo-org",
-      usernames: ["octocat"],
-    });
-    await github.codespaces.removeOrganizationAccessUsers({
-      organization: "octo-org",
-      usernames: ["hubot"],
-    });
-    const stopped = await github.codespaces.stopOrganizationMemberCodespace({
-      organization: "octo-org",
-      username: "octocat",
-      codespaceName: codespace.name,
-    });
-    await github.codespaces.deleteOrganizationMemberCodespace({
-      organization: "octo-org",
-      username: "octocat",
-      codespaceName: codespace.name,
-    });
-
-    expect(organizationCodespaces.codespaces[0]?.name).toBe(codespace.name);
-    expect(memberCodespaces.total_count).toBe(1);
-    expect(stopped.name).toBe(codespace.name);
-    expect(calls).toEqual([
-      {
-        path: "/api/v3/orgs/octo-org/codespaces",
-        method: "GET",
-        query: "?per_page=50&page=2",
-      },
-      {
-        path: "/api/v3/orgs/octo-org/members/octocat/codespaces",
-        method: "GET",
-        query: "",
-      },
-      {
-        path: "/api/v3/orgs/octo-org/codespaces/access",
-        method: "PUT",
-        query: "",
-        body: {
-          visibility: "selected_members",
-          selected_usernames: ["octocat", "hubot"],
-        },
-      },
-      {
-        path: "/api/v3/orgs/octo-org/codespaces/access/selected_users",
-        method: "POST",
-        query: "",
-        body: { selected_usernames: ["octocat"] },
-      },
-      {
-        path: "/api/v3/orgs/octo-org/codespaces/access/selected_users",
-        method: "DELETE",
-        query: "",
-        body: { selected_usernames: ["hubot"] },
-      },
-      {
-        path: "/api/v3/orgs/octo-org/members/octocat/codespaces/octo-repo-abc123/stop",
-        method: "POST",
-        query: "",
-      },
-      {
-        path: "/api/v3/orgs/octo-org/members/octocat/codespaces/octo-repo-abc123",
-        method: "DELETE",
-        query: "",
-      },
-    ]);
-    expect(github.operations.get("github_codespace_remove_organization_access_users")?.access)
-      .toBe("destructive");
-    expect(github.operations.get("github_codespace_delete_organization_member")?.access)
-      .toBe("destructive");
-  });
-
-  it("requires selected usernames when organization Codespaces visibility is selected_members", async () => {
-    const fetch = vi.fn<typeof globalThis.fetch>();
-    const github = createGitHubClient({ ...options, fetch });
-
-    await expect(github.codespaces.setOrganizationAccess({
-      organization: "octo-org",
-      visibility: "selected_members",
-    })).rejects.toThrow("selectedUsernames is required");
-    expect(fetch).not.toHaveBeenCalled();
-  });
 
 });
 
@@ -463,5 +339,131 @@ describe("GitHub Codespaces operations", () => {
     const github = createGitHubClient({ ...options, fetch: vi.fn<typeof globalThis.fetch>() });
     expect(github.operations.list().filter(operation => operation.domain === "codespace"))
       .toHaveLength(25);
+  });
+
+  it("manages organization Codespaces access and member lifecycle", async () => {
+    const calls: Array<{
+      path: string;
+      method: string;
+      query: string;
+      body?: unknown;
+    }> = [];
+    const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
+      const url = new URL(String(input));
+      const method = init?.method ?? "GET";
+      calls.push({
+        path: url.pathname,
+        method,
+        query: url.search,
+        ...(init?.body === undefined ? {} : { body: JSON.parse(String(init.body)) }),
+      });
+
+      if (method === "GET") {
+        return Response.json({ total_count: 1, codespaces: [codespace] });
+      }
+      if (method === "POST" && url.pathname.endsWith("/stop")) {
+        return Response.json(codespace);
+      }
+      if (method === "DELETE" && url.pathname.includes("/members/")) {
+        return new Response(null, { status: 202 });
+      }
+      return new Response(null, { status: 204 });
+    });
+    const github = createGitHubClient({ ...options, fetch });
+
+    const organizationCodespaces = await github.codespaces.listForOrganization({
+      organization: "octo-org",
+      per_page: 50,
+      page: 2,
+    });
+    const memberCodespaces = await github.codespaces.listForOrganizationMember({
+      organization: "octo-org",
+      username: "octocat",
+    });
+    await github.codespaces.setOrganizationAccess({
+      organization: "octo-org",
+      visibility: "selected_members",
+      selectedUsernames: ["octocat", "hubot"],
+    });
+    await github.codespaces.addOrganizationAccessUsers({
+      organization: "octo-org",
+      usernames: ["octocat"],
+    });
+    await github.codespaces.removeOrganizationAccessUsers({
+      organization: "octo-org",
+      usernames: ["hubot"],
+    });
+    const stopped = await github.codespaces.stopOrganizationMemberCodespace({
+      organization: "octo-org",
+      username: "octocat",
+      codespaceName: codespace.name,
+    });
+    await github.codespaces.deleteOrganizationMemberCodespace({
+      organization: "octo-org",
+      username: "octocat",
+      codespaceName: codespace.name,
+    });
+
+    expect(organizationCodespaces.codespaces[0]?.name).toBe(codespace.name);
+    expect(memberCodespaces.total_count).toBe(1);
+    expect(stopped.name).toBe(codespace.name);
+    expect(calls).toEqual([
+      {
+        path: "/api/v3/orgs/octo-org/codespaces",
+        method: "GET",
+        query: "?per_page=50&page=2",
+      },
+      {
+        path: "/api/v3/orgs/octo-org/members/octocat/codespaces",
+        method: "GET",
+        query: "",
+      },
+      {
+        path: "/api/v3/orgs/octo-org/codespaces/access",
+        method: "PUT",
+        query: "",
+        body: {
+          visibility: "selected_members",
+          selected_usernames: ["octocat", "hubot"],
+        },
+      },
+      {
+        path: "/api/v3/orgs/octo-org/codespaces/access/selected_users",
+        method: "POST",
+        query: "",
+        body: { selected_usernames: ["octocat"] },
+      },
+      {
+        path: "/api/v3/orgs/octo-org/codespaces/access/selected_users",
+        method: "DELETE",
+        query: "",
+        body: { selected_usernames: ["hubot"] },
+      },
+      {
+        path: "/api/v3/orgs/octo-org/members/octocat/codespaces/octo-repo-abc123/stop",
+        method: "POST",
+        query: "",
+      },
+      {
+        path: "/api/v3/orgs/octo-org/members/octocat/codespaces/octo-repo-abc123",
+        method: "DELETE",
+        query: "",
+      },
+    ]);
+    expect(github.operations.get("github_codespace_remove_organization_access_users")?.access)
+      .toBe("destructive");
+    expect(github.operations.get("github_codespace_delete_organization_member")?.access)
+      .toBe("destructive");
+  });
+
+  it("requires selected usernames when organization Codespaces visibility is selected_members", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>();
+    const github = createGitHubClient({ ...options, fetch });
+
+    await expect(github.codespaces.setOrganizationAccess({
+      organization: "octo-org",
+      visibility: "selected_members",
+    })).rejects.toThrow("selectedUsernames is required");
+    expect(fetch).not.toHaveBeenCalled();
   });
 });
