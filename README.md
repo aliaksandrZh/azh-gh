@@ -811,7 +811,8 @@ Execute these work packages in order. Update the checkboxes and progress record 
 ### WP-6 — Typed domain operations, batch B (collaboration and delivery)
 
 - [x] Discussions: list categories/discussions, get, create/update, list/create comments, reply, mark/unmark accepted answers, add reactions.
-- [ ] Projects, fields, items, links, and templates (classic/V2 where available).
+- [x] Projects V2 core: list/get/create/update/delete; list fields/items; add/delete/archive items; update field values; create draft issue.
+- [ ] Projects remaining: classic Projects where supported, copy/link/unlink/template operations, unarchive item, and field creation/deletion.
 - [x] Actions workflows, runs, jobs, dispatch, enable/disable, cancel, rerun/rerun-failed, and artifact listing.
 - [x] Actions artifact and workflow-run log downloads through validated HTTPS redirects; external storage requests never receive GitHub credentials.
 - [ ] Actions watch/poll helper and additional run/job metadata.
@@ -1010,7 +1011,7 @@ Update this table and the work-package checkboxes in the same PR whenever a work
 | WP-3 GraphQL transport/client | Completed | CI run [#52136805268](https://github.com/aliaksandrZh/azh-gh/actions/runs/52136805268) passed. Covers query/mutation, variables, partial data/errors, feature headers, cursor pagination, rate-limit retries for queries, Enterprise endpoints, abort/timeout, and composed client factory. |
 | WP-4 Operation registry | Completed | CI run [#52137332982](https://github.com/aliaksandrZh/azh-gh/actions/runs/52137332982) passed. Covers typed descriptors, JSON Schema validation, duplicate/unknown operations, invocation, immutable metadata, sync/async handlers, and heterogeneous batch registration. |
 | WP-5 Domain operations A: repositories/issues/PR/reviews | In progress | 59 typed operations across `repositories`, `issues`, `pullRequests`, and `reviews`; all registered in the canonical registry and exposed as direct client namespaces. Current source/test files are under `src/operations/{repository,issue,pull-request,review}`; remaining coverage is listed in this WP-5 checklist and `docs/coverage.md`. |
-| WP-6 Domain operations B: discussions/projects/Actions/releases/gists/search | In progress | Added six search, sixteen Actions, five Gist, ten Release, and eleven Discussion operations, including workflow dispatch/lifecycle, bounded run watching, binary artifact/log/release asset downloads through validated redirects, and release lifecycle. Files: `src/operations/search` and `src/operations/action`; tests cover endpoint/query/body mapping and credential-safe download redirects. Projects plus remaining Gist/Release/Actions operations are still pending. |
+| WP-6 Domain operations B: discussions/projects/Actions/releases/gists/search | In progress | Added six search, sixteen Actions, five Gist, ten Release, eleven Discussion, and twelve Projects V2 operations, including workflow dispatch/lifecycle, bounded run watching, binary artifact/log/release asset downloads through validated redirects, and release lifecycle. Files: `src/operations/search` and `src/operations/action`; tests cover endpoint/query/body mapping and credential-safe download redirects. Classic Projects and remaining Gist/Release/Actions operations are still pending. |
 | WP-7 Domain operations C: administration/extended API | Not started | |
 | WP-8 HTTP adapter | Not started | |
 | WP-9 MCP adapter | Not started | |
