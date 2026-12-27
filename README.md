@@ -830,7 +830,8 @@ Execute these work packages in order. Update the checkboxes and progress record 
 
 - [x] Users and organizations: current user/public user lookup, organization list/get/members, team list/get/members/repos, team membership get/add/remove.
 - [ ] Users/organizations remaining: public/private emails where permissioned, org repositories and invitations, memberships lifecycle, org webhooks and enterprise admin endpoints.
-- [ ] Secrets and variables at supported scopes, including GitHub public-key encryption for secret writes.
+- [x] Actions Variables: list/get/set/delete at repository, organization, and environment scopes.
+- [ ] Actions Secrets: list/get/delete metadata and set with GitHub public-key sealed-box encryption; never store or return plaintext.
 - [x] SSH and GPG public keys: list/add/delete for the authenticated account.
 - [ ] Local key generation and file management are excluded; further account key metadata/verification operations remain subject to API availability.
 - [ ] Rulesets.
@@ -1045,13 +1046,14 @@ This section is the current implementation handoff snapshot. The detailed work-p
 | Organizations/teams | 10 | `github.organizations` |
 | SSH keys | 3 | `github.sshKeys` |
 | GPG keys | 3 | `github.gpgKeys` |
+| Actions variables | 4 | `github.variables` |
 | Gists | 5 | `github.gists` |
 | Releases | 10 | `github.releases` |
 | Discussions | 11 | `github.discussions` |
 | Projects V2 | 12 | `github.projects` |
-| **Total built-in operations** | **137** | **14 namespaces** |
+| **Total built-in operations** | **141** | **15 namespaces** |
 
-The generic REST and GraphQL clients are additional API access surfaces. The MCP catalog exposes all 137 built-in operations plus `github_rest_request` and `github_graphql_query`.
+The generic REST and GraphQL clients are additional API access surfaces. The MCP catalog exposes all 141 built-in operations plus `github_rest_request` and `github_graphql_query`.
 
 ### Adapter implementation
 
