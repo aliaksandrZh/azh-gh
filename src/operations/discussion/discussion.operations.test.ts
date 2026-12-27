@@ -253,6 +253,127 @@ describe("GitHub Discussions operations", () => {
     ).rejects.toBeInstanceOf(GitHubGraphQLExecutionError);
   });
 
+  it("updates a discussion comment through the documented GraphQL mutation", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async (_input, init) => {
+      const payload = JSON.parse(String(init?.body)) as {
+        operationName: string;
+        variables: { commentId: string; body: string };
+      };
+      expect(payload.operationName).toBe("UpdateDiscussionComment");
+      expect(payload.variables).toEqual({
+        commentId: "COMMENT_NODE",
+        body: "Updated body",
+      });
+      return Response.json({
+        data: {
+          updateDiscussionComment: {
+            comment: {
+              id: "COMMENT_NODE",
+              body: "Updated body",
+              url: "https://example.test/comments/1",
+              createdAt: "2026-01-05T00:00:00Z",
+              author: { login: "octocat" },
+            },
+          },
+        },
+      });
+    });
+    const github = createGitHubClient({ ...options, fetch });
+
+    const comment = await github.discussions.updateComment({
+      commentId: "COMMENT_NODE",
+      body: "Updated body",
+    });
+
+    expect(comment.body).toBe("Updated body");
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  it("deletes a discussion comment and classifies the operation as destructive", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async (_input, init) => {
+      const payload = JSON.parse(String(init?.body)) as {
+        operationName: string;
+        variables: { commentId: string };
+      };
+      expect(payload.operationName).toBe("DeleteDiscussionComment");
+      expect(payload.variables).toEqual({ commentId: "COMMENT_NODE" });
+      return Response.json({
+        data: {
+          deleteDiscussionComment: {
+            comment: { id: "COMMENT_NODE" },
+          },
+        },
+      });
+    });
+    const github = createGitHubClient({ ...options, fetch });
+
+    await expect(github.discussions.deleteComment({
+      commentId: "COMMENT_NODE",
+    })).resolves.toBe(true);
+    expect(github.operations.get("github_discussion_delete_comment")?.access).toBe("destructive");
+  });
+
+  it("lists reactions on a discussion or comment", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async (_input, init) => {
+      const payload = JSON.parse(String(init?.body)) as {
+        operationName: string;
+        variables: { subjectId: string; after: string | null };
+      };
+      expect(payload.operationName).toBe("DiscussionReactions");
+      expect(payload.variables).toEqual({ subjectId: "DISCUSSION_NODE", after: null });
+      return Response.json({
+        data: {
+          node: {
+            reactions: {
+              nodes: [
+                {
+                  id: "REACTION_NODE",
+                  content: "HEART",
+                  createdAt: "2026-01-05T00:00:00Z",
+                  user: { login: "octocat" },
+                },
+              ],
+              pageInfo: { endCursor: null, hasNextPage: false },
+            },
+          },
+        },
+      });
+    });
+    const github = createGitHubClient({ ...options, fetch });
+
+    const reactions = await github.discussions.listReactions({
+      subjectId: "DISCUSSION_NODE",
+    });
+
+    expect(reactions).toMatchObject([
+      { id: "REACTION_NODE", content: "HEART", user: { login: "octocat" } },
+    ]);
+  });
+
+  it("removes a reaction from a discussion or comment", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async (_input, init) => {
+      const payload = JSON.parse(String(init?.body)) as {
+        operationName: string;
+        variables: { subjectId: string; content: string };
+      };
+      expect(payload.operationName).toBe("RemoveReaction");
+      expect(payload.variables).toEqual({
+        subjectId: "DISCUSSION_NODE",
+        content: "HEART",
+      });
+      return Response.json({
+        data: { removeReaction: { subject: { id: "DISCUSSION_NODE" } } },
+      });
+    });
+    const github = createGitHubClient({ ...options, fetch });
+
+    await expect(github.discussions.removeReaction({
+      subjectId: "DISCUSSION_NODE",
+      content: "HEART",
+    })).resolves.toBe(true);
+    expect(github.operations.get("github_discussion_remove_reaction")?.access).toBe("write");
+  });
+
   it("registers discussion tools with stable names", () => {
     const github = createGitHubClient(options);
     const operations = github.operations
