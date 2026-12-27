@@ -59,7 +59,7 @@ export interface GitHubMcpToolRegistrar {
 
 const GENERIC_REST_TOOL: GitHubMcpToolDefinition = {
   name: "github_rest_request",
-  description: "Call any GitHub REST API endpoint relative to the configured host. Supports GET, HEAD, POST, PUT, PATCH, and DELETE. Do not include an absolute URL or authentication headers.",
+  description: "Call any GitHub REST API endpoint relative to the configured host. This tool can mutate or delete remote resources; use GET/HEAD for read-only access. Supports GET, HEAD, POST, PUT, PATCH, and DELETE. Do not include an absolute URL or authentication headers.",
   inputSchema: {
     type: "object",
     properties: {
@@ -91,7 +91,7 @@ const GENERIC_REST_TOOL: GitHubMcpToolDefinition = {
   },
   annotations: {
     readOnlyHint: false,
-    destructiveHint: false,
+    destructiveHint: true,
     openWorldHint: true,
   },
 };
@@ -219,6 +219,9 @@ async function callRest(
     } else {
       return toolError("body must be a JSON object or text string");
     }
+  }
+  if ((method === "GET" || method === "HEAD") && body !== undefined) {
+    return toolError("GET and HEAD requests cannot include a request body");
   }
 
   const response = await github.rest.requestRaw({
