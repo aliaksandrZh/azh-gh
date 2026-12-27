@@ -89,6 +89,89 @@ type RepositoryTopicsInput = RepositoryIdentity & {
   readonly names?: readonly string[];
 };
 
+type RepositorySearchInput = {
+  readonly query: string;
+  readonly sort?: "stars" | "forks" | "help-wanted-issues" | "updated";
+  readonly order?: "asc" | "desc";
+  readonly per_page?: number;
+  readonly page?: number;
+};
+
+type RepositoryRenameInput = RepositoryIdentity & {
+  readonly name: string;
+};
+
+type RepositoryArchiveInput = RepositoryIdentity;
+
+type RepositorySyncForkInput = RepositoryIdentity & {
+  readonly branch?: string;
+};
+
+type RepositoryTagListInput = RepositoryIdentity & {
+  readonly per_page?: number;
+  readonly page?: number;
+};
+
+type RepositoryCommitListInput = RepositoryIdentity & {
+  readonly sha?: string;
+  readonly path?: string;
+  readonly author?: string;
+  readonly since?: string;
+  readonly until?: string;
+  readonly per_page?: number;
+  readonly page?: number;
+};
+
+type RepositoryCommitInput = RepositoryIdentity & {
+  readonly ref: string;
+};
+
+type RepositoryRefInput = RepositoryIdentity & {
+  readonly ref: string;
+};
+
+type RepositoryCreateRefInput = RepositoryIdentity & {
+  readonly ref: string;
+  readonly sha: string;
+};
+
+type RepositoryUpdateRefInput = RepositoryIdentity & {
+  readonly ref: string;
+  readonly sha: string;
+  readonly force?: boolean;
+};
+
+type CollaboratorListInput = RepositoryIdentity & {
+  readonly affiliation?: "outside" | "direct" | "all";
+  readonly per_page?: number;
+  readonly page?: number;
+};
+
+type CollaboratorInput = RepositoryIdentity & {
+  readonly username: string;
+  readonly permission?: "pull" | "triage" | "push" | "maintain" | "admin";
+};
+
+type DeployKeyCreateInput = RepositoryIdentity & {
+  readonly title: string;
+  readonly key: string;
+  readonly read_only?: boolean;
+};
+
+type DeployKeyDeleteInput = RepositoryIdentity & {
+  readonly keyId: number;
+};
+
+type AutolinkCreateInput = RepositoryIdentity & {
+  readonly key_prefix: string;
+  readonly url_template: string;
+  readonly is_alphanumeric?: boolean;
+};
+
+type AutolinkDeleteInput = RepositoryIdentity & {
+  readonly autolinkId: number;
+};
+
 export interface GitHubRepositoriesApi {
   get(input: RepositoryIdentity, signal?: AbortSignal): Promise<GitHubRepository>;
   listForAuthenticatedUser(
@@ -114,6 +197,26 @@ export interface GitHubRepositoriesApi {
   deleteFile(input: RepositoryFileDeleteInput, signal?: AbortSignal): Promise<void>;
   getTopics(input: RepositoryIdentity, signal?: AbortSignal): Promise<readonly string[]>;
   replaceTopics(input: RepositoryTopicsInput, signal?: AbortSignal): Promise<readonly string[]>;
+  search(input: RepositorySearchInput, signal?: AbortSignal): Promise<GitHubApiRecord>;
+  rename(input: RepositoryRenameInput, signal?: AbortSignal): Promise<GitHubRepository>;
+  archive(input: RepositoryArchiveInput, signal?: AbortSignal): Promise<GitHubRepository>;
+  unarchive(input: RepositoryArchiveInput, signal?: AbortSignal): Promise<GitHubRepository>;
+  syncFork(input: RepositorySyncForkInput, signal?: AbortSignal): Promise<GitHubApiRecord>;
+  listTags(input: RepositoryTagListInput, signal?: AbortSignal): Promise<readonly GitHubApiRecord[]>;
+  listCommits(input: RepositoryCommitListInput, signal?: AbortSignal): Promise<readonly GitHubApiRecord[]>;
+  getCommit(input: RepositoryCommitInput, signal?: AbortSignal): Promise<GitHubApiRecord>;
+  createRef(input: RepositoryCreateRefInput, signal?: AbortSignal): Promise<GitHubApiRecord>;
+  updateRef(input: RepositoryUpdateRefInput, signal?: AbortSignal): Promise<GitHubApiRecord>;
+  deleteRef(input: RepositoryRefInput, signal?: AbortSignal): Promise<void>;
+  listCollaborators(input: CollaboratorListInput, signal?: AbortSignal): Promise<readonly GitHubApiRecord[]>;
+  addCollaborator(input: CollaboratorInput, signal?: AbortSignal): Promise<GitHubApiRecord>;
+  removeCollaborator(input: RepositoryIdentity & { readonly username: string }, signal?: AbortSignal): Promise<void>;
+  listDeployKeys(input: RepositoryIdentity, signal?: AbortSignal): Promise<readonly GitHubApiRecord[]>;
+  addDeployKey(input: DeployKeyCreateInput, signal?: AbortSignal): Promise<GitHubApiRecord>;
+  deleteDeployKey(input: DeployKeyDeleteInput, signal?: AbortSignal): Promise<void>;
+  listAutolinks(input: RepositoryIdentity, signal?: AbortSignal): Promise<readonly GitHubApiRecord[]>;
+  createAutolink(input: AutolinkCreateInput, signal?: AbortSignal): Promise<GitHubApiRecord>;
+  deleteAutolink(input: AutolinkDeleteInput, signal?: AbortSignal): Promise<void>;
 }
 
 const repositoryIdentitySchema = objectInput(
@@ -555,6 +658,438 @@ const repositoryOperations = [
       return response.data?.names ?? [];
     },
   },
+  {
+    name: "github_repository_search",
+    domain: "repository",
+    action: "search",
+    description: "Search repositories visible to the authenticated user.",
+    access: "read",
+    inputSchema: objectInput(
+      {
+        query: stringProperty("GitHub repository search query."),
+        sort: { type: "string", enum: ["stars", "forks", "help-wanted-issues", "updated"] },
+        order: { type: "string", enum: ["asc", "desc"] },
+        per_page: integerProperty("Number of repositories per page.", 1),
+        page: integerProperty("Page number.", 1),
+      },
+      ["query"],
+    ),
+    execute: async (input: RepositorySearchInput, { github, signal }): Promise<GitHubApiRecord> => {
+      const response = await github.rest.request<GitHubApiRecord>({
+        path: "/search/repositories",
+        query: input,
+        signal,
+      });
+      return response.data as GitHubApiRecord;
+    },
+  },
+  {
+    name: "github_repository_rename",
+    domain: "repository",
+    action: "rename",
+    description: "Rename a repository.",
+    access: "write",
+    inputSchema: objectInput(
+      { ...ownerRepoProperties, name: stringProperty("New repository name.") },
+      ["owner", "repo", "name"],
+    ),
+    execute: async (input: RepositoryRenameInput, { github, signal }): Promise<GitHubRepository> => {
+      const response = await github.rest.request<GitHubRepository>({
+        method: "PATCH",
+        path: repositoryPath(input),
+        body: { name: input.name },
+        signal,
+      });
+      return response.data as GitHubRepository;
+    },
+  },
+  {
+    name: "github_repository_archive",
+    domain: "repository",
+    action: "archive",
+    description: "Archive a repository, making it read-only.",
+    access: "write",
+    inputSchema: repositoryIdentitySchema,
+    execute: async (input: RepositoryIdentity, { github, signal }): Promise<GitHubRepository> => {
+      const response = await github.rest.request<GitHubRepository>({
+        method: "PATCH",
+        path: repositoryPath(input),
+        body: { archived: true },
+        signal,
+      });
+      return response.data as GitHubRepository;
+    },
+  },
+  {
+    name: "github_repository_unarchive",
+    domain: "repository",
+    action: "unarchive",
+    description: "Unarchive a repository.",
+    access: "write",
+    inputSchema: repositoryIdentitySchema,
+    execute: async (input: RepositoryIdentity, { github, signal }): Promise<GitHubRepository> => {
+      const response = await github.rest.request<GitHubRepository>({
+        method: "PATCH",
+        path: repositoryPath(input),
+        body: { archived: false },
+        signal,
+      });
+      return response.data as GitHubRepository;
+    },
+  },
+  {
+    name: "github_repository_sync_fork",
+    domain: "repository",
+    action: "sync-fork",
+    description: "Sync a fork with its upstream repository.",
+    access: "write",
+    inputSchema: objectInput(
+      { ...ownerRepoProperties, branch: stringProperty("Optional branch to sync.") },
+      ["owner", "repo"],
+    ),
+    execute: async (input: RepositorySyncForkInput, { github, signal }): Promise<GitHubApiRecord> => {
+      const response = await github.rest.request<GitHubApiRecord>({
+        method: "POST",
+        path: `${repositoryPath(input)}/merge-upstream`,
+        body: input.branch === undefined ? {} : { branch: input.branch },
+        signal,
+      });
+      return response.data as GitHubApiRecord;
+    },
+  },
+  {
+    name: "github_repository_list_tags",
+    domain: "repository",
+    action: "list-tags",
+    description: "List repository tags.",
+    access: "read",
+    inputSchema: objectInput(
+      {
+        ...ownerRepoProperties,
+        per_page: integerProperty("Number of tags per page.", 1),
+        page: integerProperty("Page number.", 1),
+      },
+      ["owner", "repo"],
+    ),
+    execute: async (input: RepositoryTagListInput, { github, signal }): Promise<readonly GitHubApiRecord[]> => {
+      const response = await github.rest.request<readonly GitHubApiRecord[]>({
+        path: `${repositoryPath(input)}/tags`,
+        query: {
+          ...(input.per_page === undefined ? {} : { per_page: input.per_page }),
+          ...(input.page === undefined ? {} : { page: input.page }),
+        },
+        signal,
+      });
+      return response.data ?? [];
+    },
+  },
+  {
+    name: "github_repository_list_commits",
+    domain: "repository",
+    action: "list-commits",
+    description: "List commits in a repository with optional path, branch, author, and date filters.",
+    access: "read",
+    inputSchema: objectInput(
+      {
+        ...ownerRepoProperties,
+        sha: stringProperty("Optional branch, tag, or commit SHA."),
+        path: stringProperty("Optional file path filter."),
+        author: stringProperty("Optional author login or email."),
+        since: stringProperty("Optional ISO 8601 start date."),
+        until: stringProperty("Optional ISO 8601 end date."),
+        per_page: integerProperty("Number of commits per page.", 1),
+        page: integerProperty("Page number.", 1),
+      },
+      ["owner", "repo"],
+    ),
+    execute: async (input: RepositoryCommitListInput, { github, signal }): Promise<readonly GitHubApiRecord[]> => {
+      const response = await github.rest.request<readonly GitHubApiRecord[]>({
+        path: `${repositoryPath(input)}/commits`,
+        query: input,
+        signal,
+      });
+      return response.data ?? [];
+    },
+  },
+  {
+    name: "github_repository_get_commit",
+    domain: "repository",
+    action: "get-commit",
+    description: "Get a commit by SHA or ref.",
+    access: "read",
+    inputSchema: objectInput(
+      { ...ownerRepoProperties, ref: stringProperty("Commit SHA, branch, or tag.") },
+      ["owner", "repo", "ref"],
+    ),
+    execute: async (input: RepositoryCommitInput, { github, signal }): Promise<GitHubApiRecord> => {
+      const response = await github.rest.request<GitHubApiRecord>({
+        path: `${repositoryPath(input)}/commits/${encodeURIComponent(input.ref)}`,
+        signal,
+      });
+      return response.data as GitHubApiRecord;
+    },
+  },
+  {
+    name: "github_repository_create_ref",
+    domain: "repository",
+    action: "create-ref",
+    description: "Create a Git ref.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        ...ownerRepoProperties,
+        ref: stringProperty("Full ref name, such as refs/heads/feature."),
+        sha: stringProperty("Commit SHA for the new ref."),
+      },
+      ["owner", "repo", "ref", "sha"],
+    ),
+    execute: async (input: RepositoryCreateRefInput, { github, signal }): Promise<GitHubApiRecord> => {
+      const response = await github.rest.request<GitHubApiRecord>({
+        method: "POST",
+        path: `${repositoryPath(input)}/git/refs`,
+        body: { ref: input.ref, sha: input.sha },
+        signal,
+      });
+      return response.data as GitHubApiRecord;
+    },
+  },
+  {
+    name: "github_repository_update_ref",
+    domain: "repository",
+    action: "update-ref",
+    description: "Move an existing Git ref to a different commit.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        ...ownerRepoProperties,
+        ref: stringProperty("Full ref name."),
+        sha: stringProperty("New commit SHA."),
+        force: { type: "boolean", description: "Force update when the commit is not a fast-forward." },
+      },
+      ["owner", "repo", "ref", "sha"],
+    ),
+    execute: async (input: RepositoryUpdateRefInput, { github, signal }): Promise<GitHubApiRecord> => {
+      const response = await github.rest.request<GitHubApiRecord>({
+        method: "PATCH",
+        path: `${repositoryPath(input)}/git/refs/${input.ref.split("/").map(encodeURIComponent).join("/")}`,
+        body: { sha: input.sha, ...(input.force === undefined ? {} : { force: input.force }) },
+        signal,
+      });
+      return response.data as GitHubApiRecord;
+    },
+  },
+  {
+    name: "github_repository_delete_ref",
+    domain: "repository",
+    action: "delete-ref",
+    description: "Delete a Git ref.",
+    access: "destructive",
+    inputSchema: objectInput(
+      { ...ownerRepoProperties, ref: stringProperty("Full ref name.") },
+      ["owner", "repo", "ref"],
+    ),
+    execute: async (input: RepositoryRefInput, { github, signal }): Promise<void> => {
+      await github.rest.request({
+        method: "DELETE",
+        path: `${repositoryPath(input)}/git/refs/${input.ref.split("/").map(encodeURIComponent).join("/")}`,
+        signal,
+      });
+    },
+  },
+  {
+    name: "github_repository_list_collaborators",
+    domain: "repository",
+    action: "list-collaborators",
+    description: "List collaborators and their repository permissions.",
+    access: "read",
+    inputSchema: objectInput(
+      {
+        ...ownerRepoProperties,
+        affiliation: { type: "string", enum: ["outside", "direct", "all"] },
+        per_page: integerProperty("Number of collaborators per page.", 1),
+        page: integerProperty("Page number.", 1),
+      },
+      ["owner", "repo"],
+    ),
+    execute: async (input: CollaboratorListInput, { github, signal }): Promise<readonly GitHubApiRecord[]> => {
+      const response = await github.rest.request<readonly GitHubApiRecord[]>({
+        path: `${repositoryPath(input)}/collaborators`,
+        query: {
+          ...(input.affiliation === undefined ? {} : { affiliation: input.affiliation }),
+          ...(input.per_page === undefined ? {} : { per_page: input.per_page }),
+          ...(input.page === undefined ? {} : { page: input.page }),
+        },
+        signal,
+      });
+      return response.data ?? [];
+    },
+  },
+  {
+    name: "github_repository_add_collaborator",
+    domain: "repository",
+    action: "add-collaborator",
+    description: "Invite or add a user as a repository collaborator.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        ...ownerRepoProperties,
+        username: stringProperty("GitHub username."),
+        permission: { type: "string", enum: ["pull", "triage", "push", "maintain", "admin"] },
+      },
+      ["owner", "repo", "username"],
+    ),
+    execute: async (input: CollaboratorInput, { github, signal }): Promise<GitHubApiRecord> => {
+      const response = await github.rest.request<GitHubApiRecord>({
+        method: "PUT",
+        path: `${repositoryPath(input)}/collaborators/${encodeURIComponent(input.username)}`,
+        body: input.permission === undefined ? {} : { permission: input.permission },
+        signal,
+      });
+      return response.data as GitHubApiRecord;
+    },
+  },
+  {
+    name: "github_repository_remove_collaborator",
+    domain: "repository",
+    action: "remove-collaborator",
+    description: "Remove a collaborator from a repository.",
+    access: "destructive",
+    inputSchema: objectInput(
+      { ...ownerRepoProperties, username: stringProperty("GitHub username.") },
+      ["owner", "repo", "username"],
+    ),
+    execute: async (input: CollaboratorInput, { github, signal }): Promise<void> => {
+      await github.rest.request({
+        method: "DELETE",
+        path: `${repositoryPath(input)}/collaborators/${encodeURIComponent(input.username)}`,
+        signal,
+      });
+    },
+  },
+  {
+    name: "github_repository_list_deploy_keys",
+    domain: "repository",
+    action: "list-deploy-keys",
+    description: "List SSH deploy keys installed on a repository.",
+    access: "read",
+    inputSchema: repositoryIdentitySchema,
+    execute: async (input: RepositoryIdentity, { github, signal }): Promise<readonly GitHubApiRecord[]> => {
+      const response = await github.rest.request<readonly GitHubApiRecord[]>({
+        path: `${repositoryPath(input)}/keys`,
+        signal,
+      });
+      return response.data ?? [];
+    },
+  },
+  {
+    name: "github_repository_add_deploy_key",
+    domain: "repository",
+    action: "add-deploy-key",
+    description: "Add an SSH deploy key to a repository.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        ...ownerRepoProperties,
+        title: stringProperty("Deploy key title."),
+        key: stringProperty("Public SSH key."),
+        read_only: { type: "boolean", description: "Whether the key is read-only." },
+      },
+      ["owner", "repo", "title", "key"],
+    ),
+    execute: async (input: DeployKeyCreateInput, { github, signal }): Promise<GitHubApiRecord> => {
+      const response = await github.rest.request<GitHubApiRecord>({
+        method: "POST",
+        path: `${repositoryPath(input)}/keys`,
+        body: {
+          title: input.title,
+          key: input.key,
+          ...(input.read_only === undefined ? {} : { read_only: input.read_only }),
+        },
+        signal,
+      });
+      return response.data as GitHubApiRecord;
+    },
+  },
+  {
+    name: "github_repository_delete_deploy_key",
+    domain: "repository",
+    action: "delete-deploy-key",
+    description: "Delete an SSH deploy key from a repository.",
+    access: "destructive",
+    inputSchema: objectInput(
+      { ...ownerRepoProperties, keyId: integerProperty("Deploy key ID.") },
+      ["owner", "repo", "keyId"],
+    ),
+    execute: async (input: DeployKeyDeleteInput, { github, signal }): Promise<void> => {
+      await github.rest.request({
+        method: "DELETE",
+        path: `${repositoryPath(input)}/keys/${input.keyId}`,
+        signal,
+      });
+    },
+  },
+  {
+    name: "github_repository_list_autolinks",
+    domain: "repository",
+    action: "list-autolinks",
+    description: "List repository autolinks.",
+    access: "read",
+    inputSchema: repositoryIdentitySchema,
+    execute: async (input: RepositoryIdentity, { github, signal }): Promise<readonly GitHubApiRecord[]> => {
+      const response = await github.rest.request<readonly GitHubApiRecord[]>({
+        path: `${repositoryPath(input)}/autolinks`,
+        signal,
+      });
+      return response.data ?? [];
+    },
+  },
+  {
+    name: "github_repository_create_autolink",
+    domain: "repository",
+    action: "create-autolink",
+    description: "Create an autolink reference for external issue or ticket IDs.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        ...ownerRepoProperties,
+        key_prefix: stringProperty("Text prefix that identifies an external reference."),
+        url_template: stringProperty("URL template containing the reference placeholder."),
+        is_alphanumeric: { type: "boolean", description: "Whether the reference suffix is alphanumeric." },
+      },
+      ["owner", "repo", "key_prefix", "url_template"],
+    ),
+    execute: async (input: AutolinkCreateInput, { github, signal }): Promise<GitHubApiRecord> => {
+      const response = await github.rest.request<GitHubApiRecord>({
+        method: "POST",
+        path: `${repositoryPath(input)}/autolinks`,
+        body: {
+          key_prefix: input.key_prefix,
+          url_template: input.url_template,
+          ...(input.is_alphanumeric === undefined ? {} : { is_alphanumeric: input.is_alphanumeric }),
+        },
+        signal,
+      });
+      return response.data as GitHubApiRecord;
+    },
+  },
+  {
+    name: "github_repository_delete_autolink",
+    domain: "repository",
+    action: "delete-autolink",
+    description: "Delete a repository autolink reference.",
+    access: "destructive",
+    inputSchema: objectInput(
+      { ...ownerRepoProperties, autolinkId: integerProperty("Autolink ID.") },
+      ["owner", "repo", "autolinkId"],
+    ),
+    execute: async (input: AutolinkDeleteInput, { github, signal }): Promise<void> => {
+      await github.rest.request({
+        method: "DELETE",
+        path: `${repositoryPath(input)}/autolinks/${input.autolinkId}`,
+        signal,
+      });
+    },
+  },
 ] satisfies readonly GitHubOperationDefinition<never, unknown>[];
 
 export function registerRepositoryOperations(
@@ -599,5 +1134,45 @@ export function registerRepositoryOperations(
       invoke("github_repository_get_topics", input, signal),
     replaceTopics: (input, signal) =>
       invoke("github_repository_replace_topics", input, signal),
+    search: (input, signal) =>
+      invoke("github_repository_search", input, signal),
+    rename: (input, signal) =>
+      invoke("github_repository_rename", input, signal),
+    archive: (input, signal) =>
+      invoke("github_repository_archive", input, signal),
+    unarchive: (input, signal) =>
+      invoke("github_repository_unarchive", input, signal),
+    syncFork: (input, signal) =>
+      invoke("github_repository_sync_fork", input, signal),
+    listTags: (input, signal) =>
+      invoke("github_repository_list_tags", input, signal),
+    listCommits: (input, signal) =>
+      invoke("github_repository_list_commits", input, signal),
+    getCommit: (input, signal) =>
+      invoke("github_repository_get_commit", input, signal),
+    createRef: (input, signal) =>
+      invoke("github_repository_create_ref", input, signal),
+    updateRef: (input, signal) =>
+      invoke("github_repository_update_ref", input, signal),
+    deleteRef: (input, signal) =>
+      invoke("github_repository_delete_ref", input, signal),
+    listCollaborators: (input, signal) =>
+      invoke("github_repository_list_collaborators", input, signal),
+    addCollaborator: (input, signal) =>
+      invoke("github_repository_add_collaborator", input, signal),
+    removeCollaborator: (input, signal) =>
+      invoke("github_repository_remove_collaborator", input, signal),
+    listDeployKeys: (input, signal) =>
+      invoke("github_repository_list_deploy_keys", input, signal),
+    addDeployKey: (input, signal) =>
+      invoke("github_repository_add_deploy_key", input, signal),
+    deleteDeployKey: (input, signal) =>
+      invoke("github_repository_delete_deploy_key", input, signal),
+    listAutolinks: (input, signal) =>
+      invoke("github_repository_list_autolinks", input, signal),
+    createAutolink: (input, signal) =>
+      invoke("github_repository_create_autolink", input, signal),
+    deleteAutolink: (input, signal) =>
+      invoke("github_repository_delete_autolink", input, signal),
   };
 }
