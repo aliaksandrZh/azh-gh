@@ -834,7 +834,8 @@ Execute these work packages in order. Update the checkboxes and progress record 
 - [ ] Users/organizations remaining: org webhooks and enterprise admin endpoints, and repository settings not covered by the current typed surface.
 - [x] Actions Variables: list/get/set/delete at repository, organization, and environment scopes.
 - [x] Actions Secrets: list/get/public-key/set/delete at repository, organization, and environment scopes; set uses a caller-supplied LibSodium sealed-box provider and sends only ciphertext to GitHub.
-- [ ] Actions Secrets remaining: organization selected-repository assignment management and secret synchronization workflows.
+- [x] Actions Secrets: list/set/add/remove selected repositories for organization secrets with selected visibility.
+- [ ] Actions Secrets remaining: repository/organization secret synchronization workflows.
 - [x] SSH and GPG public keys: list/add/delete for the authenticated account.
 - [ ] Local key generation and file management are excluded; further account key metadata/verification operations remain subject to API availability.
 - [x] Repository and organization rulesets: list/get/create/update/delete with typed scope handling (5 registered operations).
@@ -1026,7 +1027,7 @@ Update this table and the work-package checkboxes in the same PR whenever a work
 | WP-10 Coverage audit/gap closure | Not started | |
 | WP-11 Documentation/package/final verification | Not started | |
 
-**Current implementation point:** the package exposes 266 typed operations across 19 namespaces, including repositories, issues, pull requests, reviews, search, Actions, Gists, Releases, Discussions, Projects V2, users, organizations/teams, keys, variables, labels, milestones, and rulesets. WP-6 and WP-7 still have documented typed-operation gaps. WP-8 HTTP and WP-9 MCP adapters are implemented; the latest CI run passed typecheck, all tests, build, and generated-output checks. WP-10 coverage/security audit and WP-11 package/documentation delivery remain. Keep implementation changes in `task-1-github-api-mcp` and keep the PR targeting `main`.
+**Current implementation point:** the package exposes 288 typed operations across 20 namespaces, including repositories, issues, pull requests, reviews, search, Actions, Gists, Releases, Discussions, Projects V2, users, organizations/teams, keys, variables, labels, milestones, rulesets, encrypted Actions secrets, and Codespaces. WP-6 and WP-7 still have documented typed-operation gaps. WP-8 HTTP and WP-9 MCP adapters are implemented; the latest CI run passed typecheck, all tests, build, and generated-output checks. WP-10 coverage/security audit and WP-11 package/documentation delivery remain. Keep implementation changes in `task-1-github-api-mcp` and keep the PR targeting `main`.
 
 ## 20. Development
 
@@ -1059,10 +1060,11 @@ This section is the current implementation handoff snapshot. The detailed work-p
 | Discussions | 15 | `github.discussions` |
 | Projects V2 | 22 | `github.projects` |
 | Rulesets | 5 | `github.rulesets` |
-| Secrets | 5 | `github.secrets` |
-| **Total built-in operations** | **266** | **19 namespaces** |
+| Secrets | 9 | `github.secrets` |
+| Codespaces | 18 | `github.codespaces` |
+| **Total built-in operations** | **288** | **20 namespaces** |
 
-The generic REST and GraphQL clients are additional API access surfaces. The MCP catalog exposes all 266 built-in operations plus `github_rest_request` and `github_graphql_query`.
+The generic REST and GraphQL clients are additional API access surfaces. The MCP catalog exposes all 288 built-in operations plus `github_rest_request` and `github_graphql_query`.
 
 ### Adapter implementation
 
@@ -1072,7 +1074,7 @@ The generic REST and GraphQL clients are additional API access surfaces. The MCP
 
 ### Remaining work
 
-- Finish the unimplemented typed operations recorded as Planned in `docs/coverage.md`, especially classic Projects, asset uploads, org/user administration, Codespaces, attestations, and extended repo/issue/PR APIs.
+- Finish the unimplemented typed operations recorded as Planned in `docs/coverage.md`, especially classic Projects, asset uploads, org/user administration, attestations, webhooks, deployments, notifications, and extended repo/issue/PR APIs.
 - Verify and complete HTTP/MCP adapter tests and run all checks on the latest branch head.
 - Audit operation coverage against the current `gh` remote command families and the current GitHub REST API inventory.
 - Finish security review, package consumer fixture, full documentation, and CI verification before the PR is considered complete.
