@@ -56,3 +56,26 @@ export interface GitHubPullRequestReview extends GitHubApiRecord {
   readonly body: string;
   readonly html_url: string;
 }
+
+export interface GitHubReviewComment extends GitHubApiRecord {
+  readonly id: number;
+  readonly node_id?: string;
+  readonly body: string;
+  readonly path: string;
+  readonly html_url: string;
+  readonly line?: number | null;
+  readonly side?: "LEFT" | "RIGHT";
+  readonly commit_id?: string;
+}
+
+export interface GitHubReviewThread extends GitHubApiRecord {
+  readonly id: string;
+  readonly isResolved: boolean;
+  readonly isOutdated: boolean;
+  readonly path: string;
+  readonly line?: number | null;
+  readonly startLine?: number | null;
+  readonly comments: {
+    readonly nodes: readonly GitHubReviewComment[];
+  };
+}
