@@ -484,3 +484,44 @@ export interface GitHubWebhookDelivery extends GitHubApiRecord {
     readonly payload: unknown;
   };
 }
+
+
+export interface GitHubDeployment extends GitHubApiRecord {
+  readonly id: number;
+  readonly sha: string;
+  readonly ref: string;
+  readonly task: string;
+  readonly payload?: Readonly<Record<string, unknown>> | string | null;
+  readonly original_environment?: string;
+  readonly environment: string;
+  readonly description?: string | null;
+  readonly creator?: GitHubApiRecord;
+  readonly created_at: string;
+  readonly updated_at: string;
+  readonly statuses_url: string;
+  readonly repository_url: string;
+  readonly transient_environment: boolean;
+  readonly production_environment: boolean;
+}
+
+export interface GitHubDeploymentStatus extends GitHubApiRecord {
+  readonly id: number;
+  readonly state:
+    | "error"
+    | "failure"
+    | "inactive"
+    | "in_progress"
+    | "queued"
+    | "pending"
+    | "success";
+  readonly creator?: GitHubApiRecord;
+  readonly description?: string | null;
+  readonly environment?: string;
+  readonly target_url?: string | null;
+  readonly log_url?: string | null;
+  readonly environment_url?: string | null;
+  readonly created_at: string;
+  readonly updated_at: string;
+  readonly deployment_url: string;
+  readonly repository_url: string;
+}
