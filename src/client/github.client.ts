@@ -20,6 +20,7 @@ import { registerDiscussionOperations } from "../operations/discussion/discussio
 import { registerProjectOperations } from "../operations/project/project.operations.ts";
 import { registerUserOperations } from "../operations/user/user.operations.ts";
 import { registerOrganizationOperations } from "../operations/organization/organization.operations.ts";
+import { registerKeyOperations } from "../operations/key/key.operations.ts";
 
 /**
  * Creates one GitHub client bound to a single configured GitHub host.
@@ -45,6 +46,7 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
   const projects = registerProjectOperations(operations);
   const users = registerUserOperations(operations);
   const organizations = registerOrganizationOperations(operations);
+  const { sshKeys, gpgKeys } = registerKeyOperations(operations);
 
   return {
     rest,
@@ -62,6 +64,8 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
     projects,
     users,
     organizations,
+    sshKeys,
+    gpgKeys,
     endpoints: {
       restBaseUrl: new URL(normalized.restBaseUrl),
       graphqlUrl: new URL(normalized.graphqlUrl),
