@@ -8,6 +8,7 @@ import type {
   GitHubRestPaginationOptions,
   GitHubRestRequest,
   GitHubRestResponse,
+  GitHubRestUploadRequest,
 } from "./github-api-types.ts";
 import {
   GitHubAbortError,
@@ -57,6 +58,9 @@ export function createGitHubRestClientFromNormalized(
     requestRaw(input: GitHubRestRequest) {
       return requestRaw(normalized, input);
     },
+    upload<TData = unknown>(input: GitHubRestUploadRequest) {
+      return upload<TData>(normalized, input);
+    },
     download(input: GitHubRestRequest) {
       return download(normalized, input);
     },
@@ -72,8 +76,9 @@ export function createGitHubRestClientFromNormalized(
 async function request<TData>(
   options: NormalizedGitHubClientOptions,
   input: GitHubRestRequest,
+  baseUrl: URL = options.restBaseUrl,
 ): Promise<GitHubRestResponse<TData>> {
-  const { response, timeoutSignal } = await requestRawInternal(options, input);
+  const { response, timeoutSignal } = await requestRawInternal(options, input, false, baseUrl);
   const requestId = response.headers.get("x-github-request-id");
   let data: TData | undefined;
 
@@ -109,6 +114,25 @@ async function requestRaw(
   return response;
 }
 
+async function upload<TData>(
+  options: NormalizedGitHubClientOptions,
+  input: GitHubRestUploadRequest,
+): Promise<GitHubRestResponse<TData>> {
+  const headers = new Headers({ "Content-Type": input.contentType });
+  return request<TData>(
+    options,
+    {
+      path: input.path,
+      method: "POST",
+      query: input.query,
+      headers,
+      body: input.body,
+      signal: input.signal,
+    },
+    options.uploadBaseUrl,
+  );
+}
+
 interface GitHubRawRequestResult {
   readonly response: Response;
   readonly timeoutSignal: AbortSignal;
@@ -119,9 +143,10 @@ async function requestRawInternal(
   options: NormalizedGitHubClientOptions,
   input: GitHubRestRequest,
   allowRedirect = false,
+  baseUrl: URL = options.restBaseUrl,
 ): Promise<GitHubRawRequestResult> {
   const method = input.method ?? "GET";
-  const url = buildRestUrl(options.restBaseUrl, input.path, input.query);
+  const url = buildRestUrl(baseUrl, input.path, input.query);
   const headers = buildRequestHeaders(options, input);
   const body = normalizeBody(input.body, headers);
 
