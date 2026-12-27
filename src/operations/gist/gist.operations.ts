@@ -1,3 +1,4 @@
+import { GitHubHttpError } from "../../client/github-errors.ts";
 import type { GitHubOperationDefinition } from "../operation.ts";
 import { GitHubOperationRegistry } from "../operation-registry.ts";
 import {
@@ -5,7 +6,11 @@ import {
   objectInput,
   stringProperty,
 } from "../input-schema.ts";
-import type { GitHubGist, GitHubGistComment } from "../github-domain-types.ts";
+import type {
+  GitHubApiRecord,
+  GitHubGist,
+  GitHubGistComment,
+} from "../github-domain-types.ts";
 
 type GistIdentity = { readonly gistId: string };
 
@@ -43,6 +48,24 @@ type GistCommentUpdateInput = GistCommentIdentity & {
   readonly body: string;
 };
 
+type GistUserListInput = {
+  readonly username: string;
+  readonly since?: string;
+  readonly per_page?: number;
+  readonly page?: number;
+};
+
+type GistForkListInput = GistIdentity & {
+  readonly per_page?: number;
+  readonly page?: number;
+};
+
+type GistCommitListInput = GistForkListInput;
+
+type GistRevisionInput = GistIdentity & {
+  readonly sha: string;
+};
+
 export interface GitHubGistsApi {
   list(input?: GistListInput, signal?: AbortSignal): Promise<readonly GitHubGist[]>;
   get(input: GistIdentity, signal?: AbortSignal): Promise<GitHubGist>;
@@ -54,6 +77,16 @@ export interface GitHubGistsApi {
   createComment(input: GistCommentCreateInput, signal?: AbortSignal): Promise<GitHubGistComment>;
   updateComment(input: GistCommentUpdateInput, signal?: AbortSignal): Promise<GitHubGistComment>;
   deleteComment(input: GistCommentIdentity, signal?: AbortSignal): Promise<void>;
+  listPublic(input?: GistListInput, signal?: AbortSignal): Promise<readonly GitHubGist[]>;
+  listStarred(input?: GistListInput, signal?: AbortSignal): Promise<readonly GitHubGist[]>;
+  listForUser(input: GistUserListInput, signal?: AbortSignal): Promise<readonly GitHubGist[]>;
+  listForks(input: GistForkListInput, signal?: AbortSignal): Promise<readonly GitHubGist[]>;
+  fork(input: GistIdentity, signal?: AbortSignal): Promise<GitHubGist>;
+  listCommits(input: GistCommitListInput, signal?: AbortSignal): Promise<readonly GitHubApiRecord[]>;
+  getRevision(input: GistRevisionInput, signal?: AbortSignal): Promise<GitHubGist>;
+  isStarred(input: GistIdentity, signal?: AbortSignal): Promise<boolean>;
+  star(input: GistIdentity, signal?: AbortSignal): Promise<void>;
+  unstar(input: GistIdentity, signal?: AbortSignal): Promise<void>;
 }
 
 const gistIdentitySchema = objectInput(
@@ -331,6 +364,257 @@ const gistOperations = [
       });
     },
   },
+  {
+    name: "github_gist_list_public",
+    domain: "gist",
+    action: "list-public",
+    description: "List public gists by most recently updated.",
+    access: "read",
+    inputSchema: objectInput(
+      {
+        since: stringProperty("Only return gists updated after this ISO 8601 timestamp."),
+        per_page: integerProperty("Number of gists per page.", 1),
+        page: integerProperty("Page number.", 1),
+      },
+      [],
+    ),
+    execute: async (
+      input: GistListInput,
+      { github, signal },
+    ): Promise<readonly GitHubGist[]> => {
+      const response = await github.rest.request<readonly GitHubGist[]>({
+        path: "/gists/public",
+        query: {
+          ...(input.since === undefined ? {} : { since: input.since }),
+          ...(input.per_page === undefined ? {} : { per_page: input.per_page }),
+          ...(input.page === undefined ? {} : { page: input.page }),
+        },
+        signal,
+      });
+      return response.data ?? [];
+    },
+  },
+  {
+    name: "github_gist_list_starred",
+    domain: "gist",
+    action: "list-starred",
+    description: "List gists starred by the authenticated user.",
+    access: "read",
+    inputSchema: objectInput(
+      {
+        since: stringProperty("Only return gists updated after this ISO 8601 timestamp."),
+        per_page: integerProperty("Number of gists per page.", 1),
+        page: integerProperty("Page number.", 1),
+      },
+      [],
+    ),
+    execute: async (
+      input: GistListInput,
+      { github, signal },
+    ): Promise<readonly GitHubGist[]> => {
+      const response = await github.rest.request<readonly GitHubGist[]>({
+        path: "/gists/starred",
+        query: {
+          ...(input.since === undefined ? {} : { since: input.since }),
+          ...(input.per_page === undefined ? {} : { per_page: input.per_page }),
+          ...(input.page === undefined ? {} : { page: input.page }),
+        },
+        signal,
+      });
+      return response.data ?? [];
+    },
+  },
+  {
+    name: "github_gist_list_for_user",
+    domain: "gist",
+    action: "list-for-user",
+    description: "List public gists created by a user.",
+    access: "read",
+    inputSchema: objectInput(
+      {
+        username: stringProperty("GitHub username."),
+        since: stringProperty("Only return gists updated after this ISO 8601 timestamp."),
+        per_page: integerProperty("Number of gists per page.", 1),
+        page: integerProperty("Page number.", 1),
+      },
+      ["username"],
+    ),
+    execute: async (
+      input: GistUserListInput,
+      { github, signal },
+    ): Promise<readonly GitHubGist[]> => {
+      const response = await github.rest.request<readonly GitHubGist[]>({
+        path: `/users/${encodeURIComponent(input.username)}/gists`,
+        query: {
+          ...(input.since === undefined ? {} : { since: input.since }),
+          ...(input.per_page === undefined ? {} : { per_page: input.per_page }),
+          ...(input.page === undefined ? {} : { page: input.page }),
+        },
+        signal,
+      });
+      return response.data ?? [];
+    },
+  },
+  {
+    name: "github_gist_list_forks",
+    domain: "gist",
+    action: "list-forks",
+    description: "List forks of a gist.",
+    access: "read",
+    inputSchema: objectInput(
+      {
+        gistId: stringProperty("Gist ID."),
+        per_page: integerProperty("Number of forks per page.", 1),
+        page: integerProperty("Page number.", 1),
+      },
+      ["gistId"],
+    ),
+    execute: async (
+      input: GistForkListInput,
+      { github, signal },
+    ): Promise<readonly GitHubGist[]> => {
+      const response = await github.rest.request<readonly GitHubGist[]>({
+        path: `/gists/${encodeURIComponent(input.gistId)}/forks`,
+        query: {
+          ...(input.per_page === undefined ? {} : { per_page: input.per_page }),
+          ...(input.page === undefined ? {} : { page: input.page }),
+        },
+        signal,
+      });
+      return response.data ?? [];
+    },
+  },
+  {
+    name: "github_gist_fork",
+    domain: "gist",
+    action: "fork",
+    description: "Fork a gist for the authenticated user.",
+    access: "write",
+    inputSchema: gistIdentitySchema,
+    execute: async (
+      input: GistIdentity,
+      { github, signal },
+    ): Promise<GitHubGist> => {
+      const response = await github.rest.request<GitHubGist>({
+        method: "POST",
+        path: `/gists/${encodeURIComponent(input.gistId)}/forks`,
+        signal,
+      });
+      return response.data as GitHubGist;
+    },
+  },
+  {
+    name: "github_gist_list_commits",
+    domain: "gist",
+    action: "list-commits",
+    description: "List commits in a gist's revision history.",
+    access: "read",
+    inputSchema: objectInput(
+      {
+        gistId: stringProperty("Gist ID."),
+        per_page: integerProperty("Number of commits per page.", 1),
+        page: integerProperty("Page number.", 1),
+      },
+      ["gistId"],
+    ),
+    execute: async (
+      input: GistCommitListInput,
+      { github, signal },
+    ): Promise<readonly GitHubApiRecord[]> => {
+      const response = await github.rest.request<readonly GitHubApiRecord[]>({
+        path: `/gists/${encodeURIComponent(input.gistId)}/commits`,
+        query: {
+          ...(input.per_page === undefined ? {} : { per_page: input.per_page }),
+          ...(input.page === undefined ? {} : { page: input.page }),
+        },
+        signal,
+      });
+      return response.data ?? [];
+    },
+  },
+  {
+    name: "github_gist_get_revision",
+    domain: "gist",
+    action: "get-revision",
+    description: "Get a gist at a specific commit revision.",
+    access: "read",
+    inputSchema: objectInput(
+      {
+        gistId: stringProperty("Gist ID."),
+        sha: stringProperty("Gist revision commit SHA."),
+      },
+      ["gistId", "sha"],
+    ),
+    execute: async (
+      input: GistRevisionInput,
+      { github, signal },
+    ): Promise<GitHubGist> => {
+      const response = await github.rest.request<GitHubGist>({
+        path: `/gists/${encodeURIComponent(input.gistId)}/${encodeURIComponent(input.sha)}`,
+        signal,
+      });
+      return response.data as GitHubGist;
+    },
+  },
+  {
+    name: "github_gist_is_starred",
+    domain: "gist",
+    action: "is-starred",
+    description: "Check whether the authenticated user has starred a gist.",
+    access: "read",
+    inputSchema: gistIdentitySchema,
+    execute: async (
+      input: GistIdentity,
+      { github, signal },
+    ): Promise<boolean> => {
+      try {
+        await github.rest.request({
+          path: `/gists/${encodeURIComponent(input.gistId)}/star`,
+          signal,
+        });
+        return true;
+      } catch (error) {
+        if (error instanceof GitHubHttpError && error.status === 404) return false;
+        throw error;
+      }
+    },
+  },
+  {
+    name: "github_gist_star",
+    domain: "gist",
+    action: "star",
+    description: "Star a gist for the authenticated user.",
+    access: "write",
+    inputSchema: gistIdentitySchema,
+    execute: async (
+      input: GistIdentity,
+      { github, signal },
+    ): Promise<void> => {
+      await github.rest.request({
+        method: "PUT",
+        path: `/gists/${encodeURIComponent(input.gistId)}/star`,
+        signal,
+      });
+    },
+  },
+  {
+    name: "github_gist_unstar",
+    domain: "gist",
+    action: "unstar",
+    description: "Remove the authenticated user's star from a gist.",
+    access: "write",
+    inputSchema: gistIdentitySchema,
+    execute: async (
+      input: GistIdentity,
+      { github, signal },
+    ): Promise<void> => {
+      await github.rest.request({
+        method: "DELETE",
+        path: `/gists/${encodeURIComponent(input.gistId)}/star`,
+        signal,
+      });
+    },
+  },
 ] satisfies readonly GitHubOperationDefinition<never, unknown>[];
 
 export function registerGistOperations(
@@ -364,5 +648,25 @@ export function registerGistOperations(
       invoke("github_gist_update_comment", input, signal),
     deleteComment: (input, signal) =>
       invoke("github_gist_delete_comment", input, signal),
+    listPublic: (input = {}, signal) =>
+      invoke("github_gist_list_public", input, signal),
+    listStarred: (input = {}, signal) =>
+      invoke("github_gist_list_starred", input, signal),
+    listForUser: (input, signal) =>
+      invoke("github_gist_list_for_user", input, signal),
+    listForks: (input, signal) =>
+      invoke("github_gist_list_forks", input, signal),
+    fork: (input, signal) =>
+      invoke("github_gist_fork", input, signal),
+    listCommits: (input, signal) =>
+      invoke("github_gist_list_commits", input, signal),
+    getRevision: (input, signal) =>
+      invoke("github_gist_get_revision", input, signal),
+    isStarred: (input, signal) =>
+      invoke("github_gist_is_starred", input, signal),
+    star: (input, signal) =>
+      invoke("github_gist_star", input, signal),
+    unstar: (input, signal) =>
+      invoke("github_gist_unstar", input, signal),
   };
 }
