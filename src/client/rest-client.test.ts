@@ -307,10 +307,28 @@ describe("GitHub REST client", () => {
     "//attacker.example/repos/a/b",
     "/repos/../admin",
     "/repos/%2e%2e/admin",
-    "/repos/a%2fb",
+    "/repos/a%2f..%2fadmin",
+    "/repos/a%252fadmin",
   ])("rejects unsafe REST path %s", async path => {
     const client = createGitHubRestClient(baseOptions);
     await expect(client.request({ path })).rejects.toBeInstanceOf(GitHubConfigurationError);
+  });
+
+  it("allows a safe encoded slash inside a single REST path segment", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async input => {
+      expect(String(input)).toBe(
+        "https://api.example.test/api/v3/repositories/123/environments/production%2Feast/secrets",
+      );
+      return Response.json({ total_count: 0, secrets: [] });
+    });
+    const client = createGitHubRestClient({ ...baseOptions, fetch });
+
+    const response = await client.request<{ total_count: number }>({
+      path: "/repositories/123/environments/production%2Feast/secrets",
+    });
+
+    expect(response.data?.total_count).toBe(0);
+    expect(fetch).toHaveBeenCalledOnce();
   });
 
   it("obtains the token from the provider for each request", async () => {
