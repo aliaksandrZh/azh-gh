@@ -9,6 +9,7 @@ import type {
   GitHubRestRequest,
   GitHubRestResponse,
   GitHubRestUploadRequest,
+  GitHubExternalDownloadRequest,
 } from "./github-api-types.ts";
 import {
   GitHubAbortError,
@@ -63,6 +64,9 @@ export function createGitHubRestClientFromNormalized(
     },
     download(input: GitHubRestRequest) {
       return download(normalized, input);
+    },
+    downloadUrl(input: GitHubExternalDownloadRequest) {
+      return downloadUrl(normalized, input);
     },
     paginate<TPage = unknown, TItem = unknown>(
       input: GitHubRestRequest,
@@ -302,6 +306,90 @@ async function download(
   }
 
   return response;
+}
+
+async function downloadUrl(
+  options: NormalizedGitHubClientOptions,
+  input: GitHubExternalDownloadRequest,
+): Promise<Response> {
+  const initialUrl = validateExternalDownloadUrl(input.url, options.downloadHosts);
+  const timeoutSignal = AbortSignal.timeout(options.timeoutMs);
+  const signal = input.signal
+    ? AbortSignal.any([input.signal, timeoutSignal])
+    : timeoutSignal;
+  let currentUrl = initialUrl;
+  let response: Response;
+  let redirects = 0;
+
+  while (true) {
+    if (input.signal?.aborted) throw new GitHubAbortError();
+    if (timeoutSignal.aborted) throw new GitHubTimeoutError(options.timeoutMs);
+
+    try {
+      response = await options.fetch(currentUrl, {
+        method: "GET",
+        headers: { Accept: "*/*" },
+        credentials: "omit",
+        redirect: "manual",
+        signal,
+      });
+    } catch {
+      if (input.signal?.aborted) throw new GitHubAbortError();
+      if (timeoutSignal.aborted) throw new GitHubTimeoutError(options.timeoutMs);
+      throw new GitHubTransportError("GET", currentUrl.toString());
+    }
+
+    if (!isRedirectStatus(response.status)) return response;
+
+    if (redirects >= MAX_DOWNLOAD_REDIRECTS) {
+      await response.body?.cancel().catch(() => undefined);
+      throw new GitHubRedirectError("External download exceeded the redirect limit");
+    }
+    redirects += 1;
+
+    const location = response.headers.get("location");
+    if (location === null || location.trim() === "") {
+      await response.body?.cancel().catch(() => undefined);
+      throw new GitHubRedirectError("External download redirect did not include a Location header");
+    }
+
+    const nextUrl = validateDownloadRedirect(
+      currentUrl,
+      location,
+      options.restBaseUrl,
+      options.downloadHosts,
+    );
+    await response.body?.cancel().catch(() => undefined);
+    currentUrl = nextUrl;
+  }
+}
+
+function validateExternalDownloadUrl(
+  value: string | URL,
+  downloadHosts: readonly string[],
+): URL {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new GitHubRedirectError("External download URL is invalid");
+  }
+
+  if (
+    url.protocol !== "https:" ||
+    url.port !== "" ||
+    url.username !== "" ||
+    url.password !== "" ||
+    url.hash !== "" ||
+    url.hostname === "" ||
+    !isAllowedDownloadHost(url.hostname, downloadHosts)
+  ) {
+    throw new GitHubRedirectError(
+      "External download URL must use HTTPS on an allowed host without credentials or a fragment",
+    );
+  }
+
+  return url;
 }
 
 function isRedirectStatus(status: number): boolean {
