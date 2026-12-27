@@ -1,5 +1,6 @@
 import type { GitHubApiKind } from "./github-client-options.ts";
 import type { GitHubOperationRegistry } from "../operations/operation-registry.ts";
+import type { GitHubRepositoriesApi } from "../operations/repository/repository.operations.ts";
 
 export type GitHubHttpMethod =
   | "GET"
@@ -155,6 +156,7 @@ export interface GitHubClient {
   readonly rest: GitHubRestClient;
   readonly graphql: GitHubGraphQLClient;
   readonly operations: GitHubOperationRegistry;
+  readonly repositories: GitHubRepositoriesApi;
   readonly endpoints: Readonly<{
     restBaseUrl: URL;
     graphqlUrl: URL;
