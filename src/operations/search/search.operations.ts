@@ -5,10 +5,9 @@ import {
   objectInput,
   stringProperty,
 } from "../input-schema.ts";
-import type { GitHubApiRecord } from "../github-domain-types.ts";
 import type { GitHubSearchResult } from "./search.types.ts";
 
-type SearchInput = {
+export type GitHubGitHubSearchInput = {
   readonly query: string;
   readonly sort?: string;
   readonly order?: "asc" | "desc";
@@ -17,12 +16,12 @@ type SearchInput = {
 };
 
 export interface GitHubSearchApi {
-  repositories(input: SearchInput, signal?: AbortSignal): Promise<GitHubSearchResult>;
-  code(input: SearchInput, signal?: AbortSignal): Promise<GitHubSearchResult>;
-  issues(input: SearchInput, signal?: AbortSignal): Promise<GitHubSearchResult>;
-  pullRequests(input: SearchInput, signal?: AbortSignal): Promise<GitHubSearchResult>;
-  commits(input: SearchInput, signal?: AbortSignal): Promise<GitHubSearchResult>;
-  users(input: SearchInput, signal?: AbortSignal): Promise<GitHubSearchResult>;
+  repositories(input: GitHubSearchInput, signal?: AbortSignal): Promise<GitHubSearchResult>;
+  code(input: GitHubSearchInput, signal?: AbortSignal): Promise<GitHubSearchResult>;
+  issues(input: GitHubSearchInput, signal?: AbortSignal): Promise<GitHubSearchResult>;
+  pullRequests(input: GitHubSearchInput, signal?: AbortSignal): Promise<GitHubSearchResult>;
+  commits(input: GitHubSearchInput, signal?: AbortSignal): Promise<GitHubSearchResult>;
+  users(input: GitHubSearchInput, signal?: AbortSignal): Promise<GitHubSearchResult>;
 }
 
 const searchSchema = objectInput(
@@ -36,12 +35,13 @@ const searchSchema = objectInput(
   ["query"],
 );
 
-function createSearchOperation<TName extends string>(
-  name: TName,
+function createSearchOperation(
+  name: string,
   action: string,
   description: string,
   endpoint: string,
-): GitHubOperationDefinition<SearchInput, GitHubSearchResult> {
+  transformQuery: (query: string) => string = query => query,
+): GitHubOperationDefinition<GitHubSearchInput, GitHubSearchResult> {
   return {
     name,
     domain: "search",
@@ -56,7 +56,7 @@ function createSearchOperation<TName extends string>(
       const response = await github.rest.request<GitHubSearchResult>({
         path: endpoint,
         query: {
-          q: input.query,
+          q: transformQuery(input.query),
           ...(input.sort === undefined ? {} : { sort: input.sort }),
           ...(input.order === undefined ? {} : { order: input.order }),
           ...(input.per_page === undefined ? {} : { per_page: input.per_page }),
@@ -91,8 +91,9 @@ const searchOperations = [
   createSearchOperation(
     "github_search_pull_requests",
     "pull-requests",
-    "Search pull requests using GitHub issue search qualifiers; the operation adds is:pr.",
+    "Search pull requests using GitHub issue search qualifiers.",
     "/search/issues",
+    query => /(^|\\s)is:pr(\\s|$)/.test(query) ? query : `${query} is:pr`,
   ),
   createSearchOperation(
     "github_search_commits",
@@ -106,32 +107,7 @@ const searchOperations = [
     "Search GitHub users and organizations.",
     "/search/users",
   ),
-].map((operation, index) => {
-  if (operation.name !== "github_search_pull_requests") return operation;
-  return {
-    ...operation,
-    execute: async (
-      input: SearchInput,
-      { github, signal }: Parameters<typeof operation.execute>[1],
-    ): Promise<GitHubSearchResult> => {
-      const query = /(^|\s)is:pr(\s|$)/.test(input.query)
-        ? input.query
-        : `${input.query} is:pr`;
-      const response = await github.rest.request<GitHubSearchResult>({
-        path: "/search/issues",
-        query: {
-          q: query,
-          ...(input.sort === undefined ? {} : { sort: input.sort }),
-          ...(input.order === undefined ? {} : { order: input.order }),
-          ...(input.per_page === undefined ? {} : { per_page: input.per_page }),
-          ...(input.page === undefined ? {} : { page: input.page }),
-        },
-        signal,
-      });
-      return response.data as GitHubSearchResult;
-    },
-  };
-}) satisfies readonly GitHubOperationDefinition<never, unknown>[];
+] satisfies readonly GitHubOperationDefinition<never, unknown>[];
 
 export function registerSearchOperations(
   registry: GitHubOperationRegistry,
