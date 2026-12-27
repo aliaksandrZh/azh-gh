@@ -257,3 +257,33 @@ await github.discussions.markCommentAsAnswer({ commentId: comment.id });
 ```
 
 Discussion creation accepts a category node ID; the client resolves the repository node ID before calling the GraphQL mutation.
+
+
+## Projects V2
+
+The `github.projects` namespace supports organization Projects V2, including project lifecycle, field/item listing, adding/removing/archiving items, field value updates, and draft issues.
+
+```ts
+const project = await github.projects.get({
+  owner: "octo-org",
+  number: 12,
+});
+
+const items = await github.projects.listItems({
+  projectId: project.id,
+});
+
+const itemId = await github.projects.addItem({
+  projectId: project.id,
+  contentId: issue.node_id,
+});
+
+await github.projects.updateItemField({
+  projectId: project.id,
+  itemId,
+  fieldId: statusField.id,
+  value: { singleSelectOptionId: doneOption.id },
+});
+```
+
+Project creation resolves the organization node ID before calling `createProjectV2`. Project/list-item/field connections use bounded cursor pagination. This namespace currently targets Projects V2; classic Projects and further organization/user project workflows remain in the coverage plan.
