@@ -679,3 +679,48 @@ await github.organizations.setMembership({
 ```
 
 Invitation creation requires exactly one of `invitee_id` or `email`; the caller must have organization-owner privileges. Organization membership is distinct from team membership. Removing membership is a destructive operation.
+
+
+## GitHub Actions Secrets
+
+The `github.secrets` namespace supports listing/reading secret metadata, fetching the corresponding public key, writing encrypted values, and deleting secrets at repository, organization, and environment scope.
+
+The package deliberately does not implement cryptographic primitives or add a runtime crypto dependency. The consumer injects a `GitHubSecretEncryptionProvider` whose `seal(publicKey, plaintext)` method must implement GitHub's LibSodium sealed-box algorithm and return standard Base64 ciphertext.
+
+```ts
+import type { GitHubSecretEncryptionProvider } from "@aliaksandrzh/azh-gh";
+
+const secretEncryptionProvider: GitHubSecretEncryptionProvider = {
+  async seal(publicKey, plaintext) {
+    // Use the consumer's LibSodium binding to:
+    // 1. decode publicKey from Base64,
+    // 2. encrypt UTF-8 plaintext with crypto_box_seal,
+    // 3. return the ciphertext encoded as standard Base64.
+    return consumerLibsodiumSealedBox(publicKey, plaintext);
+  },
+};
+
+const github = createGitHubClient({
+  tokenProvider,
+  secretEncryptionProvider,
+});
+
+await github.secrets.set({
+  scope: "repository",
+  owner: "octo-org",
+  repo: "octo-repo",
+  secretName: "DEPLOY_TOKEN",
+  value: deployToken,
+});
+
+await github.secrets.set({
+  scope: "organization",
+  organization: "octo-org",
+  secretName: "SHARED_TOKEN",
+  value: sharedToken,
+  visibility: "selected",
+  selected_repository_ids: [101, 202],
+});
+```
+
+The provider receives the GitHub public key and plaintext only in-process. The GitHub PUT request contains only `encrypted_value` and `key_id` (plus organization visibility metadata when applicable). Secret list/get operations return GitHub metadata only; GitHub does not return secret values. The package does not store secrets or log plaintext. A missing provider or invalid non-Base64 ciphertext is rejected before the secret write request.
