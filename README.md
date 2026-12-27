@@ -4,7 +4,7 @@ A Node.js/TypeScript library that exposes GitHub functionality to consuming appl
 
 The consumer owns credentials, configuration, authorization of its callers, server lifecycle, and transport selection. This package is a dependency, not a daemon or a CLI executable.
 
-> **Implementation status:** WP-0 through WP-4 are complete. WP-5 core collaboration operations are implemented and covered by CI; extended repository settings and PR status rollup remain. WP-6 Search, Actions, Gists, Releases, Discussions, and Projects V2 are in progress. WP-8 HTTP and WP-9 MCP adapters have initial implementations; their final verification and parity audit remain.
+> **Implementation status:** WP-0 through WP-5 core collaboration operations are complete and CI-verified. WP-6 Search, Actions, Gists, Releases, Discussions, and Projects V2 and WP-7 extended administration are in progress. WP-8 HTTP and WP-9 MCP adapters have initial implementations; their final verification and parity audit remain.
 
 ## 1. Product goal
 
@@ -794,20 +794,17 @@ Execute these work packages in order. Update the checkboxes and progress record 
 
 ### WP-5 — Typed domain operations, batch A (core collaboration)
 
-- [x] Repositories: get/list/create/update/delete/fork; branches; compare; contents; topics; repository search; rename/archive/unarchive; sync fork; refs/tags/commits; collaborators; deploy keys; autolinks (35 registered operations).
-- [ ] Repositories remaining: branch protection, rulesets, repository security/configuration settings, and other administrative settings tracked in WP-7.
-- [x] Issues: get/list/create/update/close/reopen/delete; labels; assignees; comments; lock/unlock; reactions; transfer; pin/unpin; milestones; parent/sub-issues; dependencies; issue types (39 registered operations). Issue deletion uses GraphQL `deleteIssue`; pinning and issue-type assignment use GraphQL mutations.
-- [ ] Issues remaining: issue artifacts or attachment-style metadata not exposed by the documented GitHub issue APIs, plus any newly discovered issue metadata gaps.
-- [x] Pull requests: lifecycle/merge; files/diff/commits/reviews; reviewer requests; ready/draft; update branch; revert; auto-merge enable/disable; check runs and combined commit status (22 registered operations).
-- [ ] Pull requests remaining: GraphQL status rollup/merge-state summary, check-suite detail, and additional merge metadata.
+- [x] Repositories: get/list/create/update/delete/fork; branches; compare; contents; topics; repository search; rename/archive/unarchive; sync fork; refs/tags/commits; collaborators; deploy keys; autolinks; languages/contributors; branch protection; vulnerability alerts; Dependabot security updates (46 registered operations).
+- [ ] Repositories remaining: repository rulesets, advanced security feature configuration, and broader organization/security administration, tracked in WP-7.
+- [x] Issues: get/list/create/update/close/reopen/delete; labels; assignees; comments; lock/unlock; reactions; transfer; pin/unpin; milestones; parent/sub-issues; ordering; dependencies; issue types (39 registered operations). Issue deletion uses GraphQL `deleteIssue`; pinning and issue-type assignment use GraphQL mutations.
+- [x] Confirmed no separate issue attachment/artifact resource in the documented GitHub issue API; any newly discovered issue metadata belongs in WP-10 coverage audit.
+- [x] Pull requests: lifecycle/merge; files/diff/commits/reviews; reviewer requests; ready/draft; update branch; revert; auto-merge; check runs; check suites; combined commit status; merge-state/review-decision metadata; fully paginated check/status rollup contexts (25 registered operations).
 - [x] Reviews and comments: inline comments/replies/update/delete; dismiss review; review thread list/resolve/unresolve; inline-comment reactions; cursor-paginated nested thread comments (13 registered operations).
-- [x] Add operation schemas and result types for the implemented operations.
-- [x] Add request/response behavior tests for the implemented operations.
-- [x] Add operation schemas and result types for the implemented operations.
-- [x] Add request/response behavior tests for the implemented operations.
+- [x] Add JSON Schema input validation and typed result contracts for every built-in operation.
+- [x] Add unit tests for operation mapping, input validation, status metadata, pagination, and destructive classifications.
 - [x] Add `docs/coverage.md` with the current `gh` command mapping and operation coverage status.
 
-**Exit criteria:** the core repository/issue/PR/review workflow is usable from direct TypeScript operations.
+**Exit criteria:** complete. The core repository/issue/PR/review workflow is exposed through direct TypeScript namespaces and the canonical registry. CI run [#52143217677](https://github.com/aliaksandrZh/azh-gh/actions/runs/52143217677) passed install, typecheck, unit tests, build, and the generated-output/ignore check.
 
 ### WP-6 — Typed domain operations, batch B (collaboration and delivery)
 
@@ -1010,10 +1007,10 @@ Update this table and the work-package checkboxes in the same PR whenever a work
 |---|---|---|
 | WP-0 Repository/package bootstrap | Completed | CI run [#52134313905](https://github.com/aliaksandrZh/azh-gh/actions/runs/52134313905): frozen install, typecheck, Vitest, build, and generated-output/ignore check all passed. |
 | WP-1 Public API/configuration contracts | Completed | Core client/configuration/request/response/pagination/rate-limit/error types are exported and type-tested. CI run [#52134686495](https://github.com/aliaksandrZh/azh-gh/actions/runs/52134686495) passed. |
-| WP-2 REST transport/client | Completed | CI run [#52136020774](https://github.com/aliaksandrZh/azh-gh/actions/runs/52136020774) passed. Covers host/path protection, credentials, headers, JSON/raw/binary/streaming, status/errors, rate limits, retry policy, pagination/truncation, timeout and abort. |
+| WP-2 REST transport/client | Completed | CI run [#52140616476](https://github.com/aliaksandrZh/azh-gh/actions/runs/52140616476) passed. Covers host/path protection, credentials, headers, JSON/raw/binary/streaming, body-less 2xx responses, rate limits, retry policy, pagination/truncation, timeout/abort, and allowlisted binary downloads without external credential forwarding. |
 | WP-3 GraphQL transport/client | Completed | CI run [#52136805268](https://github.com/aliaksandrZh/azh-gh/actions/runs/52136805268) passed. Covers query/mutation, variables, partial data/errors, feature headers, cursor pagination, rate-limit retries for queries, Enterprise endpoints, abort/timeout, and composed client factory. |
 | WP-4 Operation registry | Completed | CI run [#52137332982](https://github.com/aliaksandrZh/azh-gh/actions/runs/52137332982) passed. Covers typed descriptors, JSON Schema validation, duplicate/unknown operations, invocation, immutable metadata, sync/async handlers, and heterogeneous batch registration. |
-| WP-5 Domain operations A: repositories/issues/PR/reviews | In progress | 59 typed operations across `repositories`, `issues`, `pullRequests`, and `reviews`; all registered in the canonical registry and exposed as direct client namespaces. Remaining typed operations are listed in this WP-5 checklist and `docs/coverage.md`. |
+| WP-5 Domain operations A: repositories/issues/PR/reviews | Completed | 123 typed operations: `repositories` 46, `issues` 39, `pullRequests` 25, `reviews` 13. CI run [#52143217677](https://github.com/aliaksandrZh/azh-gh/actions/runs/52143217677) passed. Extended rulesets/security administration remains in WP-7. |
 | WP-6 Domain operations B: discussions/projects/Actions/releases/gists/search | In progress | Added six search, sixteen Actions, five Gist, ten Release, eleven Discussion, and twelve Projects V2 operations, including workflow dispatch/lifecycle, bounded run watching, binary artifact/log/release asset downloads through validated redirects, and release lifecycle. Files: `src/operations/search` and `src/operations/action`; tests cover endpoint/query/body mapping and credential-safe download redirects. Classic Projects and remaining Gist/Release/Actions operations are still pending. |
 | WP-7 Domain operations C: administration/extended API | In progress | Added 2 user operations and 10 organization/team operations. Secrets/variables, keys, rulesets, Codespaces, attestations, and remaining administration domains are pending. |
 | WP-8 HTTP adapter | In progress | Added `createGitHubHttpHandler`, health/catalog/operation routes, generic REST and GraphQL routes, body limits, error mapping, cancellation, and streamed JSON/binary responses. Tests cover local Node server requests; CI and route/security audit pending. |
@@ -1021,7 +1018,7 @@ Update this table and the work-package checkboxes in the same PR whenever a work
 | WP-10 Coverage audit/gap closure | Not started | |
 | WP-11 Documentation/package/final verification | Not started | |
 
-**Current implementation point:** WP-0 through WP-4 are complete. WP-5 has 109 typed operations and its core workflow is CI-verified; remaining items are repository administration and PR status-rollup metadata. WP-6 Search/Actions/Gists/Releases/Discussions/Projects V2 remains in progress. WP-8 HTTP and WP-9 MCP adapters have initial implementations; final verification and parity audit remain. Keep implementation changes in `task-1-github-api-mcp` and keep the PR targeting `main`.
+**Current implementation point:** WP-0 through WP-5 are complete. WP-5 exposes 123 typed operations across repositories/issues/pull requests/reviews. WP-6 Search/Actions/Gists/Releases/Discussions/Projects V2 and WP-7 extended administration remain in progress. WP-8 HTTP and WP-9 MCP adapters have initial implementations; final verification and parity audit remain. Keep implementation changes in `task-1-github-api-mcp` and keep the PR targeting `main`.
 
 ## 20. Development
 
