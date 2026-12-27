@@ -4,7 +4,7 @@ A Node.js/TypeScript library that exposes GitHub functionality to consuming appl
 
 The consumer owns credentials, configuration, authorization of its callers, server lifecycle, and transport selection. This package is a dependency, not a daemon or a CLI executable.
 
-> **Implementation status:** WP-0 package bootstrap, WP-1 public client/configuration contracts, and WP-2 REST transport/client are complete. WP-3 GraphQL transport/client is in progress. Domain operations, HTTP endpoints, and MCP tools are not implemented yet. Work-package status and evidence below are authoritative; keep them current after each implementation slice.
+> **Implementation status:** WP-0 package bootstrap, WP-1 public client/configuration contracts, WP-2 REST transport/client, and WP-3 GraphQL transport/client are complete. WP-4 operation registry is in progress. Domain operations, HTTP endpoints, and MCP tools are not implemented yet. Work-package status and evidence below are authoritative; keep them current after each implementation slice.
 
 ## 1. Product goal
 
@@ -771,15 +771,15 @@ Execute these work packages in order. Update the checkboxes and progress record 
 
 ### WP-3 — GraphQL transport/client
 
-- [ ] Implement GraphQL query and mutation requests against configured GraphQL URL.
-- [ ] Implement variables and operation-name support.
-- [ ] Preserve partial data when GraphQL returns both data and errors.
-- [ ] Normalize GraphQL errors with path/extensions where present.
-- [ ] Implement cursor pagination helpers and bounds.
-- [ ] Support configurable preview/feature headers.
-- [ ] Add tests for success, partial failure, full failure, pagination, cancellation, and Enterprise URLs.
+- [x] Implement GraphQL query and mutation requests against configured GraphQL URL.
+- [x] Implement variables and operation-name support.
+- [x] Preserve partial data when GraphQL returns both data and errors.
+- [x] Normalize GraphQL errors with path/extensions where present.
+- [x] Implement cursor pagination helpers and bounds.
+- [x] Support configurable preview/feature headers.
+- [x] Add tests for success, partial failure, full failure, pagination, cancellation, and Enterprise URLs.
 
-**Exit criteria:** generic GraphQL query/mutation works independently of any typed domain wrapper.
+**Exit criteria:** complete. CI run [#52136805268](https://github.com/aliaksandrZh/azh-gh/actions/runs/52136805268) passed frozen install, typecheck, unit tests, build, and the generated-output/ignore check. The composed client exposes REST and GraphQL through one shared configuration and credentials provider.
 
 ### WP-4 — Operation registry foundation
 
@@ -999,8 +999,8 @@ Update this table and the work-package checkboxes in the same PR whenever a work
 | WP-0 Repository/package bootstrap | Completed | CI run [#52134313905](https://github.com/aliaksandrZh/azh-gh/actions/runs/52134313905): frozen install, typecheck, Vitest, build, and generated-output/ignore check all passed. |
 | WP-1 Public API/configuration contracts | In progress | Core options, credential provider, REST/GraphQL request/response, pagination, and client interface types added with type-level tests. CI verification pending. |
 | WP-2 REST transport/client | Completed | CI run [#52136020774](https://github.com/aliaksandrZh/azh-gh/actions/runs/52136020774) passed. Covers host/path protection, credentials, headers, JSON/raw/binary/streaming, status/errors, rate limits, retry policy, pagination/truncation, timeout and abort. |
-| WP-3 GraphQL transport/client | In progress | Implementing GraphQL request execution, partial data/errors, cursor pagination, and Enterprise endpoint behavior. |
-| WP-4 Operation registry | Not started | |
+| WP-3 GraphQL transport/client | Completed | CI run [#52136805268](https://github.com/aliaksandrZh/azh-gh/actions/runs/52136805268) passed. Covers query/mutation, variables, partial data/errors, feature headers, cursor pagination, rate-limit retries for queries, Enterprise endpoints, abort/timeout, and composed client factory. |
+| WP-4 Operation registry | In progress | Defining canonical operation descriptors, JSON Schema input validation, registry discovery/invocation, and stable operation names. |
 | WP-5 Domain operations A: repositories/issues/PR/reviews | Not started | |
 | WP-6 Domain operations B: discussions/projects/Actions/releases/gists/search | Not started | |
 | WP-7 Domain operations C: administration/extended API | Not started | |
@@ -1009,7 +1009,7 @@ Update this table and the work-package checkboxes in the same PR whenever a work
 | WP-10 Coverage audit/gap closure | Not started | |
 | WP-11 Documentation/package/final verification | Not started | |
 
-**Current implementation point:** WP-0, WP-1, and WP-2 are complete. WP-3 GraphQL transport/client is in progress. Keep implementation changes in `task-1-github-api-mcp` and keep the PR targeting `main`.
+**Current implementation point:** WP-0 through WP-3 are complete. WP-4 operation registry is in progress; next add the canonical registry and validation tests before implementing domain operations. Keep implementation changes in `task-1-github-api-mcp` and keep the PR targeting `main`.
 
 ## 20. Development
 
