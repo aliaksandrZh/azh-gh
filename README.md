@@ -4,7 +4,7 @@ A Node.js/TypeScript library that exposes GitHub functionality to consuming appl
 
 The consumer owns credentials, configuration, authorization of its callers, server lifecycle, and transport selection. This package is a dependency, not a daemon or a CLI executable.
 
-> **Implementation status:** WP-0 through WP-5 core collaboration operations are complete. WP-6 domain operations and WP-7 extended administration are in progress. The package currently exposes 245 typed operations across 18 namespaces. WP-8 HTTP and WP-9 MCP adapters are implemented and CI-verified; remaining work is adapter test expansion, coverage/security audit, package-consumer verification, and documentation/release completion.
+> **Implementation status:** WP-0 through WP-5 core collaboration operations are complete. WP-6 domain operations and WP-7 extended administration are in progress. The package currently exposes 249 typed operations across 18 namespaces. WP-8 HTTP and WP-9 MCP adapters are implemented and CI-verified; remaining work is adapter test expansion, coverage/security audit, package-consumer verification, and documentation/release completion.
 
 ## 1. Product goal
 
@@ -808,7 +808,7 @@ Execute these work packages in order. Update the checkboxes and progress record 
 
 ### WP-6 — Typed domain operations, batch B (collaboration and delivery)
 
-- [x] Discussions: list categories/discussions, get, create/update, list/create comments, reply, mark/unmark accepted answers, add reactions.
+- [x] Discussions: list categories/discussions, get, create/update, list/create/update/delete comments, reply, mark/unmark accepted answers, and add/list/remove reactions.
 - [x] Projects V2: list/get/create/update/delete; list fields/items; add/delete/archive/unarchive items; update item positions and field values; create/update/delete custom fields; create draft issues; copy projects; link/unlink repositories; mark/unmark templates (22 registered operations).
 - [ ] Projects remaining: classic Projects compatibility, project views/status updates, team linking/collaborator administration, and additional project workflow metadata.
 - [x] Actions workflows, runs, jobs, dispatch, enable/disable, cancel, rerun/rerun-failed, and artifact listing.
@@ -1015,14 +1015,14 @@ Update this table and the work-package checkboxes in the same PR whenever a work
 | WP-3 GraphQL transport/client | Completed | CI run [#52136805268](https://github.com/aliaksandrZh/azh-gh/actions/runs/52136805268) passed. Covers query/mutation, variables, partial data/errors, feature headers, cursor pagination, rate-limit retries for queries, Enterprise endpoints, abort/timeout, and composed client factory. |
 | WP-4 Operation registry | Completed | CI run [#52137332982](https://github.com/aliaksandrZh/azh-gh/actions/runs/52137332982) passed. Covers typed descriptors, JSON Schema validation, duplicate/unknown operations, invocation, immutable metadata, sync/async handlers, and heterogeneous batch registration. |
 | WP-5 Domain operations A: repositories/issues/PR/reviews | Completed | 123 typed operations: `repositories` 46, `issues` 39, `pullRequests` 25, `reviews` 13. CI run [#52143217677](https://github.com/aliaksandrZh/azh-gh/actions/runs/52143217677) passed. Extended rulesets/security administration remains in WP-7. |
-| WP-6 Domain operations B: discussions/projects/Actions/releases/gists/search | In progress | Added six Search, sixteen Actions, twenty Gist, ten Release, eleven Discussion, and twenty-two Projects V2 operations. Gists now cover all remote REST resource families; Project V2 covers project/item/field/repository/template lifecycle. Actions has bounded run watching and credential-safe artifact/log downloads. CI run [#52145394187](https://github.com/aliaksandrZh/azh-gh/actions/runs/52145394187) passed. Remaining domain gaps are listed in the WP-6 checklist and `docs/coverage.md`. |
+| WP-6 Domain operations B: discussions/projects/Actions/releases/gists/search | In progress | Added six Search, sixteen Actions, twenty Gist, ten Release, fifteen Discussion, and twenty-two Projects V2 operations. Gists now cover all remote REST resource families; Project V2 covers project/item/field/repository/template lifecycle. Actions has bounded run watching and credential-safe artifact/log downloads. CI run [#52145394187](https://github.com/aliaksandrZh/azh-gh/actions/runs/52145394187) passed. Remaining domain gaps are listed in the WP-6 checklist and `docs/coverage.md`. |
 | WP-7 Domain operations C: administration/extended API | In progress | Added users/org/team operations, Actions variables, SSH/GPG keys, and 5 typed repository/organization ruleset operations. CI run [#52146269933](https://github.com/aliaksandrZh/azh-gh/actions/runs/52146269933) passed. Actions Secrets with sealed-box encryption, Codespaces, attestations, and broader administration remain. |
 | WP-8 HTTP adapter | In progress | Implemented `createGitHubHttpHandler`, health/catalog/operation routes, generic REST and GraphQL routes, body limits, error mapping, cancellation, and streamed JSON/binary responses. CI run [#52146269933](https://github.com/aliaksandrZh/azh-gh/actions/runs/52146269933) passed; comprehensive route/error/cancellation test expansion and security audit remain. |
 | WP-9 MCP adapter | Completed | `createGitHubMcpTools` and `registerGitHubMcpTools` expose the complete registry, generic REST/GraphQL tools, annotations, binary embedded resources, bounded streaming, and consumer integration docs. CI run [#52146269933](https://github.com/aliaksandrZh/azh-gh/actions/runs/52146269933) passed. |
 | WP-10 Coverage audit/gap closure | Not started | |
 | WP-11 Documentation/package/final verification | Not started | |
 
-**Current implementation point:** the package exposes 245 typed operations across 18 namespaces, including repositories, issues, pull requests, reviews, search, Actions, Gists, Releases, Discussions, Projects V2, users, organizations/teams, keys, variables, labels, milestones, and rulesets. WP-6 and WP-7 still have documented typed-operation gaps. WP-8 HTTP and WP-9 MCP adapters are implemented; the latest CI run passed typecheck, all tests, build, and generated-output checks. WP-10 coverage/security audit and WP-11 package/documentation delivery remain. Keep implementation changes in `task-1-github-api-mcp` and keep the PR targeting `main`.
+**Current implementation point:** the package exposes 249 typed operations across 18 namespaces, including repositories, issues, pull requests, reviews, search, Actions, Gists, Releases, Discussions, Projects V2, users, organizations/teams, keys, variables, labels, milestones, and rulesets. WP-6 and WP-7 still have documented typed-operation gaps. WP-8 HTTP and WP-9 MCP adapters are implemented; the latest CI run passed typecheck, all tests, build, and generated-output checks. WP-10 coverage/security audit and WP-11 package/documentation delivery remain. Keep implementation changes in `task-1-github-api-mcp` and keep the PR targeting `main`.
 
 ## 20. Development
 
@@ -1052,12 +1052,12 @@ This section is the current implementation handoff snapshot. The detailed work-p
 | Milestones | 5 | `github.milestones` |
 | Gists | 20 | `github.gists` |
 | Releases | 10 | `github.releases` |
-| Discussions | 11 | `github.discussions` |
+| Discussions | 15 | `github.discussions` |
 | Projects V2 | 22 | `github.projects` |
 | Rulesets | 5 | `github.rulesets` |
-| **Total built-in operations** | **245** | **18 namespaces** |
+| **Total built-in operations** | **249** | **18 namespaces** |
 
-The generic REST and GraphQL clients are additional API access surfaces. The MCP catalog exposes all 245 built-in operations plus `github_rest_request` and `github_graphql_query`.
+The generic REST and GraphQL clients are additional API access surfaces. The MCP catalog exposes all 249 built-in operations plus `github_rest_request` and `github_graphql_query`.
 
 ### Adapter implementation
 
