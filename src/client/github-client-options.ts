@@ -2,6 +2,11 @@ export interface GitHubEndpoints {
   readonly restBaseUrl: string | URL;
   readonly graphqlUrl: string | URL;
   readonly webBaseUrl: string | URL;
+  /**
+   * Release asset upload endpoint. Defaults to uploads.github.com for
+   * GitHub.com and the REST endpoint for GitHub Enterprise.
+   */
+  readonly uploadBaseUrl?: string | URL;
 }
 
 export type GitHubApiKind = "rest" | "graphql";
