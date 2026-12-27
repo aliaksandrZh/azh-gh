@@ -32,6 +32,7 @@ import { registerWebhooksOperations } from "../operations/webhook/webhook.operat
 import { registerDeploymentOperations } from "../operations/deployment/deployment.operations.ts";
 import { registerEnvironmentsOperations } from "../operations/environment/environment.operations.ts";
 import { registerChecksOperations } from "../operations/check/check.operations.ts";
+import { registerCommitStatusesOperations } from "../operations/status/status.operations.ts";
 
 /**
  * Creates one GitHub client bound to a single configured GitHub host.
@@ -77,6 +78,7 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
   const deployments = registerDeploymentOperations(operations);
   const environments = registerEnvironmentsOperations(operations);
   const checks = registerChecksOperations(operations);
+  const commitStatuses = registerCommitStatusesOperations(operations);
 
   return {
     rest,
@@ -107,6 +109,7 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
     deployments,
     environments,
     checks,
+    commitStatuses,
     endpoints: {
       restBaseUrl: new URL(normalized.restBaseUrl),
       graphqlUrl: new URL(normalized.graphqlUrl),
