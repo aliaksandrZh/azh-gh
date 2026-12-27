@@ -1,0 +1,206 @@
+import type { GitHubOperationDefinition } from "../operation.ts";
+import { GitHubOperationRegistry } from "../operation-registry.ts";
+import {
+  integerProperty,
+  objectInput,
+  stringProperty,
+} from "../input-schema.ts";
+import type { GitHubGist } from "../github-domain-types.ts";
+
+type GistIdentity = { readonly gistId: string };
+
+type GistCreateInput = {
+  readonly description?: string;
+  readonly public?: boolean;
+  readonly files: Readonly<Record<string, { readonly content: string }>>;
+};
+
+type GistUpdateInput = GistIdentity & {
+  readonly description?: string;
+  readonly files?: Readonly<Record<string, { readonly content?: string | null }>>;
+};
+
+type GistListInput = {
+  readonly since?: string;
+  readonly per_page?: number;
+  readonly page?: number;
+};
+
+export interface GitHubGistsApi {
+  list(input?: GistListInput, signal?: AbortSignal): Promise<readonly GitHubGist[]>;
+  get(input: GistIdentity, signal?: AbortSignal): Promise<GitHubGist>;
+  create(input: GistCreateInput, signal?: AbortSignal): Promise<GitHubGist>;
+  update(input: GistUpdateInput, signal?: AbortSignal): Promise<GitHubGist>;
+  delete(input: GistIdentity, signal?: AbortSignal): Promise<void>;
+}
+
+const gistIdentitySchema = objectInput(
+  { gistId: stringProperty("Gist ID.") },
+  ["gistId"],
+);
+
+const gistOperations = [
+  {
+    name: "github_gist_list",
+    domain: "gist",
+    action: "list",
+    description: "List gists visible to the authenticated user.",
+    access: "read",
+    inputSchema: objectInput(
+      {
+        since: stringProperty("Only return gists updated after this ISO 8601 timestamp."),
+        per_page: integerProperty("Number of gists per page.", 1),
+        page: integerProperty("Page number.", 1),
+      },
+      [],
+    ),
+    execute: async (
+      input: GistListInput,
+      { github, signal },
+    ): Promise<readonly GitHubGist[]> => {
+      const response = await github.rest.request<readonly GitHubGist[]>({
+        path: "/gists",
+        query: {
+          ...(input.since === undefined ? {} : { since: input.since }),
+          ...(input.per_page === undefined ? {} : { per_page: input.per_page }),
+          ...(input.page === undefined ? {} : { page: input.page }),
+        },
+        signal,
+      });
+      return response.data ?? [];
+    },
+  },
+  {
+    name: "github_gist_get",
+    domain: "gist",
+    action: "get",
+    description: "Get a gist and its file metadata/content.",
+    access: "read",
+    inputSchema: gistIdentitySchema,
+    execute: async (
+      input: GistIdentity,
+      { github, signal },
+    ): Promise<GitHubGist> => {
+      const response = await github.rest.request<GitHubGist>({
+        path: `/gists/${encodeURIComponent(input.gistId)}`,
+        signal,
+      });
+      return response.data as GitHubGist;
+    },
+  },
+  {
+    name: "github_gist_create",
+    domain: "gist",
+    action: "create",
+    description: "Create a gist with one or more files.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        description: stringProperty("Gist description.", 0),
+        public: { type: "boolean", description: "Whether the gist is public." },
+        files: {
+          type: "object",
+          description: "Map of filename to content object.",
+        },
+      },
+      ["files"],
+    ),
+    execute: async (
+      input: GistCreateInput,
+      { github, signal },
+    ): Promise<GitHubGist> => {
+      if (Object.keys(input.files).length === 0) {
+        throw new Error("A gist must contain at least one file");
+      }
+      const response = await github.rest.request<GitHubGist>({
+        method: "POST",
+        path: "/gists",
+        body: {
+          files: input.files,
+          ...(input.description === undefined ? {} : { description: input.description }),
+          ...(input.public === undefined ? {} : { public: input.public }),
+        },
+        signal,
+      });
+      return response.data as GitHubGist;
+    },
+  },
+  {
+    name: "github_gist_update",
+    domain: "gist",
+    action: "update",
+    description: "Update a gist description or add, update, and delete files.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        gistId: stringProperty("Gist ID."),
+        description: stringProperty("Replacement gist description.", 0),
+        files: {
+          type: "object",
+          description: "Filename map. Set content to null to delete a file.",
+        },
+      },
+      ["gistId"],
+    ),
+    execute: async (
+      input: GistUpdateInput,
+      { github, signal },
+    ): Promise<GitHubGist> => {
+      if (input.description === undefined && input.files === undefined) {
+        throw new Error("At least one gist field must be provided for update");
+      }
+      const response = await github.rest.request<GitHubGist>({
+        method: "PATCH",
+        path: `/gists/${encodeURIComponent(input.gistId)}`,
+        body: {
+          ...(input.description === undefined ? {} : { description: input.description }),
+          ...(input.files === undefined ? {} : { files: input.files }),
+        },
+        signal,
+      });
+      return response.data as GitHubGist;
+    },
+  },
+  {
+    name: "github_gist_delete",
+    domain: "gist",
+    action: "delete",
+    description: "Permanently delete a gist.",
+    access: "destructive",
+    inputSchema: gistIdentitySchema,
+    execute: async (
+      input: GistIdentity,
+      { github, signal },
+    ): Promise<void> => {
+      await github.rest.request({
+        method: "DELETE",
+        path: `/gists/${encodeURIComponent(input.gistId)}`,
+        signal,
+      });
+    },
+  },
+] satisfies readonly GitHubOperationDefinition<never, unknown>[];
+
+export function registerGistOperations(
+  registry: GitHubOperationRegistry,
+): GitHubGistsApi {
+  registry.registerMany(gistOperations);
+  const invoke = <TOutput>(
+    name: string,
+    input: Record<string, unknown> = {},
+    signal?: AbortSignal,
+  ): Promise<TOutput> => registry.invoke<TOutput>(name, input, signal);
+
+  return {
+    list: (input = {}, signal) =>
+      invoke("github_gist_list", input, signal),
+    get: (input, signal) =>
+      invoke("github_gist_get", input, signal),
+    create: (input, signal) =>
+      invoke("github_gist_create", input, signal),
+    update: (input, signal) =>
+      invoke("github_gist_update", input, signal),
+    delete: (input, signal) =>
+      invoke("github_gist_delete", input, signal),
+  };
+}
