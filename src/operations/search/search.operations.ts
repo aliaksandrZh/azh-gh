@@ -7,7 +7,7 @@ import {
 } from "../input-schema.ts";
 import type { GitHubSearchResult } from "./search.types.ts";
 
-export type GitHubGitHubSearchInput = {
+export type GitHubSearchInput = {
   readonly query: string;
   readonly sort?: string;
   readonly order?: "asc" | "desc";
