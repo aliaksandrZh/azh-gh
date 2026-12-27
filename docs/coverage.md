@@ -4,7 +4,7 @@ This document tracks the implementation coverage for the remote GitHub functiona
 
 **Implementation branch:** `task-1-github-api-mcp`
 
-**Coverage status:** 344 typed operations across 24 namespaces are implemented, including repository/organization rulesets, organization administration, and authenticated user email management. Generic REST/GraphQL remains available for untyped API operations. HTTP and MCP adapters are implemented over the same operation registry; CI has passed, while adapter test expansion and the full CLI/API coverage audit remain in progress.
+**Coverage status:** 359 typed operations across 26 namespaces are implemented, including repository/organization rulesets, organization administration, and authenticated user email management. Generic REST/GraphQL remains available for untyped API operations. HTTP and MCP adapters are implemented over the same operation registry; CI has passed, while adapter test expansion and the full CLI/API coverage audit remain in progress.
 
 ## Coverage levels
 
@@ -596,7 +596,7 @@ Repository scope has 12 operations, including the dedicated push-test endpoint; 
 | `github_deployment_create_status` | `POST /repos/{owner}/{repo}/deployments/{deployment_id}/statuses` | Built-in |
 | `github_deployment_get_status` | `GET /repos/{owner}/{repo}/deployments/{deployment_id}/statuses/{status_id}` | Built-in |
 
-The namespace supports filtering deployments by commit SHA, ref, task, and environment; creation supports required commit contexts, JSON/string payload, auto-merge, and transient/production environment flags. Statuses support all documented states, log/target URLs, environment metadata, and the auto-inactive policy. Deletion is classified as destructive; GitHub only permits deleting active deployments when the repository has no other deployments. GitHub dispatches deployment events but does not deploy to external servers. Earlier deployment status history is retained for 90 days. Environment CRUD and custom deployment branch policies are implemented separately in `github.environments`; Check Runs and extended deployment protection-rule integrations remain separate coverage work.
+The namespace supports filtering deployments by commit SHA, ref, task, and environment; creation supports required commit contexts, JSON/string payload, auto-merge, and transient/production environment flags. Statuses support all documented states, log/target URLs, environment metadata, and the auto-inactive policy. Deletion is classified as destructive; GitHub only permits deleting active deployments when the repository has no other deployments. GitHub dispatches deployment events but does not deploy to external servers. Earlier deployment status history is retained for 90 days. Environment CRUD and custom deployment branch policies are implemented separately in `github.environments`; Check Runs are covered by the dedicated `github.checks` namespace.
 
 
 ### Environments
@@ -614,3 +614,34 @@ The namespace supports filtering deployments by commit SHA, ref, task, and envir
 | `github_environment_delete_branch_policy` | `DELETE /repos/{owner}/{repo}/environments/{environment_name}/deployment-branch-policies/{branch_policy_id}` | Built-in |
 
 The namespace supports environment wait timers, up to six user/team reviewers, self-review prevention, and the protected-branch/custom-branch-policy switch. Custom branch patterns are separately created/read/updated/deleted; the environment must have `custom_branch_policies: true` before using those endpoints. Environment deletion and branch-policy deletion are destructive. Environment secrets continue to use the Actions Secrets namespace. Fine-grained tokens need Actions read permission to list/get and Administration write permission to create/update/delete environments or branch policies.
+
+
+### Checks API
+
+| Operation name | GitHub API | Status |
+|---|---|---|
+| `github_check_run_list_for_ref` | `GET /repos/{owner}/{repo}/commits/{ref}/check-runs` | Built-in |
+| `github_check_run_create` | `POST /repos/{owner}/{repo}/check-runs` | Built-in; GitHub App only |
+| `github_check_run_get` | `GET /repos/{owner}/{repo}/check-runs/{check_run_id}` | Built-in |
+| `github_check_run_update` | `PATCH /repos/{owner}/{repo}/check-runs/{check_run_id}` | Built-in; GitHub App only |
+| `github_check_run_list_annotations` | `GET /repos/{owner}/{repo}/check-runs/{check_run_id}/annotations` | Built-in |
+| `github_check_run_rerequest` | `POST /repos/{owner}/{repo}/check-runs/{check_run_id}/rerequest` | Built-in; GitHub App only |
+| `github_check_suite_list_for_ref` | `GET /repos/{owner}/{repo}/commits/{ref}/check-suites` | Built-in |
+| `github_check_suite_create` | `POST /repos/{owner}/{repo}/check-suites` | Built-in; GitHub App only |
+| `github_check_suite_get` | `GET /repos/{owner}/{repo}/check-suites/{check_suite_id}` | Built-in |
+| `github_check_suite_list_runs` | `GET /repos/{owner}/{repo}/check-suites/{check_suite_id}/check-runs` | Built-in |
+| `github_check_suite_rerequest` | `POST /repos/{owner}/{repo}/check-suites/{check_suite_id}/rerequest` | Built-in; GitHub App only |
+| `github_check_suite_update_preferences` | `PATCH /repos/{owner}/{repo}/check-suites/preferences` | Built-in; GitHub App only |
+
+The `github.checks` namespace covers check-run and check-suite reads, writes, annotations, rerequests, and automatic-trigger preferences. Creating/updating/rerequesting is restricted by GitHub to GitHub App authentication with the Checks write permission. PAT/OAuth tokens can read checks but cannot perform these write operations. The package does not create GitHub Apps, mint installation tokens, or manage app credentials; the consumer supplies an appropriate token. Check run annotations are limited to 50 per write request.
+
+
+### Commit statuses
+
+| Operation name | GitHub API | Status |
+|---|---|---|
+| `github_commit_status_get_combined` | `GET /repos/{owner}/{repo}/commits/{ref}/status` | Built-in |
+| `github_commit_status_list` | `GET /repos/{owner}/{repo}/commits/{ref}/statuses` | Built-in |
+| `github_commit_status_create` | `POST /repos/{owner}/{repo}/statuses/{sha}` | Built-in |
+
+The legacy Commit Status API remains separate from Checks. It supports the four states `error`, `failure`, `pending`, and `success`, and is available to repository tokens with Commit statuses read/write permission.
