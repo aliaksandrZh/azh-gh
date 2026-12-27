@@ -489,3 +489,41 @@ The `github.secrets` namespace supports repository, organization, and environmen
 | `github_codespace_publish` | `POST /user/codespaces/{codespace_name}/publish` | Built-in |
 
 The 18 typed operations cover remote REST lifecycle and repository/devcontainer metadata. SSH session attachment, editor launch, and local port forwarding are client-side behavior and excluded. Codespace logs and port visibility/forwarding configuration are still planned and must not be inferred from these endpoints.
+
+
+### Actions Secrets
+
+| Operation name | GitHub API | Status |
+|---|---|---|
+| `github_secret_list` | `GET .../actions/secrets` at repository, organization, or environment scope | Built-in |
+| `github_secret_get` | `GET .../actions/secrets/{secret_name}` (metadata only) | Built-in |
+| `github_secret_get_public_key` | `GET .../actions/secrets/public-key` | Built-in |
+| `github_secret_set` | `PUT .../actions/secrets/{secret_name}` with `encrypted_value` and `key_id` | Built-in |
+| `github_secret_delete` | `DELETE .../actions/secrets/{secret_name}` | Built-in |
+| `github_secret_list_selected_repositories` | `GET /orgs/{org}/actions/secrets/{secret_name}/repositories` | Built-in |
+| `github_secret_set_selected_repositories` | `PUT /orgs/{org}/actions/secrets/{secret_name}/repositories` | Built-in |
+| `github_secret_add_selected_repository` | `PUT /orgs/{org}/actions/secrets/{secret_name}/repositories/{repository_id}` | Built-in |
+| `github_secret_remove_selected_repository` | `DELETE /orgs/{org}/actions/secrets/{secret_name}/repositories/{repository_id}` | Built-in |
+
+The `github.secrets` namespace supports repository, organization, and environment targets. `set` requires a caller-supplied `GitHubSecretEncryptionProvider` implementing GitHub's LibSodium sealed-box algorithm. The package retrieves the public key and sends only Base64 ciphertext and key ID in the write request; it does not implement crypto primitives, persist secrets, or return plaintext. Organization writes require explicit visibility; selected visibility requires repository IDs. Organization secret allowlist operations are separately exposed.
+
+### Codespaces
+
+| Operation name | GitHub API | Status |
+|---|---|---|
+| `github_codespace_list` | `GET /user/codespaces` | Built-in |
+| `github_codespace_list_repository` | `GET /repos/{owner}/{repo}/codespaces` | Built-in |
+| `github_codespace_create` | `POST /user/codespaces` | Built-in |
+| `github_codespace_create_repository` | `POST /repos/{owner}/{repo}/codespaces` | Built-in |
+| `github_codespace_create_from_pull_request` | `POST /repos/{owner}/{repo}/pulls/{pull_number}/codespaces` | Built-in |
+| `github_codespace_get` / update / delete | `GET/PATCH/DELETE /user/codespaces/{codespace_name}` | Built-in |
+| `github_codespace_start` / `github_codespace_stop` | `POST .../{codespace_name}/start|stop` | Built-in |
+| `github_codespace_list_repository_machines` | `GET /repos/{owner}/{repo}/codespaces/machines` | Built-in |
+| `github_codespace_list_machines` | `GET /user/codespaces/{codespace_name}/machines` | Built-in |
+| `github_codespace_list_devcontainer_configs` | `GET /repos/{owner}/{repo}/codespaces/devcontainers` | Built-in |
+| `github_codespace_get_default_attributes` | `GET /repos/{owner}/{repo}/codespaces/new` | Built-in |
+| `github_codespace_check_devcontainer_permissions` | `GET /repos/{owner}/{repo}/codespaces/permissions_check` | Built-in |
+| `github_codespace_export` / `github_codespace_get_export` | `POST/GET /user/codespaces/{codespace_name}/exports` | Built-in |
+| `github_codespace_publish` | `POST /user/codespaces/{codespace_name}/publish` | Built-in |
+
+The Codespaces namespace exposes documented lifecycle and repository metadata APIs. The current REST endpoint reference does not define log retrieval or port forwarding endpoints; local SSH/tunnel/editor functions remain outside this package's scope.
