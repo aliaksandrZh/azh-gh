@@ -329,11 +329,6 @@ const checkRunFields = {
   },
 };
 
-const checkRunUpdateFields = {
-  ...checkRunFields,
-  head_sha: undefined,
-};
-
 const checkRunIdentityProperties = {
   ...ownerRepoProperties,
   checkRunId: integerProperty("Check run ID."),
@@ -412,7 +407,7 @@ const checkOperations = [
       const response = await github.rest.request<GitHubCheckRun>({
         method: "POST",
         path: `${repositoryPath({ owner, repo })}/check-runs`,
-        body,
+        body: body as Record<string, unknown>,
         signal,
       });
       return response.data as GitHubCheckRun;
@@ -465,7 +460,7 @@ const checkOperations = [
       const response = await github.rest.request<GitHubCheckRun>({
         method: "PATCH",
         path: checkRunPath({ owner, repo, checkRunId }),
-        body,
+        body: body as Record<string, unknown>,
         signal,
       });
       return response.data as GitHubCheckRun;
