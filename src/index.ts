@@ -187,3 +187,6 @@ export type {
 } from "./operations/variable/variable.operations.ts";
 
 export type { GitHubActionsVariable } from "./operations/github-domain-types.ts";
+
+export type { GitHubLabelsApi } from "./operations/label/label.operations.ts";
+export type { GitHubIssueLabel } from "./operations/github-domain-types.ts";
