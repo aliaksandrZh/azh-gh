@@ -525,3 +525,34 @@ export interface GitHubDeploymentStatus extends GitHubApiRecord {
   readonly deployment_url: string;
   readonly repository_url: string;
 }
+
+
+export interface GitHubDeploymentEnvironment extends GitHubApiRecord {
+  readonly id: number;
+  readonly name: string;
+  readonly url: string;
+  readonly html_url: string;
+  readonly created_at: string;
+  readonly updated_at: string;
+  readonly protection_rules?: readonly GitHubApiRecord[];
+  readonly deployment_branch_policy?: {
+    readonly protected_branches: boolean;
+    readonly custom_branch_policies: boolean;
+  } | null;
+}
+
+export interface GitHubDeploymentEnvironmentList extends GitHubApiRecord {
+  readonly total_count: number;
+  readonly environments: readonly GitHubDeploymentEnvironment[];
+}
+
+export interface GitHubDeploymentBranchPolicy extends GitHubApiRecord {
+  readonly id: number;
+  readonly name: string;
+  readonly type?: "branch" | "tag";
+}
+
+export interface GitHubDeploymentBranchPolicyList extends GitHubApiRecord {
+  readonly total_count: number;
+  readonly branch_policies: readonly GitHubDeploymentBranchPolicy[];
+}
