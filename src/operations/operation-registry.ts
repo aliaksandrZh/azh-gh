@@ -47,7 +47,7 @@ export class GitHubOperationRegistry {
   }
 
   registerMany(
-    definitions: readonly GitHubOperationDefinition[],
+    definitions: readonly GitHubOperationDefinition<never, unknown>[],
   ): this {
     for (const definition of definitions) this.register(definition);
     return this;
