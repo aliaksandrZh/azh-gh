@@ -249,3 +249,12 @@ export interface GitHubActionsVariable extends GitHubApiRecord {
   readonly created_at?: string;
   readonly updated_at?: string;
 }
+
+export interface GitHubIssueLabel extends GitHubApiRecord {
+  readonly id: number;
+  readonly node_id: string;
+  readonly name: string;
+  readonly color: string;
+  readonly description?: string | null;
+  readonly default: boolean;
+}
