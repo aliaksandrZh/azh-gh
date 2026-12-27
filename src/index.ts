@@ -115,3 +115,6 @@ export type {
 } from "./operations/github-domain-types.ts";
 
 
+
+export type { GitHubGistsApi } from "./operations/gist/gist.operations.ts";
+export type { GitHubGist } from "./operations/github-domain-types.ts";
