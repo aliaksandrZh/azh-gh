@@ -11,6 +11,7 @@ import { GitHubOperationRegistry } from "../operations/operation-registry.ts";
 import { registerRepositoryOperations } from "../operations/repository/repository.operations.ts";
 import { registerIssueOperations } from "../operations/issue/issue.operations.ts";
 import { registerPullRequestOperations } from "../operations/pull-request/pull-request.operations.ts";
+import { registerReviewOperations } from "../operations/review/review.operations.ts";
 
 /**
  * Creates one GitHub client bound to a single configured GitHub host.
@@ -27,6 +28,7 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
   const repositories = registerRepositoryOperations(operations);
   const issues = registerIssueOperations(operations);
   const pullRequests = registerPullRequestOperations(operations);
+  const reviews = registerReviewOperations(operations);
 
   return {
     rest,
@@ -35,6 +37,7 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
     repositories,
     issues,
     pullRequests,
+    reviews,
     endpoints: {
       restBaseUrl: new URL(normalized.restBaseUrl),
       graphqlUrl: new URL(normalized.graphqlUrl),
