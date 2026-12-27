@@ -602,3 +602,41 @@ await github.gists.unstar({ gistId: gist.id });
 ```
 
 `isStarred` maps GitHub's 404 response to `false`; other API errors are propagated. Local cloning is not part of this package because it is a local Git workflow.
+
+
+## Repository and organization rulesets
+
+The `github.rulesets` namespace supports listing, reading, creating, replacing, and deleting rulesets at repository and organization scope.
+
+```ts
+const repositoryRulesets = await github.rulesets.list({
+  scope: "repository",
+  owner: "octo-org",
+  repo: "octo-repo",
+  includes_parents: true,
+});
+
+const organizationRuleset = await github.rulesets.get({
+  scope: "organization",
+  owner: "octo-org",
+  rulesetId: 42,
+});
+
+const created = await github.rulesets.create({
+  scope: "repository",
+  owner: "octo-org",
+  repo: "octo-repo",
+  ruleset: {
+    name: "Protect default branch",
+    target: "branch",
+    enforcement: "active",
+    conditions: {
+      ref_name: { include: ["~DEFAULT_BRANCH"], exclude: [] },
+    },
+    rules: [{ type: "required_signatures" }],
+    bypass_actors: [],
+  },
+});
+```
+
+Organization scope does not accept a repository name. Repository scope requires one. The ruleset object is passed through to GitHub so the complete native rules/conditions schema stays available without duplicating every ruleset rule in the local type model.
