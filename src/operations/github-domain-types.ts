@@ -242,3 +242,10 @@ export interface GitHubGpgKey extends GitHubApiRecord {
   readonly emails: readonly { readonly email: string; readonly verified: boolean }[];
   readonly subkeys: readonly GitHubApiRecord[];
 }
+
+export interface GitHubActionsVariable extends GitHubApiRecord {
+  readonly name: string;
+  readonly value?: string;
+  readonly created_at?: string;
+  readonly updated_at?: string;
+}
