@@ -4,7 +4,7 @@ This document tracks the implementation coverage for the remote GitHub functiona
 
 **Implementation branch:** `task-1-github-api-mcp`
 
-**Coverage status:** 288 typed operations across 20 namespaces are implemented, including repository/organization rulesets, organization administration, and authenticated user email management. Generic REST/GraphQL remains available for untyped API operations. HTTP and MCP adapters are implemented over the same operation registry; CI has passed, while adapter test expansion and the full CLI/API coverage audit remain in progress.
+**Coverage status:** 295 typed operations across 20 namespaces are implemented, including repository/organization rulesets, organization administration, and authenticated user email management. Generic REST/GraphQL remains available for untyped API operations. HTTP and MCP adapters are implemented over the same operation registry; CI has passed, while adapter test expansion and the full CLI/API coverage audit remain in progress.
 
 ## Coverage levels
 
@@ -487,6 +487,13 @@ The `github.secrets` namespace supports repository, organization, and environmen
 | `github_codespace_export` | `POST /user/codespaces/{codespace_name}/exports` | Built-in |
 | `github_codespace_get_export` | `GET /user/codespaces/{codespace_name}/exports/{export_id}` | Built-in |
 | `github_codespace_publish` | `POST /user/codespaces/{codespace_name}/publish` | Built-in |
+| `github_codespace_list_organization` | `GET /orgs/{org}/codespaces` | Built-in |
+| `github_codespace_list_organization_member` | `GET /orgs/{org}/members/{username}/codespaces` | Built-in |
+| `github_codespace_set_organization_access` | `PUT /orgs/{org}/codespaces/access` | Built-in |
+| `github_codespace_add_organization_access_users` | `POST /orgs/{org}/codespaces/access/selected_users` | Built-in |
+| `github_codespace_remove_organization_access_users` | `DELETE /orgs/{org}/codespaces/access/selected_users` | Built-in |
+| `github_codespace_stop_organization_member` | `POST /orgs/{org}/members/{username}/codespaces/{codespace_name}/stop` | Built-in |
+| `github_codespace_delete_organization_member` | `DELETE /orgs/{org}/members/{username}/codespaces/{codespace_name}` | Built-in |
 
 The 18 typed operations cover remote REST lifecycle and repository/devcontainer metadata. SSH session attachment, editor launch, and local port forwarding are client-side behavior and excluded. Codespace logs and port visibility/forwarding configuration are still planned and must not be inferred from these endpoints.
 
@@ -526,4 +533,4 @@ The `github.secrets` namespace supports repository, organization, and environmen
 | `github_codespace_export` / `github_codespace_get_export` | `POST/GET /user/codespaces/{codespace_name}/exports` | Built-in |
 | `github_codespace_publish` | `POST /user/codespaces/{codespace_name}/publish` | Built-in |
 
-The Codespaces namespace exposes documented lifecycle and repository metadata APIs. The current REST endpoint reference does not define log retrieval or port forwarding endpoints; local SSH/tunnel/editor functions remain outside this package's scope.
+The Codespaces namespace exposes user, repository, and organization administration endpoints. Organization operations include listing billed codespaces, listing one member's codespaces, changing organization visibility, adding/removing selected users, and stopping/deleting a member's codespace. These require organization Codespaces permissions; classic PATs require `admin:org`. The current REST endpoint reference does not define log retrieval or port forwarding endpoints; local SSH/tunnel/editor functions remain outside this package's scope.
