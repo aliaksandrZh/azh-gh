@@ -454,6 +454,7 @@ function buildRestUrl(
       decoded === "." ||
       decoded === ".." ||
       decoded.includes("\\") ||
+      /%(?:2f|5c)/i.test(decoded) ||
       containsUnsafeEncodedSlash
     ) {
       throw new GitHubConfigurationError("REST path contains an unsafe path segment");
