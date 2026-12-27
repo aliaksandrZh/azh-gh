@@ -520,3 +520,60 @@ The check methods return `false` when GitHub reports HTTP 404 for a disabled fea
 ## Pull request merge and checks metadata
 
 `github.pullRequests.getMergeMetadata` returns GraphQL mergeability, merge-state status, review decision, merge commit, merged actor/time, and auto-merge state. `listStatusCheckRollupContexts` follows the nested GraphQL cursor connection and returns both CheckRun and StatusContext nodes, bounded to 20 pages/2,000 contexts per call. `listCheckSuites` reads check suites for the current PR head SHA.
+
+
+## Gist comments and file rename
+
+The `github.gists` namespace supports listing, reading, creating, updating, and deleting gist comments.
+
+```ts
+const comments = await github.gists.listComments({
+  gistId: gist.id,
+  per_page: 50,
+});
+
+const comment = await github.gists.createComment({
+  gistId: gist.id,
+  body: "A useful note.",
+});
+
+await github.gists.updateComment({
+  gistId: gist.id,
+  commentId: comment.id,
+  body: "An updated note.",
+});
+
+await github.gists.deleteComment({
+  gistId: gist.id,
+  commentId: comment.id,
+});
+```
+
+A gist file can be renamed through `github.gists.update`: set the old filename to `{ content: null }` and include the new filename with its replacement content. Gist comments use dedicated REST endpoints under `/gists/{gist_id}/comments`.
+
+## Project V2 custom fields and item lifecycle
+
+The `github.projects` namespace includes item unarchive/reordering, custom field creation/update/deletion, repository links, project copying, and template state.
+
+```ts
+const priority = await github.projects.createField({
+  projectId: project.id,
+  name: "Priority",
+  dataType: "SINGLE_SELECT",
+  singleSelectOptions: [
+    { name: "High", description: "High priority", color: "RED" },
+    { name: "Low", description: "Low priority", color: "GREEN" },
+  ],
+});
+
+await github.projects.updateItemPosition({
+  projectId: project.id,
+  itemId,
+  afterId: previousItemId,
+});
+
+await github.projects.markAsTemplate({ projectId: project.id });
+await github.projects.unmarkAsTemplate({ projectId: project.id });
+```
+
+Omit `afterId` to move an item to the top. Copying requires the node ID of the new owner. Linking/unlinking requires repository node IDs. Custom field deletion is destructive; creating a single-select field requires at least one option.
