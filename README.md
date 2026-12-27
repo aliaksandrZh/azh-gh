@@ -794,13 +794,17 @@ Execute these work packages in order. Update the checkboxes and progress record 
 
 ### WP-5 — Typed domain operations, batch A (core collaboration)
 
-- [ ] Repositories: get/list/search/create/update/delete/fork/rename/archive/unarchive/sync; branches/refs/commits/compare; contents; collaborators; deploy keys; autolinks; topics.
-- [ ] Issues: get/list/search/create/update/close/reopen/delete/transfer/lock/unlock; labels; assignees; milestones; comments; reactions; issue types/sub-issues/dependencies when supported.
-- [ ] Pull requests: get/list/search/create/update/close/reopen/merge/ready/draft/revert/update branch; files/diff/commits/checks/status; reviewer requests.
-- [ ] Reviews and comments: review list/create/dismiss; review threads, inline comments/replies, resolve/unresolve; conversation comments and reactions.
-- [ ] Add operation schemas and result types.
-- [ ] Add request/response behavior tests for every implemented operation.
-- [ ] Update `docs/coverage.md` with gh command mapping and API endpoint reference.
+- [x] Repositories core: get/list/create/update/delete/fork; list/get/create branches; compare; get/create/update/delete contents; get/replace topics (15 registered operations).
+- [ ] Repositories remaining: search, rename, archive/unarchive, sync fork, refs/tags/commits, collaborators, deploy keys, autolinks, and remaining settings.
+- [x] Issues core: get/list/create/update/close/reopen/delete; lock/unlock; labels; assignees; conversation comments CRUD; reactions (18 registered operations). Issue deletion uses the GraphQL `deleteIssue` mutation after retrieving the node ID.
+- [ ] Issues remaining: search, transfer, pin/unpin, milestones, issue types, sub-issues, issue dependencies, artifacts, and additional metadata.
+- [x] Pull requests core: get/list/create/update/close/reopen/merge; files/diff/commits; reviews; reviewer requests/removal; ready/draft; update branch (17 registered operations).
+- [ ] Pull requests remaining: search, revert, checks/status rollup, merge metadata/auto-merge, and extended checks.
+- [x] Reviews and comments core: list/create inline comments, replies, comment update/delete, dismiss review, list review threads, resolve/unresolve threads (9 registered operations).
+- [ ] Reviews and comments remaining: complete review thread metadata and pagination for nested thread comments; reaction operations and other review lifecycle cases.
+- [x] Add operation schemas and result types for the implemented operations.
+- [x] Add request/response behavior tests for the implemented operations.
+- [x] Add `docs/coverage.md` with the current `gh` command mapping and operation coverage status.
 
 **Exit criteria:** the core repository/issue/PR/review workflow is usable from direct TypeScript operations.
 
@@ -1001,7 +1005,7 @@ Update this table and the work-package checkboxes in the same PR whenever a work
 | WP-2 REST transport/client | Completed | CI run [#52136020774](https://github.com/aliaksandrZh/azh-gh/actions/runs/52136020774) passed. Covers host/path protection, credentials, headers, JSON/raw/binary/streaming, status/errors, rate limits, retry policy, pagination/truncation, timeout and abort. |
 | WP-3 GraphQL transport/client | Completed | CI run [#52136805268](https://github.com/aliaksandrZh/azh-gh/actions/runs/52136805268) passed. Covers query/mutation, variables, partial data/errors, feature headers, cursor pagination, rate-limit retries for queries, Enterprise endpoints, abort/timeout, and composed client factory. |
 | WP-4 Operation registry | Completed | CI run [#52137332982](https://github.com/aliaksandrZh/azh-gh/actions/runs/52137332982) passed. Covers typed descriptors, JSON Schema validation, duplicate/unknown operations, invocation, immutable metadata, sync/async handlers, and heterogeneous batch registration. |
-| WP-5 Domain operations A: repositories/issues/PR/reviews | In progress | Implementing first typed domain namespaces and their canonical registry operations. |
+| WP-5 Domain operations A: repositories/issues/PR/reviews | In progress | 59 typed operations across `repositories`, `issues`, `pullRequests`, and `reviews`; all registered in the canonical registry and exposed as direct client namespaces. Current source/test files are under `src/operations/{repository,issue,pull-request,review}`; remaining coverage is listed in this WP-5 checklist and `docs/coverage.md`. |
 | WP-6 Domain operations B: discussions/projects/Actions/releases/gists/search | Not started | |
 | WP-7 Domain operations C: administration/extended API | Not started | |
 | WP-8 HTTP adapter | Not started | |
