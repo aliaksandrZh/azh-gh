@@ -106,6 +106,26 @@ describe("GitHub repository operations", () => {
     expect(branches[0]?.name).toBe("main");
   });
 
+  it("Base64-encodes UTF-8 repository file content for the contents API", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async (_input, init) => {
+      const body = JSON.parse(String(init?.body)) as { content: string; message: string };
+      expect(body.content).toBe(Buffer.from("Hello, мир", "utf8").toString("base64"));
+      expect(body.message).toBe("Add file");
+      return Response.json({ content: { path: "docs/readme.md" }, commit: { sha: "commit-sha" } });
+    });
+    const github = createGitHubClient({ ...options, fetch });
+
+    const result = await github.repositories.createOrUpdateFile({
+      owner: "octo-org",
+      repo: "octo-repo",
+      path: "docs/readme.md",
+      content: "Hello, мир",
+      message: "Add file",
+    });
+
+    expect(result.commit).toMatchObject({ sha: "commit-sha" });
+  });
+
   it("deletes a repository and classifies the operation as destructive", async () => {
     const fetch = vi.fn<typeof globalThis.fetch>(async (_input, init) => {
       expect(init?.method).toBe("DELETE");
