@@ -809,3 +809,61 @@ await github.secrets.set({
 ```
 
 The provider receives the GitHub public key and plaintext only in-process. The GitHub PUT request contains only `encrypted_value` and `key_id` (plus organization visibility metadata when applicable). Secret list/get operations return GitHub metadata only; GitHub does not return secret values. The package does not store secrets or log plaintext. A missing provider or invalid non-Base64 ciphertext is rejected before the secret write request.
+
+For organization secrets with `visibility: "selected"`, manage the allowlist separately:
+
+```ts
+const allowed = await github.secrets.listSelectedRepositories({
+  scope: "organization",
+  organization: "octo-org",
+  secretName: "SHARED_TOKEN",
+});
+
+await github.secrets.addSelectedRepository({
+  scope: "organization",
+  organization: "octo-org",
+  secretName: "SHARED_TOKEN",
+  repositoryId: 303,
+});
+
+await github.secrets.removeSelectedRepository({
+  scope: "organization",
+  organization: "octo-org",
+  secretName: "SHARED_TOKEN",
+  repositoryId: 404,
+});
+```
+
+
+## GitHub Codespaces
+
+The `github.codespaces` namespace supports user/repository/PR codespace creation, listing, lifecycle transitions, machine discovery, devcontainer metadata, export state, and publishing.
+
+```ts
+const available = await github.codespaces.getDefaultAttributes({
+  owner: "octo-org",
+  repo: "octo-repo",
+  ref: "main",
+});
+
+const codespace = await github.codespaces.createForRepository({
+  owner: "octo-org",
+  repo: "octo-repo",
+  ref: "main",
+  geo: "EuropeWest",
+  machine: "standardLinux",
+});
+
+await github.codespaces.stop({ codespaceName: codespace.name });
+await github.codespaces.start({ codespaceName: codespace.name });
+
+const exportState = await github.codespaces.export({
+  codespaceName: codespace.name,
+});
+const latestExport = await github.codespaces.getExport({
+  codespaceName: codespace.name,
+  exportId: "latest",
+});
+```
+
+Codespace creation and export are asynchronous GitHub operations; the returned state may need to be polled with `get` or `getExport`. The current GitHub Codespaces REST reference does not expose a log retrieval or port-forwarding API. Local tunnels, SSH transport, and editor integration remain consumer responsibilities.
