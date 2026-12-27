@@ -77,7 +77,7 @@ describe("GitHub REST client", () => {
 
   it("sets the Node fetch duplex option for streaming request bodies", async () => {
     const fetch = vi.fn<typeof globalThis.fetch>(async (_input, init) => {
-      expect(init?.duplex).toBe("half");
+      expect((init as RequestInit & { duplex?: string } | undefined)?.duplex).toBe("half");
       return Response.json({ accepted: true });
     });
     const client = createGitHubRestClient({ ...baseOptions, fetch });
