@@ -1,4 +1,7 @@
-import { GitHubGraphQLExecutionError } from "../../client/github-errors.ts";
+import {
+  GitHubConfigurationError,
+  GitHubGraphQLExecutionError,
+} from "../../client/github-errors.ts";
 import type { GitHubOperationDefinition } from "../operation.ts";
 import { GitHubOperationRegistry } from "../operation-registry.ts";
 import { integerProperty, objectInput, ownerRepoProperties, stringArrayProperty, stringProperty } from "../input-schema.ts";
@@ -121,6 +124,46 @@ type IssueMilestoneUpdateInput = IssueMilestoneIdentity & {
   readonly due_on?: string | null;
 };
 
+type IssueSubIssueListInput = IssueIdentity & {
+  readonly per_page?: number;
+  readonly page?: number;
+};
+
+type IssueSubIssueAddInput = IssueIdentity & {
+  readonly sub_issue_id: number;
+  readonly replace_parent?: boolean;
+};
+
+type IssueSubIssueRemoveInput = IssueIdentity & {
+  readonly sub_issue_id: number;
+};
+
+type IssueSubIssueReprioritizeInput = IssueIdentity & {
+  readonly sub_issue_id: number;
+  readonly after_id?: number;
+  readonly before_id?: number;
+};
+
+type IssueDependencyListInput = IssueIdentity & {
+  readonly per_page?: number;
+  readonly page?: number;
+};
+
+type IssueDependencyChangeInput = IssueIdentity & {
+  readonly issue_id: number;
+};
+
+type IssueTypeAssignmentInput = IssueIdentity & {
+  readonly issueTypeNodeId: string | null;
+};
+
+type IssueTypeRecord = GitHubApiRecord & {
+  readonly id: number;
+  readonly node_id: string;
+  readonly name: string;
+  readonly is_enabled: boolean;
+};
+
 export interface GitHubIssuesApi {
   get(input: IssueIdentity, signal?: AbortSignal): Promise<GitHubIssue>;
   list(input: IssueListInput, signal?: AbortSignal): Promise<readonly GitHubIssue[]>;
@@ -149,6 +192,18 @@ export interface GitHubIssuesApi {
   createMilestone(input: IssueMilestoneCreateInput, signal?: AbortSignal): Promise<GitHubApiRecord>;
   updateMilestone(input: IssueMilestoneUpdateInput, signal?: AbortSignal): Promise<GitHubApiRecord>;
   deleteMilestone(input: IssueMilestoneIdentity, signal?: AbortSignal): Promise<void>;
+  getParentIssue(input: IssueIdentity, signal?: AbortSignal): Promise<GitHubIssue>;
+  listSubIssues(input: IssueSubIssueListInput, signal?: AbortSignal): Promise<readonly GitHubIssue[]>;
+  addSubIssue(input: IssueSubIssueAddInput, signal?: AbortSignal): Promise<GitHubApiRecord>;
+  removeSubIssue(input: IssueSubIssueRemoveInput, signal?: AbortSignal): Promise<GitHubApiRecord>;
+  reprioritizeSubIssue(input: IssueSubIssueReprioritizeInput, signal?: AbortSignal): Promise<GitHubApiRecord>;
+  listBlockedBy(input: IssueDependencyListInput, signal?: AbortSignal): Promise<readonly GitHubIssue[]>;
+  listBlocking(input: IssueDependencyListInput, signal?: AbortSignal): Promise<readonly GitHubIssue[]>;
+  addBlockedBy(input: IssueDependencyChangeInput, signal?: AbortSignal): Promise<GitHubApiRecord>;
+  removeBlockedBy(input: IssueDependencyChangeInput, signal?: AbortSignal): Promise<GitHubApiRecord>;
+  listIssueTypesForRepository(input: Omit<IssueIdentity, "issueNumber">, signal?: AbortSignal): Promise<readonly IssueTypeRecord[]>;
+  listAvailableIssueTypes(signal?: AbortSignal): Promise<readonly IssueTypeRecord[]>;
+  setIssueType(input: IssueTypeAssignmentInput, signal?: AbortSignal): Promise<GitHubApiRecord>;
 }
 
 const issueIdentitySchema = objectInput(
@@ -918,6 +973,356 @@ const issueOperations = [
       });
     },
   },
+  {
+    name: "github_issue_get_parent",
+    domain: "issue",
+    action: "get-parent",
+    description: "Get the parent issue for a sub-issue.",
+    access: "read",
+    inputSchema: issueIdentitySchema,
+    execute: async (
+      input: IssueIdentity,
+      { github, signal },
+    ): Promise<GitHubIssue> => {
+      const response = await github.rest.request<GitHubIssue>({
+        path: `${issuePath(input)}/parent`,
+        signal,
+      });
+      return response.data as GitHubIssue;
+    },
+  },
+  {
+    name: "github_issue_list_sub_issues",
+    domain: "issue",
+    action: "list-sub-issues",
+    description: "List child issues attached to a parent issue.",
+    access: "read",
+    inputSchema: objectInput(
+      {
+        ...ownerRepoProperties,
+        issueNumber: integerProperty("Parent issue number."),
+        ...paginationProperties,
+      },
+      ["owner", "repo", "issueNumber"],
+    ),
+    execute: async (
+      input: IssueSubIssueListInput,
+      { github, signal },
+    ): Promise<readonly GitHubIssue[]> => {
+      const response = await github.rest.request<readonly GitHubIssue[]>({
+        path: `${issuePath(input)}/sub_issues`,
+        query: {
+          ...(input.per_page === undefined ? {} : { per_page: input.per_page }),
+          ...(input.page === undefined ? {} : { page: input.page }),
+        },
+        signal,
+      });
+      return response.data ?? [];
+    },
+  },
+  {
+    name: "github_issue_add_sub_issue",
+    domain: "issue",
+    action: "add-sub-issue",
+    description: "Attach a child issue to a parent issue. The child issue ID is its numeric GitHub database ID.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        ...ownerRepoProperties,
+        issueNumber: integerProperty("Parent issue number."),
+        sub_issue_id: integerProperty("Numeric database ID of the child issue."),
+        replace_parent: { type: "boolean", description: "Replace the child issue's current parent." },
+      },
+      ["owner", "repo", "issueNumber", "sub_issue_id"],
+    ),
+    execute: async (
+      input: IssueSubIssueAddInput,
+      { github, signal },
+    ): Promise<GitHubApiRecord> => {
+      const response = await github.rest.request<GitHubApiRecord>({
+        method: "POST",
+        path: `${issuePath(input)}/sub_issues`,
+        body: {
+          sub_issue_id: input.sub_issue_id,
+          ...(input.replace_parent === undefined ? {} : { replace_parent: input.replace_parent }),
+        },
+        signal,
+      });
+      return response.data as GitHubApiRecord;
+    },
+  },
+  {
+    name: "github_issue_remove_sub_issue",
+    domain: "issue",
+    action: "remove-sub-issue",
+    description: "Remove a child issue from a parent issue without deleting the child.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        ...ownerRepoProperties,
+        issueNumber: integerProperty("Parent issue number."),
+        sub_issue_id: integerProperty("Numeric database ID of the child issue."),
+      },
+      ["owner", "repo", "issueNumber", "sub_issue_id"],
+    ),
+    execute: async (
+      input: IssueSubIssueRemoveInput,
+      { github, signal },
+    ): Promise<GitHubApiRecord> => {
+      const response = await github.rest.request<GitHubApiRecord>({
+        method: "DELETE",
+        path: `${issuePath(input)}/sub_issue`,
+        body: { sub_issue_id: input.sub_issue_id },
+        signal,
+      });
+      return response.data as GitHubApiRecord;
+    },
+  },
+  {
+    name: "github_issue_reprioritize_sub_issue",
+    domain: "issue",
+    action: "reprioritize-sub-issue",
+    description: "Move a child issue before or after another child issue in its parent's ordered sub-issue list.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        ...ownerRepoProperties,
+        issueNumber: integerProperty("Parent issue number."),
+        sub_issue_id: integerProperty("Numeric database ID of the child issue to move."),
+        after_id: integerProperty("Move after this child issue ID."),
+        before_id: integerProperty("Move before this child issue ID."),
+      },
+      ["owner", "repo", "issueNumber", "sub_issue_id"],
+    ),
+    execute: async (
+      input: IssueSubIssueReprioritizeInput,
+      { github, signal },
+    ): Promise<GitHubApiRecord> => {
+      if ((input.after_id === undefined) === (input.before_id === undefined)) {
+        throw new GitHubConfigurationError(
+          "Exactly one of after_id or before_id must be provided",
+        );
+      }
+      const response = await github.rest.request<GitHubApiRecord>({
+        method: "PATCH",
+        path: `${issuePath(input)}/sub_issues/priority`,
+        body: {
+          sub_issue_id: input.sub_issue_id,
+          ...(input.after_id === undefined ? { before_id: input.before_id } : { after_id: input.after_id }),
+        },
+        signal,
+      });
+      return response.data as GitHubApiRecord;
+    },
+  },
+  {
+    name: "github_issue_list_blocked_by",
+    domain: "issue",
+    action: "list-blocked-by",
+    description: "List the issues that block this issue from being completed.",
+    access: "read",
+    inputSchema: objectInput(
+      {
+        ...ownerRepoProperties,
+        issueNumber: integerProperty("Issue number."),
+        ...paginationProperties,
+      },
+      ["owner", "repo", "issueNumber"],
+    ),
+    execute: async (
+      input: IssueDependencyListInput,
+      { github, signal },
+    ): Promise<readonly GitHubIssue[]> => {
+      const response = await github.rest.request<readonly GitHubIssue[]>({
+        path: `${issuePath(input)}/dependencies/blocked_by`,
+        query: {
+          ...(input.per_page === undefined ? {} : { per_page: input.per_page }),
+          ...(input.page === undefined ? {} : { page: input.page }),
+        },
+        signal,
+      });
+      return response.data ?? [];
+    },
+  },
+  {
+    name: "github_issue_list_blocking",
+    domain: "issue",
+    action: "list-blocking",
+    description: "List the issues that are blocked by this issue.",
+    access: "read",
+    inputSchema: objectInput(
+      {
+        ...ownerRepoProperties,
+        issueNumber: integerProperty("Issue number."),
+        ...paginationProperties,
+      },
+      ["owner", "repo", "issueNumber"],
+    ),
+    execute: async (
+      input: IssueDependencyListInput,
+      { github, signal },
+    ): Promise<readonly GitHubIssue[]> => {
+      const response = await github.rest.request<readonly GitHubIssue[]>({
+        path: `${issuePath(input)}/dependencies/blocking`,
+        query: {
+          ...(input.per_page === undefined ? {} : { per_page: input.per_page }),
+          ...(input.page === undefined ? {} : { page: input.page }),
+        },
+        signal,
+      });
+      return response.data ?? [];
+    },
+  },
+  {
+    name: "github_issue_add_blocked_by",
+    domain: "issue",
+    action: "add-blocked-by",
+    description: "Declare that another issue blocks this issue.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        ...ownerRepoProperties,
+        issueNumber: integerProperty("Issue number to mark as blocked."),
+        issue_id: integerProperty("Numeric database ID of the blocking issue."),
+      },
+      ["owner", "repo", "issueNumber", "issue_id"],
+    ),
+    execute: async (
+      input: IssueDependencyChangeInput,
+      { github, signal },
+    ): Promise<GitHubApiRecord> => {
+      const response = await github.rest.request<GitHubApiRecord>({
+        method: "POST",
+        path: `${issuePath(input)}/dependencies/blocked_by`,
+        body: { issue_id: input.issue_id },
+        signal,
+      });
+      return response.data as GitHubApiRecord;
+    },
+  },
+  {
+    name: "github_issue_remove_blocked_by",
+    domain: "issue",
+    action: "remove-blocked-by",
+    description: "Remove a blocking issue relationship.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        ...ownerRepoProperties,
+        issueNumber: integerProperty("Issue number to unblock."),
+        issue_id: integerProperty("Numeric database ID of the blocking issue."),
+      },
+      ["owner", "repo", "issueNumber", "issue_id"],
+    ),
+    execute: async (
+      input: IssueDependencyChangeInput,
+      { github, signal },
+    ): Promise<GitHubApiRecord> => {
+      const response = await github.rest.request<GitHubApiRecord>({
+        method: "DELETE",
+        path: `${issuePath(input)}/dependencies/blocked_by/${input.issue_id}`,
+        signal,
+      });
+      return response.data as GitHubApiRecord;
+    },
+  },
+  {
+    name: "github_issue_list_issue_types_for_repository",
+    domain: "issue",
+    action: "list-issue-types",
+    description: "List issue types available to a repository from its owner.",
+    access: "read",
+    inputSchema: objectInput(ownerRepoProperties, ["owner", "repo"]),
+    execute: async (
+      input: { owner: string; repo: string },
+      { github, signal },
+    ): Promise<readonly IssueTypeRecord[]> => {
+      const response = await github.rest.request<readonly IssueTypeRecord[]>({
+        path: `${repositoryPath(input)}/issue-types`,
+        signal,
+      });
+      return response.data ?? [];
+    },
+  },
+  {
+    name: "github_issue_list_available_issue_types",
+    domain: "issue",
+    action: "list-available-issue-types",
+    description: "List issue types available to the authenticated user.",
+    access: "read",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    execute: async (
+      _input: Record<string, unknown>,
+      { github, signal },
+    ): Promise<readonly IssueTypeRecord[]> => {
+      const response = await github.rest.request<readonly IssueTypeRecord[]>({
+        path: "/user/issue-types",
+        signal,
+      });
+      return response.data ?? [];
+    },
+  },
+  {
+    name: "github_issue_set_issue_type",
+    domain: "issue",
+    action: "set-issue-type",
+    description: "Set or clear an issue's type using the GraphQL node ID of the issue type.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        ...ownerRepoProperties,
+        issueNumber: integerProperty("Issue number."),
+        issueTypeNodeId: {
+          type: "string",
+          nullable: true,
+          description: "GraphQL node ID of the issue type, or null to clear the type.",
+        },
+      },
+      ["owner", "repo", "issueNumber", "issueTypeNodeId"],
+    ),
+    execute: async (
+      input: IssueTypeAssignmentInput,
+      { github, signal },
+    ): Promise<GitHubApiRecord> => {
+      const current = await github.rest.request<{ node_id?: string }>({
+        path: issuePath(input),
+        signal,
+      });
+      const nodeId = current.data?.node_id;
+      if (typeof nodeId !== "string" || nodeId === "") {
+        throw new GitHubGraphQLExecutionError(current.data ?? null, [{
+          message: "GitHub did not return the issue node ID required to set its issue type",
+        }]);
+      }
+      const result = await github.graphql.request<{
+        updateIssueIssueType?: { issue?: GitHubApiRecord | null } | null;
+      }>({
+        query: `mutation UpdateIssueIssueType($issueId: ID!, $issueTypeId: ID) {
+          updateIssueIssueType(input: { issueId: $issueId, issueTypeId: $issueTypeId }) {
+            issue { id issueType { id name } }
+          }
+        }`,
+        operationName: "UpdateIssueIssueType",
+        variables: {
+          issueId: nodeId,
+          issueTypeId: input.issueTypeNodeId,
+        },
+        signal,
+      });
+      if (
+        result.errors.length > 0 ||
+        result.data?.updateIssueIssueType?.issue == null
+      ) {
+        throw new GitHubGraphQLExecutionError(
+          result.data,
+          result.errors.length > 0
+            ? result.errors
+            : [{ message: "GitHub did not return the updated issue type" }],
+        );
+      }
+      return result.data.updateIssueIssueType.issue;
+    },
+  },
 ] satisfies readonly GitHubOperationDefinition<never, unknown>[];
 
 export function registerIssueOperations(
@@ -986,5 +1391,29 @@ export function registerIssueOperations(
       invoke("github_issue_update_milestone", input, signal),
     deleteMilestone: (input, signal) =>
       invoke("github_issue_delete_milestone", input, signal),
+    getParentIssue: (input, signal) =>
+      invoke("github_issue_get_parent", input, signal),
+    listSubIssues: (input, signal) =>
+      invoke("github_issue_list_sub_issues", input, signal),
+    addSubIssue: (input, signal) =>
+      invoke("github_issue_add_sub_issue", input, signal),
+    removeSubIssue: (input, signal) =>
+      invoke("github_issue_remove_sub_issue", input, signal),
+    reprioritizeSubIssue: (input, signal) =>
+      invoke("github_issue_reprioritize_sub_issue", input, signal),
+    listBlockedBy: (input, signal) =>
+      invoke("github_issue_list_blocked_by", input, signal),
+    listBlocking: (input, signal) =>
+      invoke("github_issue_list_blocking", input, signal),
+    addBlockedBy: (input, signal) =>
+      invoke("github_issue_add_blocked_by", input, signal),
+    removeBlockedBy: (input, signal) =>
+      invoke("github_issue_remove_blocked_by", input, signal),
+    listIssueTypesForRepository: (input, signal) =>
+      invoke("github_issue_list_issue_types_for_repository", input, signal),
+    listAvailableIssueTypes: signal =>
+      invoke("github_issue_list_available_issue_types", {}, signal),
+    setIssueType: (input, signal) =>
+      invoke("github_issue_set_issue_type", input, signal),
   };
 }
