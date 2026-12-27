@@ -4,7 +4,7 @@ A Node.js/TypeScript library that exposes GitHub functionality to consuming appl
 
 The consumer owns credentials, configuration, authorization of its callers, server lifecycle, and transport selection. This package is a dependency, not a daemon or a CLI executable.
 
-> **Implementation status:** WP-0 package bootstrap is complete. WP-1 public client/configuration contracts are complete. WP-2 REST transport/client is in progress. GraphQL transport, domain operations, HTTP endpoints, and MCP tools are not implemented yet. Work-package status and evidence below are authoritative; keep them current after each implementation slice.
+> **Implementation status:** WP-0 package bootstrap, WP-1 public client/configuration contracts, and WP-2 REST transport/client are complete. WP-3 GraphQL transport/client is in progress. Domain operations, HTTP endpoints, and MCP tools are not implemented yet. Work-package status and evidence below are authoritative; keep them current after each implementation slice.
 
 ## 1. Product goal
 
@@ -755,19 +755,19 @@ Execute these work packages in order. Update the checkboxes and progress record 
 
 ### WP-2 — REST transport/client
 
-- [ ] Implement URL/path/query construction constrained to the configured host.
-- [ ] Implement consumer-provided token retrieval and Authorization header injection.
-- [ ] Implement API-version and default-header handling.
-- [ ] Implement JSON request/response processing and no-content responses.
-- [ ] Implement text, octet-stream, and streaming/binary responses.
-- [ ] Implement timeout and AbortSignal propagation.
-- [ ] Implement redirect policy that never forwards credentials across host boundaries.
-- [ ] Implement normalized REST errors, including request ID and validation details.
-- [ ] Implement Link-header parsing and bounded pagination.
-- [ ] Implement rate-limit parsing and bounded retry policy.
-- [ ] Add unit tests for every item, including malformed URL/path and unsafe redirect cases.
+- [x] Implement URL/path/query construction constrained to the configured host.
+- [x] Implement consumer-provided token retrieval and Authorization header injection.
+- [x] Implement API-version and default-header handling.
+- [x] Implement JSON request/response processing and no-content responses.
+- [x] Implement text, octet-stream, and streaming/binary responses.
+- [x] Implement timeout and AbortSignal propagation.
+- [x] Implement redirect policy that never forwards credentials across host boundaries.
+- [x] Implement normalized REST errors, including request ID and validation details.
+- [x] Implement Link-header parsing and bounded pagination, including explicit truncation state.
+- [x] Implement rate-limit parsing and bounded retry policy that does not replay mutations.
+- [x] Add unit tests for every item, including malformed URL/path and unsafe redirect cases.
 
-**Exit criteria:** generic REST can call representative read/write endpoints on mocked GitHub responses, including paginated and binary cases.
+**Exit criteria:** complete. CI run [#52136020774](https://github.com/aliaksandrZh/azh-gh/actions/runs/52136020774) passed frozen install, typecheck, REST/client tests, build, and the generated-output/ignore check. Tests cover JSON, no-content/304, text/binary raw responses, streaming request bodies, pagination bounds/truncation, rate limits, retries, credentials, and abort/timeout behavior.
 
 ### WP-3 — GraphQL transport/client
 
@@ -998,8 +998,8 @@ Update this table and the work-package checkboxes in the same PR whenever a work
 |---|---|---|
 | WP-0 Repository/package bootstrap | Completed | CI run [#52134313905](https://github.com/aliaksandrZh/azh-gh/actions/runs/52134313905): frozen install, typecheck, Vitest, build, and generated-output/ignore check all passed. |
 | WP-1 Public API/configuration contracts | In progress | Core options, credential provider, REST/GraphQL request/response, pagination, and client interface types added with type-level tests. CI verification pending. |
-| WP-2 REST transport/client | In progress | Added normalized configuration, safe REST URL/header handling, per-request credentials, timeout/abort, errors, rate limits, bounded retries, Link pagination, and initial tests. CI verification pending. |
-| WP-3 GraphQL transport/client | Not started | |
+| WP-2 REST transport/client | Completed | CI run [#52136020774](https://github.com/aliaksandrZh/azh-gh/actions/runs/52136020774) passed. Covers host/path protection, credentials, headers, JSON/raw/binary/streaming, status/errors, rate limits, retry policy, pagination/truncation, timeout and abort. |
+| WP-3 GraphQL transport/client | In progress | Implementing GraphQL request execution, partial data/errors, cursor pagination, and Enterprise endpoint behavior. |
 | WP-4 Operation registry | Not started | |
 | WP-5 Domain operations A: repositories/issues/PR/reviews | Not started | |
 | WP-6 Domain operations B: discussions/projects/Actions/releases/gists/search | Not started | |
@@ -1009,7 +1009,7 @@ Update this table and the work-package checkboxes in the same PR whenever a work
 | WP-10 Coverage audit/gap closure | Not started | |
 | WP-11 Documentation/package/final verification | Not started | |
 
-**Current implementation point:** WP-0 and WP-1 are complete. WP-2 REST transport/client is in progress; verify the request/security/pagination tests and complete CI before starting WP-3. Keep implementation changes in `task-1-github-api-mcp` and keep the PR targeting `main`.
+**Current implementation point:** WP-0, WP-1, and WP-2 are complete. WP-3 GraphQL transport/client is in progress. Keep implementation changes in `task-1-github-api-mcp` and keep the PR targeting `main`.
 
 ## 20. Development
 
