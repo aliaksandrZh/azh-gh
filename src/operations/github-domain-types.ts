@@ -131,6 +131,15 @@ export interface GitHubGist extends GitHubApiRecord {
   readonly files: Readonly<Record<string, GitHubApiRecord>>;
 }
 
+export interface GitHubGistComment extends GitHubApiRecord {
+  readonly id: number;
+  readonly body: string;
+  readonly created_at: string;
+  readonly updated_at: string;
+  readonly html_url?: string;
+  readonly url: string;
+}
+
 export interface GitHubRelease extends GitHubApiRecord {
   readonly id: number;
   readonly tag_name: string;
