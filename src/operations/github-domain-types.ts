@@ -301,6 +301,11 @@ export interface GitHubActionsSecretPublicKey extends GitHubApiRecord {
   readonly key: string;
 }
 
+export interface GitHubActionsSecretRepositoryList extends GitHubApiRecord {
+  readonly total_count: number;
+  readonly repositories: readonly GitHubRepository[];
+}
+
 export interface GitHubActionsVariable extends GitHubApiRecord {
   readonly name: string;
   readonly value?: string;
