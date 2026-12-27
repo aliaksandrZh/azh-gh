@@ -27,6 +27,7 @@ import { registerMilestoneOperations } from "../operations/milestone/milestone.o
 import { registerRulesetOperations } from "../operations/ruleset/ruleset.operations.ts";
 import { registerSecretOperations } from "../operations/secret/secret.operations.ts";
 import { registerCodespacesOperations } from "../operations/codespace/codespace.operations.ts";
+import { registerNotificationOperations } from "../operations/notification/notification.operations.ts";
 
 /**
  * Creates one GitHub client bound to a single configured GitHub host.
@@ -67,6 +68,7 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
   const rulesets = registerRulesetOperations(operations);
   const secrets = registerSecretOperations(operations);
   const codespaces = registerCodespacesOperations(operations);
+  const notifications = registerNotificationOperations(operations);
 
   return {
     rest,
@@ -92,6 +94,7 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
     rulesets,
     secrets,
     codespaces,
+    notifications,
     endpoints: {
       restBaseUrl: new URL(normalized.restBaseUrl),
       graphqlUrl: new URL(normalized.graphqlUrl),
