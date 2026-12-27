@@ -380,6 +380,10 @@ describe("GitHub user Packages operations", () => {
 
     expect(operations).toHaveLength(27);
     expect(new Set(operations.map(operation => operation.name)).size).toBe(27);
+    expect(operations.every(operation => /^[a-z][a-z0-9-]*$/.test(operation.action))).toBe(true);
+    expect(operations.find(operation =>
+      operation.name === "github_package_authenticated_user_list",
+    )?.action).toBe("authenticated-user-list");
     expect(github.operations.get("github_package_organization_delete")?.access)
       .toBe("destructive");
     expect(github.operations.get("github_package_user_delete_version")?.access)
