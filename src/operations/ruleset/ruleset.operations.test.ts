@@ -26,15 +26,16 @@ describe("GitHub repository and organization ruleset operations", () => {
         method: "GET",
         query: url.search,
       });
-      return Response.json([
-        {
-          id: 12,
-          name: "Protect main",
-          target: "branch",
-          source: "octo-org/octo-repo",
-          enforcement: "active",
-        },
-      ]);
+      const ruleset = {
+        id: 12,
+        name: "Protect main",
+        target: "branch",
+        source: "octo-org/octo-repo",
+        enforcement: "active",
+      };
+      return url.pathname.endsWith("/12")
+        ? Response.json(ruleset)
+        : Response.json([ruleset]);
     });
     const github = createGitHubClient({ ...options, fetch });
 
@@ -79,15 +80,16 @@ describe("GitHub repository and organization ruleset operations", () => {
         method: "GET",
         query: url.search,
       });
-      return Response.json([
-        {
-          id: 22,
-          name: "Organization policy",
-          target: "branch",
-          source: "octo-org",
-          enforcement: "evaluate",
-        },
-      ]);
+      const ruleset = {
+        id: 22,
+        name: "Organization policy",
+        target: "branch",
+        source: "octo-org",
+        enforcement: "evaluate",
+      };
+      return url.pathname.endsWith("/22")
+        ? Response.json(ruleset)
+        : Response.json([ruleset]);
     });
     const github = createGitHubClient({ ...options, fetch });
 
