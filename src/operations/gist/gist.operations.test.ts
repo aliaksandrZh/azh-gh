@@ -118,14 +118,18 @@ describe("GitHub gist operations", () => {
         ...(init?.body === undefined ? {} : { body: JSON.parse(String(init.body)) }),
       });
       if (init?.method === "DELETE") return new Response(null, { status: 204 });
-      return Response.json({
+      const comment = {
         id: 501,
         body: "Updated comment",
         created_at: "2026-12-27T00:00:00Z",
         updated_at: "2026-12-27T01:00:00Z",
         url: "https://api.example.test/gists/gist-5/comments/501",
         html_url: "https://example.test/gists/gist-5#comment-501",
-      }, { status: init?.method === "POST" ? 201 : 200 });
+      };
+      if (url.pathname === "/api/v3/gists/gist-5/comments" && init?.method !== "POST") {
+        return Response.json([comment]);
+      }
+      return Response.json(comment, { status: init?.method === "POST" ? 201 : 200 });
     });
     const github = createGitHubClient({ ...options, fetch });
     const identity = { gistId: "gist-5", commentId: 501 };
