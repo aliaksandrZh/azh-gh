@@ -43,8 +43,12 @@ const DEFAULT_MAX_PAGES = 10;
 const DEFAULT_MAX_ITEMS = 1_000;
 
 export function createGitHubRestClient(options: GitHubClientOptions): GitHubRestClient {
-  const normalized = normalizeGitHubClientOptions(options);
+  return createGitHubRestClientFromNormalized(normalizeGitHubClientOptions(options));
+}
 
+export function createGitHubRestClientFromNormalized(
+  normalized: NormalizedGitHubClientOptions,
+): GitHubRestClient {
   return {
     request<TData = unknown>(input: GitHubRestRequest) {
       return request<TData>(normalized, input);
@@ -224,8 +228,8 @@ async function paginate<TPage, TItem>(
     items.push(...pageItems.slice(0, remaining));
 
     nextUrl = getNextLink(page.headers.get("link"));
-    if (nextUrl === null || items.length >= maxItems) break;
-    if (pages >= maxPages) {
+    if (nextUrl === null) break;
+    if (items.length >= maxItems || pages >= maxPages) {
       truncated = true;
       break;
     }
