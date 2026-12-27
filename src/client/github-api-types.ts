@@ -173,6 +173,8 @@ export interface GitHubGraphQLClient {
   ): Promise<GitHubPaginationResult<TItem>>;
 }
 
+import type { GitHubRulesetsApi } from "../operations/ruleset/ruleset.operations.ts";
+
 export interface GitHubClient {
   readonly rest: GitHubRestClient;
   readonly graphql: GitHubGraphQLClient;
@@ -194,6 +196,7 @@ export interface GitHubClient {
   readonly variables: GitHubVariablesApi;
   readonly labels: GitHubLabelsApi;
   readonly milestones: GitHubMilestonesApi;
+  readonly rulesets: GitHubRulesetsApi;
   readonly endpoints: Readonly<{
     restBaseUrl: URL;
     graphqlUrl: URL;
