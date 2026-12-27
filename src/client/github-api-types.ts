@@ -98,6 +98,12 @@ export interface GitHubRestClient {
    */
   requestRaw(request: GitHubRestRequest): Promise<Response>;
 
+  /**
+   * Downloads a GitHub resource that may redirect to an external signed URL.
+   * External redirect hosts are validated and never receive GitHub credentials.
+   */
+  download(request: GitHubRestRequest): Promise<Response>;
+
   paginate<TPage = unknown, TItem = unknown>(
     request: GitHubRestRequest,
     options?: GitHubRestPaginationOptions<TPage, TItem>,
