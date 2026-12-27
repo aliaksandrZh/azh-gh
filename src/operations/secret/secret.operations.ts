@@ -381,7 +381,7 @@ const secretOperations = [
       { github, signal },
     ): Promise<GitHubActionsSecretRepositoryList> => {
       const response = await github.rest.request<GitHubActionsSecretRepositoryList>({
-        path: `${secretCollectionPath(input)}/${encodeURIComponent(input.secretName)}/repositories`,
+        path: `${secretCollectionPath({ scope: input.scope, organization: input.organization })}/${encodeURIComponent(input.secretName)}/repositories`,
         query: {
           ...(input.per_page === undefined ? {} : { per_page: input.per_page }),
           ...(input.page === undefined ? {} : { page: input.page }),
@@ -416,7 +416,7 @@ const secretOperations = [
     ): Promise<void> => {
       await github.rest.request({
         method: "PUT",
-        path: `${secretCollectionPath(input)}/${encodeURIComponent(input.secretName)}/repositories`,
+        path: `${secretCollectionPath({ scope: input.scope, organization: input.organization })}/${encodeURIComponent(input.secretName)}/repositories`,
         body: { selected_repository_ids: input.repositoryIds },
         signal,
       });
@@ -443,7 +443,7 @@ const secretOperations = [
     ): Promise<void> => {
       await github.rest.request({
         method: "PUT",
-        path: `${secretCollectionPath(input)}/${encodeURIComponent(input.secretName)}/repositories/${input.repositoryId}`,
+        path: `${secretCollectionPath({ scope: input.scope, organization: input.organization })}/${encodeURIComponent(input.secretName)}/repositories/${input.repositoryId}`,
         signal,
       });
     },
@@ -469,7 +469,7 @@ const secretOperations = [
     ): Promise<void> => {
       await github.rest.request({
         method: "DELETE",
-        path: `${secretCollectionPath(input)}/${encodeURIComponent(input.secretName)}/repositories/${input.repositoryId}`,
+        path: `${secretCollectionPath({ scope: input.scope, organization: input.organization })}/${encodeURIComponent(input.secretName)}/repositories/${input.repositoryId}`,
         signal,
       });
     },
