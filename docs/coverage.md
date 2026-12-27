@@ -155,7 +155,7 @@ All GitHub REST methods and relative paths can be called through `github.rest.re
 | `gh org` / `gh status` | Generic API only; typed operations planned in WP-7 |
 | `gh secret` / `gh variable` | Generic API only; typed operations planned in WP-7 |
 | `gh ssh-key` / `gh gpg-key` | Generic API only; typed operations planned in WP-7 |
-| `gh ruleset` | Generic API only; typed operations planned in WP-7 |
+| `gh ruleset` | Typed repository and organization ruleset list/get/create/update/delete; generic API remains available for advanced payloads |
 | `gh codespace` / `gh attestation` / `gh agent-task` / `gh copilot` | Generic API where available; availability/permission/preview review planned in WP-7 |
 
 ## Excluded CLI behavior
@@ -397,3 +397,16 @@ The variable namespace validates scope-specific target fields and supports repos
 | `github_milestone_create` | `POST /repos/{owner}/{repo}/milestones` | Built-in |
 | `github_milestone_update` | `PATCH /repos/{owner}/{repo}/milestones/{number}` | Built-in |
 | `github_milestone_delete` | `DELETE /repos/{owner}/{repo}/milestones/{number}` | Built-in |
+
+
+### Rulesets
+
+| Operation name | GitHub API | Status |
+|---|---|---|
+| `github_ruleset_list` | `GET /repos/{owner}/{repo}/rulesets` or `GET /orgs/{org}/rulesets` | Built-in |
+| `github_ruleset_get` | `GET .../rulesets/{ruleset_id}` | Built-in |
+| `github_ruleset_create` | `POST .../rulesets` | Built-in |
+| `github_ruleset_update` | `PUT .../rulesets/{ruleset_id}` | Built-in |
+| `github_ruleset_delete` | `DELETE .../rulesets/{ruleset_id}` | Built-in |
+
+The `github.rulesets` namespace selects repository or organization scope explicitly. Repository listing/get supports `includes_parents`; the full GitHub ruleset payload is passed through in a typed object so newly supported conditions/rules are not blocked by a reduced local model. Delete is classified as destructive.
