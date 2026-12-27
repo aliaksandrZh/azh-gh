@@ -85,7 +85,8 @@ describe("GitHub REST client", () => {
   });
 
   it("obtains the token from the provider for each request", async () => {
-    const tokenProvider = vi.fn(async () => `token-${tokenProvider.mock.calls.length + 1}`);
+    let tokenSequence = 0;
+    const tokenProvider = vi.fn(async () => `token-${++tokenSequence}`);
     const fetch = vi.fn<typeof globalThis.fetch>(async (_input, init) => {
       return Response.json({ authorization: new Headers(init?.headers).get("authorization") });
     });
