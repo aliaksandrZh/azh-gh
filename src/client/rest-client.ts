@@ -62,7 +62,7 @@ async function request<TData>(
   options: NormalizedGitHubClientOptions,
   input: GitHubRestRequest,
 ): Promise<GitHubRestResponse<TData>> {
-  const response = await requestRaw(options, input);
+  const { response, timeoutSignal } = await requestRawInternal(options, input);
   const requestId = response.headers.get("x-github-request-id");
   let data: TData | undefined;
 
@@ -75,7 +75,8 @@ async function request<TData>(
     try {
       data = (await response.json()) as TData;
     } catch {
-      throw new GitHubResponseError(response.status, requestId);
+      throw getAbortError(input, timeoutSignal, options.timeoutMs) ??
+        new GitHubResponseError(response.status, requestId);
     }
   }
 
@@ -93,6 +94,19 @@ async function requestRaw(
   options: NormalizedGitHubClientOptions,
   input: GitHubRestRequest,
 ): Promise<Response> {
+  const { response } = await requestRawInternal(options, input);
+  return response;
+}
+
+interface GitHubRawRequestResult {
+  readonly response: Response;
+  readonly timeoutSignal: AbortSignal;
+}
+
+async function requestRawInternal(
+  options: NormalizedGitHubClientOptions,
+  input: GitHubRestRequest,
+): Promise<GitHubRawRequestResult> {
   const method = input.method ?? "GET";
   const url = buildRestUrl(options.restBaseUrl, input.path, input.query);
   const headers = buildRequestHeaders(options, input);
@@ -106,17 +120,14 @@ async function requestRaw(
   const retrySafe = method === "GET" || method === "HEAD";
   const maxRetries = retry !== false && retrySafe ? retry.maxRetries : 0;
   let attempt = 0;
+  const timeoutSignal = AbortSignal.timeout(options.timeoutMs);
+  const signal = input.signal
+    ? AbortSignal.any([input.signal, timeoutSignal])
+    : timeoutSignal;
 
   while (true) {
-    const timeoutSignal = AbortSignal.timeout(options.timeoutMs);
-    const signal = input.signal
-      ? AbortSignal.any([input.signal, timeoutSignal])
-      : timeoutSignal;
-
-    if (signal.aborted) {
-      if (input.signal?.aborted) throw new GitHubAbortError();
-      throw new GitHubTimeoutError(options.timeoutMs);
-    }
+    const abortError = getAbortError(input, timeoutSignal);
+    if (abortError !== null) throw abortError;
 
     let response: Response;
     try {
@@ -138,7 +149,9 @@ async function requestRaw(
         throw error;
       }
       if (retry !== false && retrySafe && attempt < maxRetries) {
-        await waitBeforeRetry(retry, attempt, null, signal);
+        await waitBeforeRetry(retry, attempt, null, signal).catch(waitError => {
+          throw getAbortError(input, timeoutSignal) ?? waitError;
+        });
         attempt += 1;
         continue;
       }
@@ -156,7 +169,9 @@ async function requestRaw(
     ) {
       const delayMs = calculateRetryDelay(retry, attempt, error);
       if (delayMs !== null) {
-        await waitBeforeRetry(retry, attempt, delayMs, signal);
+        await waitBeforeRetry(retry, attempt, delayMs, signal).catch(error => {
+          throw getAbortError(input, timeoutSignal) ?? error;
+        });
         attempt += 1;
         continue;
       }
@@ -179,6 +194,7 @@ async function paginate<TPage, TItem>(
   let pageRequest: GitHubRestRequest = { ...input, method: input.method ?? "GET" };
   let pages = 0;
   let nextUrl: string | null = null;
+  let truncated = false;
 
   while (pages < maxPages && items.length < maxItems) {
     const page = await request<TPage>(options, pageRequest);
@@ -188,27 +204,50 @@ async function paginate<TPage, TItem>(
       ? paginationOptions.getItems(page.data as TPage)
       : defaultGetItems<TPage, TItem>(page.data);
 
+    if (!Array.isArray(pageItems)) {
+      throw new GitHubPaginationError("The REST pagination item selector must return an array");
+    }
     const remaining = maxItems - items.length;
+    if (pageItems.length > remaining) truncated = true;
     items.push(...pageItems.slice(0, remaining));
 
     nextUrl = getNextLink(page.headers.get("link"));
     if (nextUrl === null || items.length >= maxItems) break;
+    if (pages >= maxPages) {
+      truncated = true;
+      break;
+    }
     pageRequest = requestFromNextUrl(options.restBaseUrl, nextUrl, input);
   }
 
   return {
     items,
     pages,
-    hasMore: nextUrl !== null,
+    hasMore: nextUrl !== null || truncated,
+    truncated,
     nextUrl,
   };
 }
 
 function defaultGetItems<TPage, TItem>(page: TPage | undefined): readonly TItem[] {
   if (!Array.isArray(page)) {
-    throw new GitHubResponseError(200, null);
+    throw new GitHubPaginationError(
+      "REST pagination expects an array response; provide getItems for object responses",
+    );
   }
   return page as readonly TItem[];
+}
+
+function getAbortError(
+  input: GitHubRestRequest,
+  timeoutSignal: AbortSignal,
+  timeoutMs: number,
+): GitHubAbortError | GitHubTimeoutError | null {
+  if (input.signal?.aborted) return new GitHubAbortError();
+  if (timeoutSignal.aborted) {
+    return new GitHubTimeoutError(timeoutMs);
+  }
+  return null;
 }
 
 function validatePaginationBounds(maxPages: number, maxItems: number): void {
@@ -463,6 +502,9 @@ function requestFromNextUrl(
 
   if (next.origin !== baseUrl.origin) {
     throw new GitHubConfigurationError("GitHub pagination URL changed the configured host");
+  }
+  if (next.username !== "" || next.password !== "" || next.hash !== "") {
+    throw new GitHubConfigurationError("GitHub pagination URL contains unsafe URL components");
   }
 
   const basePath = baseUrl.pathname.replace(/\/+$/, "");
