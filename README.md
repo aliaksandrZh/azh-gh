@@ -828,7 +828,8 @@ Execute these work packages in order. Update the checkboxes and progress record 
 
 ### WP-7 — Typed domain operations, batch C (administration and extended API)
 
-- [ ] Users, organizations, memberships, teams, and organization projects.
+- [x] Users and organizations: current user/public user lookup, organization list/get/members, team list/get/members/repos, team membership get/add/remove.
+- [ ] Users/organizations remaining: public/private emails where permissioned, org repositories and invitations, memberships lifecycle, org webhooks and enterprise admin endpoints.
 - [ ] Secrets and variables at supported scopes, including GitHub public-key encryption for secret writes.
 - [ ] SSH and GPG keys.
 - [ ] Rulesets.
@@ -1012,7 +1013,7 @@ Update this table and the work-package checkboxes in the same PR whenever a work
 | WP-4 Operation registry | Completed | CI run [#52137332982](https://github.com/aliaksandrZh/azh-gh/actions/runs/52137332982) passed. Covers typed descriptors, JSON Schema validation, duplicate/unknown operations, invocation, immutable metadata, sync/async handlers, and heterogeneous batch registration. |
 | WP-5 Domain operations A: repositories/issues/PR/reviews | In progress | 59 typed operations across `repositories`, `issues`, `pullRequests`, and `reviews`; all registered in the canonical registry and exposed as direct client namespaces. Remaining typed operations are listed in this WP-5 checklist and `docs/coverage.md`. |
 | WP-6 Domain operations B: discussions/projects/Actions/releases/gists/search | In progress | Added six search, sixteen Actions, five Gist, ten Release, eleven Discussion, and twelve Projects V2 operations, including workflow dispatch/lifecycle, bounded run watching, binary artifact/log/release asset downloads through validated redirects, and release lifecycle. Files: `src/operations/search` and `src/operations/action`; tests cover endpoint/query/body mapping and credential-safe download redirects. Classic Projects and remaining Gist/Release/Actions operations are still pending. |
-| WP-7 Domain operations C: administration/extended API | Not started | |
+| WP-7 Domain operations C: administration/extended API | In progress | Added 2 user operations and 10 organization/team operations. Secrets/variables, keys, rulesets, Codespaces, attestations, and remaining administration domains are pending. |
 | WP-8 HTTP adapter | In progress | Added `createGitHubHttpHandler`, health/catalog/operation routes, generic REST and GraphQL routes, body limits, error mapping, cancellation, and streamed JSON/binary responses. Tests cover local Node server requests; CI and route/security audit pending. |
 | WP-9 MCP adapter | In progress | Added `createGitHubMcpTools` and `registerGitHubMcpTools`, registry/tool parity, generic REST/GraphQL tools, annotations, binary embedded resources, bounded streaming, and tests. CI and consumer SDK integration audit pending. |
 | WP-10 Coverage audit/gap closure | Not started | |
@@ -1039,13 +1040,15 @@ This section is the current implementation handoff snapshot. The detailed work-p
 | Reviews | 9 | `github.reviews` |
 | Search | 6 | `github.search` |
 | Actions | 16 | `github.actions` |
+| Users | 2 | `github.users` |
+| Organizations/teams | 10 | `github.organizations` |
 | Gists | 5 | `github.gists` |
 | Releases | 10 | `github.releases` |
 | Discussions | 11 | `github.discussions` |
 | Projects V2 | 12 | `github.projects` |
-| **Total built-in operations** | **119** | **10 namespaces** |
+| **Total built-in operations** | **131** | **12 namespaces** |
 
-The generic REST and GraphQL clients are additional API access surfaces. The MCP catalog exposes all 119 built-in operations plus `github_rest_request` and `github_graphql_query`.
+The generic REST and GraphQL clients are additional API access surfaces. The MCP catalog exposes all 131 built-in operations plus `github_rest_request` and `github_graphql_query`.
 
 ### Adapter implementation
 
