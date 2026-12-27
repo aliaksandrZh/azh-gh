@@ -555,7 +555,7 @@ describe("GitHub repository operations", () => {
       .list()
       .filter(operation => operation.domain === "repository");
 
-    expect(repositoryOperations.length).toBe(47);
+    expect(repositoryOperations.length).toBe(46);
     expect(new Set(repositoryOperations.map(operation => operation.name)).size).toBe(
       repositoryOperations.length,
     );
