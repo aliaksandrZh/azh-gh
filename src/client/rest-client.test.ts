@@ -43,6 +43,16 @@ describe("GitHub REST client", () => {
     expect(fetch).toHaveBeenCalledOnce();
   });
 
+  it("accepts successful no-content responses outside 204/205", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => new Response(null, { status: 202 }));
+    const client = createGitHubRestClient({ ...baseOptions, fetch });
+
+    const response = await client.request({ method: "POST", path: "/actions/runs/1/cancel" });
+
+    expect(response.status).toBe(202);
+    expect(response.data).toBeUndefined();
+  });
+
   it("preserves text and binary responses through requestRaw", async () => {
     const binary = new Uint8Array([0, 255, 42]);
     const fetch = vi.fn<typeof globalThis.fetch>(async input => {
