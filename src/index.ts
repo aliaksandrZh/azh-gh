@@ -307,3 +307,23 @@ export type {
 } from "./operations/github-domain-types.ts";
 
 export type { GitHubReleaseAssetUploadInput } from "./operations/release/release.operations.ts";
+
+export type {
+  GitHubPackagesApi,
+  GitHubPackageScopeApi,
+  GitHubPackageType,
+  GitHubPackageVisibility,
+  GitHubPackageVersionState,
+  GitHubOrganizationPackageTarget,
+  GitHubAuthenticatedUserPackageTarget,
+  GitHubUserPackageTarget,
+  GitHubPackageIdentity,
+  GitHubPackageVersionIdentity,
+  GitHubPackageListOptions,
+  GitHubPackageVersionListOptions,
+  GitHubPackageRestoreOptions,
+} from "./operations/package/package.operations.ts";
+export type {
+  GitHubPackage,
+  GitHubPackageVersion,
+} from "./operations/github-domain-types.ts";
