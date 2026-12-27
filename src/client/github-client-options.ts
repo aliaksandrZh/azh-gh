@@ -23,6 +23,18 @@ export interface GitHubRetryOptions {
   readonly retryableStatusCodes: readonly number[];
 }
 
+export interface GitHubSecretEncryptionProvider {
+  /**
+   * Encrypt a secret with GitHub's LibSodium sealed-box construction.
+   * The returned value must be standard Base64 ciphertext.
+   */
+  seal(
+    publicKey: string,
+    plaintext: string,
+    signal?: AbortSignal,
+  ): string | Promise<string>;
+}
+
 export interface GitHubClientBaseOptions {
   /**
    * API endpoints for the configured GitHub host.
@@ -41,6 +53,11 @@ export interface GitHubClientBaseOptions {
    * Defaults cover GitHub's documented asset and Actions storage hosts.
    */
   readonly downloadHosts?: readonly string[];
+  /**
+   * Optional caller-owned LibSodium sealed-box implementation for Actions secrets.
+   * The package never implements cryptographic primitives itself.
+   */
+  readonly secretEncryptionProvider?: GitHubSecretEncryptionProvider;
   /**
    * Set to false to disable retries. When enabled, retries apply only to
    * retry-safe requests; mutations are not automatically replayed.
