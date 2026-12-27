@@ -1251,3 +1251,63 @@ await github.commitStatuses.create({
 ```
 
 Commit Statuses supports `error`, `failure`, `pending`, and `success`. Reads and writes require the repository Commit statuses permission for fine-grained tokens. This API should be used for legacy status contexts; new GitHub App integrations should generally use the Checks API.
+
+
+## GitHub Packages
+
+The `github.packages` namespace manages package metadata and versions in three scopes: organization, authenticated user, and named user. Each scope supports list/get/delete/restore for packages, list/get/delete/restore for package versions, and Docker registry migration conflict listing.
+
+```ts
+const organizationPackages = await github.packages.organization.list({
+  organization: "octo-org",
+  packageType: "npm",
+  visibility: "private",
+  per_page: 50,
+});
+
+const packageMetadata = await github.packages.organization.get({
+  organization: "octo-org",
+  packageType: "npm",
+  packageName: "@scope/demo",
+});
+
+const versions = await github.packages.organization.listVersions({
+  organization: "octo-org",
+  packageType: "npm",
+  packageName: "@scope/demo",
+  state: "active",
+  per_page: 50,
+});
+
+const version = await github.packages.organization.getVersion({
+  organization: "octo-org",
+  packageType: "npm",
+  packageName: "@scope/demo",
+  versionId: versions[0]!.id,
+});
+
+await github.packages.organization.deleteVersion({
+  organization: "octo-org",
+  packageType: "npm",
+  packageName: "@scope/demo",
+  versionId: version.id,
+});
+
+await github.packages.authenticatedUser.restore({
+  packageType: "container",
+  packageName: "octo/api",
+  token: packageRestoreToken,
+});
+
+const publicUserPackages = await github.packages.user.list({
+  username: "octocat",
+  packageType: "container",
+  visibility: "public",
+});
+```
+
+Package types supported by these REST metadata operations are `npm`, `maven`, `rubygems`, `docker`, `nuget`, and `container`. Scoped npm names such as `@scope/demo` and container names containing slashes are encoded as one path parameter. Package and version deletions are classified as destructive operations. The authenticated-user namespace uses `github.packages.authenticatedUser` and does not require an owner property.
+
+Fine-grained token requirements depend on the owner scope and endpoint permission. Classic PATs generally use `read:packages` for reads, `write:packages` for package writes, and `delete:packages` in addition to package access for destructive deletion. Package restore endpoints may accept a package token as a query parameter. Deleted packages and versions can only be restored within GitHub's retention period and while the namespace remains available.
+
+This namespace exposes REST metadata/version management only. Publishing or downloading package contents uses each registry's protocol (npm, Maven, NuGet, RubyGems, Docker/container); artifact push/pull remains the responsibility of the consumer's registry client.
