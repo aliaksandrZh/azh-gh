@@ -283,6 +283,24 @@ export interface GitHubGpgKey extends GitHubApiRecord {
   readonly subkeys: readonly GitHubApiRecord[];
 }
 
+export interface GitHubActionsSecret extends GitHubApiRecord {
+  readonly name: string;
+  readonly created_at: string;
+  readonly updated_at: string;
+  readonly visibility?: "all" | "private" | "selected";
+  readonly selected_repositories_url?: string;
+}
+
+export interface GitHubActionsSecretList extends GitHubApiRecord {
+  readonly total_count: number;
+  readonly secrets: readonly GitHubActionsSecret[];
+}
+
+export interface GitHubActionsSecretPublicKey extends GitHubApiRecord {
+  readonly key_id: string;
+  readonly key: string;
+}
+
 export interface GitHubActionsVariable extends GitHubApiRecord {
   readonly name: string;
   readonly value?: string;
