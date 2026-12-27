@@ -1,4 +1,5 @@
 import type { GitHubOperationDefinition } from "../operation.ts";
+import type { GitHubJsonSchema } from "../json-schema.ts";
 import { GitHubOperationRegistry } from "../operation-registry.ts";
 import {
   integerProperty,
@@ -187,9 +188,10 @@ function createOwnerScopeOperations(
   scope: AttestationOwnerScope,
 ): readonly GitHubOperationDefinition<never, unknown>[] {
   const prefix = `github_attestation_${scope}`;
-  const targetProperties = scope === "organization"
-    ? { organization: stringProperty("Organization login.") }
-    : { username: stringProperty("GitHub username.") };
+  const targetProperties: Readonly<Record<string, GitHubJsonSchema>> =
+    scope === "organization"
+      ? { organization: stringProperty("Organization login.") }
+      : { username: stringProperty("GitHub username.") };
   const targetRequired = [scope === "organization" ? "organization" : "username"];
   const listProperties = {
     ...targetProperties,
@@ -424,11 +426,7 @@ const downloadBundleOperation = {
   access: "read",
   inputSchema: objectInput(
     {
-      bundleUrl: {
-        type: "string",
-        format: "uri",
-        description: "Signed bundle_url returned by an attestation list operation.",
-      },
+      bundleUrl: stringProperty("Signed bundle_url returned by an attestation list operation."),
     },
     ["bundleUrl"],
   ),
