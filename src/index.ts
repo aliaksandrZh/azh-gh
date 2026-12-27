@@ -218,3 +218,20 @@ export type {
   GitHubNotificationThread,
   GitHubNotificationSubscription,
 } from "./operations/github-domain-types.ts";
+
+export type {
+  GitHubWebhooksApi,
+  GitHubWebhookScopeApi,
+  GitHubRepositoryWebhookTarget,
+  GitHubOrganizationWebhookTarget,
+  GitHubWebhookConfigInput,
+  GitHubOrganizationWebhookConfigInput,
+  GitHubRepositoryWebhookUpdateInput,
+  GitHubOrganizationWebhookUpdateInput,
+  GitHubWebhookDeliveryListOptions,
+} from "./operations/webhook/webhook.operations.ts";
+export type {
+  GitHubWebhook,
+  GitHubWebhookConfig,
+  GitHubWebhookDelivery,
+} from "./operations/github-domain-types.ts";
