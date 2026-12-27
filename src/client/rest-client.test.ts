@@ -1,0 +1,275 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  GitHubAbortError,
+  GitHubConfigurationError,
+  GitHubCredentialError,
+  GitHubHttpError,
+  GitHubTimeoutError,
+} from "./github-errors.ts";
+import { createGitHubRestClient } from "./rest-client.ts";
+
+const baseOptions = {
+  token: "consumer-token",
+  endpoints: {
+    restBaseUrl: "https://api.example.test/api/v3",
+    graphqlUrl: "https://api.example.test/api/graphql",
+    webBaseUrl: "https://example.test",
+  },
+  retry: false as const,
+};
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("GitHub REST client", () => {
+  it("uses the configured Enterprise base path and consumer credentials", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
+      const requestUrl = new URL(String(input));
+      expect(requestUrl.pathname).toBe("/api/v3/repos/octo-org/octo-repo");
+      expect(new Headers(init?.headers).get("authorization")).toBe("Bearer consumer-token");
+      expect(new Headers(init?.headers).get("x-github-api-version")).toBe("2022-11-28");
+      return Response.json({ id: 12 }, { headers: { "x-github-request-id": "request-1" } });
+    });
+
+    const client = createGitHubRestClient({ ...baseOptions, fetch });
+    const result = await client.request<{ id: number }>({
+      path: "/repos/octo-org/octo-repo",
+    });
+
+    expect(result.data).toEqual({ id: 12 });
+    expect(result.requestId).toBe("request-1");
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  it("serializes object bodies as JSON", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async (_input, init) => {
+      expect(init?.method).toBe("POST");
+      expect(new Headers(init?.headers).get("content-type")).toBe("application/json");
+      expect(init?.body).toBe(JSON.stringify({ title: "Issue" }));
+      return Response.json({ number: 1 });
+    });
+
+    const client = createGitHubRestClient({ ...baseOptions, fetch });
+    await client.request({
+      method: "POST",
+      path: "/repos/a/b/issues",
+      body: { title: "Issue" },
+    });
+
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  it("rejects caller attempts to override protected headers", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>();
+    const client = createGitHubRestClient({ ...baseOptions, fetch });
+
+    await expect(
+      client.request({
+        path: "/repos/a/b",
+        headers: { Authorization: "attacker-token" },
+      }),
+    ).rejects.toBeInstanceOf(GitHubConfigurationError);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    "https://attacker.example/repos/a/b",
+    "//attacker.example/repos/a/b",
+    "/repos/../admin",
+    "/repos/%2e%2e/admin",
+    "/repos/a%2fb",
+  ])("rejects unsafe REST path %s", async path => {
+    const client = createGitHubRestClient(baseOptions);
+    await expect(client.request({ path })).rejects.toBeInstanceOf(GitHubConfigurationError);
+  });
+
+  it("obtains the token from the provider for each request", async () => {
+    const tokenProvider = vi.fn(async () => `token-${tokenProvider.mock.calls.length}`);
+    const fetch = vi.fn<typeof globalThis.fetch>(async (_input, init) => {
+      return Response.json({ authorization: new Headers(init?.headers).get("authorization") });
+    });
+    const client = createGitHubRestClient({
+      ...baseOptions,
+      token: undefined,
+      tokenProvider,
+      fetch,
+    } as never);
+
+    const first = await client.request<{ authorization: string }>({ path: "/user" });
+    const second = await client.request<{ authorization: string }>({ path: "/user" });
+
+    expect(first.data?.authorization).toBe("Bearer token-1");
+    expect(second.data?.authorization).toBe("Bearer token-2");
+    expect(tokenProvider).toHaveBeenCalledTimes(2);
+  });
+
+  it("maps GitHub HTTP errors and preserves validation details", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () =>
+      Response.json(
+        {
+          message: "Validation Failed",
+          errors: [{ resource: "Issue", field: "title", code: "missing" }],
+        },
+        { status: 422, headers: { "x-github-request-id": "request-2" } },
+      ),
+    );
+    const client = createGitHubRestClient({ ...baseOptions, fetch });
+
+    await expect(client.request({ path: "/repos/a/b/issues", method: "POST" })).rejects.toMatchObject({
+      constructor: GitHubHttpError,
+      status: 422,
+      requestId: "request-2",
+      validationErrors: [{ resource: "Issue", field: "title", code: "missing" }],
+    });
+  });
+
+  it("parses rate-limit metadata", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () =>
+      Response.json(
+        [],
+        {
+          headers: {
+            "x-ratelimit-limit": "5000",
+            "x-ratelimit-remaining": "4999",
+            "x-ratelimit-used": "1",
+            "x-ratelimit-reset": "2000000000",
+            "x-ratelimit-resource": "core",
+          },
+        },
+      ),
+    );
+    const client = createGitHubRestClient({ ...baseOptions, fetch });
+    const result = await client.request<unknown[]>({ path: "/user/repos" });
+
+    expect(result.rateLimit).toMatchObject({
+      limit: 5000,
+      remaining: 4999,
+      used: 1,
+      resource: "core",
+    });
+    expect(result.rateLimit?.resetAt).toBeInstanceOf(Date);
+  });
+
+  it("follows Link pagination within the configured API host", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(
+        Response.json([{ id: 1 }], {
+          headers: {
+            link: '<https://api.example.test/api/v3/repos/a/b/issues?page=2>; rel="next"',
+          },
+        }),
+      )
+      .mockResolvedValueOnce(Response.json([{ id: 2 }]));
+    const client = createGitHubRestClient({ ...baseOptions, fetch });
+
+    const result = await client.paginate<{ id: number }>(
+      { path: "/repos/a/b/issues" },
+      { maxPages: 5 },
+    );
+
+    expect(result.items).toEqual([{ id: 1 }, { id: 2 }]);
+    expect(result.pages).toBe(2);
+    expect(result.hasMore).toBe(false);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("rejects pagination links that change the host", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () =>
+      Response.json([], {
+        headers: { link: '<https://attacker.example/api/v3?page=2>; rel="next"' },
+      }),
+    );
+    const client = createGitHubRestClient({ ...baseOptions, fetch });
+
+    await expect(client.paginate({ path: "/repos/a/b/issues" })).rejects.toBeInstanceOf(
+      GitHubConfigurationError,
+    );
+  });
+
+  it("does not automatically retry mutations", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () =>
+      Response.json({ message: "Try again" }, { status: 503 }),
+    );
+    const client = createGitHubRestClient({
+      ...baseOptions,
+      retry: { maxRetries: 3 },
+      fetch,
+    });
+
+    await expect(
+      client.request({ method: "POST", path: "/repos/a/b/issues", body: { title: "x" } }),
+    ).rejects.toBeInstanceOf(GitHubHttpError);
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  it("retries idempotent reads for configured transient statuses", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(Response.json({ message: "Busy" }, { status: 503 }))
+      .mockResolvedValueOnce(Response.json({ id: 4 }));
+    const client = createGitHubRestClient({
+      ...baseOptions,
+      retry: { maxRetries: 1, baseDelayMs: 0 },
+      fetch,
+    });
+
+    const result = await client.request<{ id: number }>({ path: "/user" });
+    expect(result.data).toEqual({ id: 4 });
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("surfaces caller cancellation", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const fetch = vi.fn<typeof globalThis.fetch>();
+    const client = createGitHubRestClient({ ...baseOptions, fetch });
+
+    await expect(
+      client.request({ path: "/user", signal: controller.signal }),
+    ).rejects.toBeInstanceOf(GitHubAbortError);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("distinguishes request timeout from caller cancellation", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(
+      async (_input, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(init.signal?.reason), { once: true });
+        }),
+    );
+    const client = createGitHubRestClient({
+      ...baseOptions,
+      timeoutMs: 5,
+      fetch,
+    });
+
+    await expect(client.request({ path: "/user" })).rejects.toBeInstanceOf(GitHubTimeoutError);
+  });
+
+  it("does not expose credentials in HTTP error messages", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () =>
+      Response.json({ message: "Not Found" }, { status: 404 }),
+    );
+    const client = createGitHubRestClient({ ...baseOptions, fetch });
+
+    await expect(client.request({ path: "/user" })).rejects.toSatisfy(error => {
+      expect(String(error)).not.toContain("consumer-token");
+      return true;
+    });
+  });
+
+  it("does not include a token in provider failures", async () => {
+    const tokenProvider = vi.fn(async () => {
+      throw new Error("consumer-token");
+    });
+    const client = createGitHubRestClient({
+      tokenProvider,
+      endpoints: baseOptions.endpoints,
+      retry: false,
+      fetch: vi.fn<typeof globalThis.fetch>(),
+    });
+
+    await expect(client.request({ path: "/user" })).rejects.toBeInstanceOf(GitHubCredentialError);
+    await expect(client.request({ path: "/user" })).rejects.not.toThrow("consumer-token");
+  });
+});

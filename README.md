@@ -4,7 +4,7 @@ A Node.js/TypeScript library that exposes GitHub functionality to consuming appl
 
 The consumer owns credentials, configuration, authorization of its callers, server lifecycle, and transport selection. This package is a dependency, not a daemon or a CLI executable.
 
-> **Implementation status:** WP-0 package bootstrap is complete. WP-1 public client/configuration contracts are in progress. No GitHub transport, domain operation, HTTP endpoint, or MCP tool has been implemented yet. Work-package status and evidence below are authoritative; keep them current after each implementation slice.
+> **Implementation status:** WP-0 package bootstrap is complete. WP-1 public client/configuration contracts are complete. WP-2 REST transport/client is in progress. GraphQL transport, domain operations, HTTP endpoints, and MCP tools are not implemented yet. Work-package status and evidence below are authoritative; keep them current after each implementation slice.
 
 ## 1. Product goal
 
@@ -998,7 +998,7 @@ Update this table and the work-package checkboxes in the same PR whenever a work
 |---|---|---|
 | WP-0 Repository/package bootstrap | Completed | CI run [#52134313905](https://github.com/aliaksandrZh/azh-gh/actions/runs/52134313905): frozen install, typecheck, Vitest, build, and generated-output/ignore check all passed. |
 | WP-1 Public API/configuration contracts | In progress | Core options, credential provider, REST/GraphQL request/response, pagination, and client interface types added with type-level tests. CI verification pending. |
-| WP-2 REST transport/client | Not started | |
+| WP-2 REST transport/client | In progress | Added normalized configuration, safe REST URL/header handling, per-request credentials, timeout/abort, errors, rate limits, bounded retries, Link pagination, and initial tests. CI verification pending. |
 | WP-3 GraphQL transport/client | Not started | |
 | WP-4 Operation registry | Not started | |
 | WP-5 Domain operations A: repositories/issues/PR/reviews | Not started | |
@@ -1009,7 +1009,7 @@ Update this table and the work-package checkboxes in the same PR whenever a work
 | WP-10 Coverage audit/gap closure | Not started | |
 | WP-11 Documentation/package/final verification | Not started | |
 
-**Current implementation point:** WP-0 is complete. WP-1 public API/configuration contracts are in progress; the next step is to verify the contract/type-level tests, finalize docs, and then proceed to WP-2. Keep implementation changes in `task-1-github-api-mcp` and keep the PR targeting `main`.
+**Current implementation point:** WP-0 and WP-1 are complete. WP-2 REST transport/client is in progress; verify the request/security/pagination tests and complete CI before starting WP-3. Keep implementation changes in `task-1-github-api-mcp` and keep the PR targeting `main`.
 
 ## 20. Development
 
