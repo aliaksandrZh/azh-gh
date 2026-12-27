@@ -4,7 +4,7 @@ A Node.js/TypeScript library that exposes GitHub functionality to consuming appl
 
 The consumer owns credentials, configuration, authorization of its callers, server lifecycle, and transport selection. This package is a dependency, not a daemon or a CLI executable.
 
-> **Implementation status:** WP-0 through WP-5 core collaboration operations are complete. WP-6 domain operations and WP-7 extended administration are in progress. The package currently exposes 261 typed operations across 18 namespaces. WP-8 HTTP and WP-9 MCP adapters are implemented and CI-verified; remaining work is adapter test expansion, coverage/security audit, package-consumer verification, and documentation/release completion.
+> **Implementation status:** WP-0 through WP-5 core collaboration operations are complete. WP-6 domain operations and WP-7 extended administration are in progress. The package currently exposes 270 typed operations across 19 namespaces. WP-8 HTTP and WP-9 MCP adapters are implemented and CI-verified; remaining work is adapter test expansion, coverage/security audit, package-consumer verification, and documentation/release completion.
 
 ## 1. Product goal
 
@@ -280,7 +280,7 @@ This inventory is the command-parity baseline from the GitHub CLI repository. Ev
 | `gh ruleset` | List, view, check/evaluate, create/update/delete rulesets and associated rules/conditions where API-supported |
 | `gh run` | List, view, watch/poll, cancel, rerun, delete, download artifacts, inspect jobs and logs |
 | `gh search` | Search code, commits, issues, pull requests, repositories, and other GitHub search resources |
-| `gh secret` | List, set, and delete repository/organization/environment secrets; perform required client-side encryption for write operations without persisting plaintext |
+| `gh secret` | List/get/set/delete repository/organization/environment secrets; manage selected repository access for organization secrets |
 | `gh ssh-key` | List, add, and delete SSH keys |
 | `gh variable` | Get, list, set, and delete repository/organization/environment variables |
 | `gh workflow` | List, view, enable, disable, and dispatch/run workflows |
@@ -558,8 +558,9 @@ The following is the minimum typed-operation plan. The exact method names and in
 ### 11.11 Secrets and variables
 
 - list/get metadata, set, and delete repository/organization/environment secrets;
+- manage the selected repository allowlist for organization secrets;
 - list/get/set/delete variables at supported scopes;
-- implement GitHub's required public-key retrieval and encryption format for secret writes;
+- retrieve GitHub's scope-specific public key and pass it to the consumer-provided LibSodium sealed-box provider for secret writes;
 - never return secret plaintext; never store the plaintext in package state, logs, errors, or test snapshots;
 - test encryption input/output and API request construction with fixtures;
 - respect environment/repository/organization permission differences.
