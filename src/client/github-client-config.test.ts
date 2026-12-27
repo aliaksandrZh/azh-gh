@@ -21,6 +21,7 @@ describe("GitHub client configuration", () => {
     expect(options.restBaseUrl.href).toBe("https://api.github.com/");
     expect(options.graphqlUrl.href).toBe("https://api.github.com/graphql");
     expect(options.webBaseUrl.href).toBe("https://github.com/");
+    expect(options.uploadBaseUrl.href).toBe("https://uploads.github.com/");
   });
 
   it("accepts explicit GitHub Enterprise endpoints", () => {
@@ -32,6 +33,7 @@ describe("GitHub client configuration", () => {
     expect(options.restBaseUrl.pathname).toBe("/api/v3");
     expect(options.graphqlUrl.pathname).toBe("/api/graphql");
     expect(options.webBaseUrl.hostname).toBe("github.example.test");
+    expect(options.uploadBaseUrl.href).toBe("https://github.example.test/api/v3");
   });
 
   it.each([
@@ -136,4 +138,28 @@ describe("GitHub client configuration", () => {
 
     expect(options.retry).toBe(false);
   });
+
+  it("accepts an explicit upload endpoint", () => {
+    const options = normalizeGitHubClientOptions({
+      token: "consumer-token",
+      endpoints: {
+        ...enterpriseEndpoints,
+        uploadBaseUrl: "https://uploads.github.example.test/api/uploads",
+      },
+    });
+
+    expect(options.uploadBaseUrl.href)
+      .toBe("https://uploads.github.example.test/api/uploads");
+  });
+
+  it("rejects an unsafe upload endpoint", () => {
+    expect(() => normalizeGitHubClientOptions({
+      token: "consumer-token",
+      endpoints: {
+        ...enterpriseEndpoints,
+        uploadBaseUrl: "http://uploads.github.example.test/api/uploads",
+      },
+    })).toThrow(GitHubConfigurationError);
+  });
+
 });
