@@ -94,3 +94,10 @@ export class GitHubResponseError extends Error {
     this.requestId = requestId;
   }
 }
+
+export class GitHubPaginationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "GitHubPaginationError";
+  }
+}
