@@ -226,3 +226,19 @@ export interface GitHubTeam extends GitHubApiRecord {
   readonly html_url: string;
   readonly organization?: GitHubOrganization;
 }
+
+export interface GitHubSshKey extends GitHubApiRecord {
+  readonly id: number;
+  readonly key: string;
+  readonly title: string;
+  readonly created_at: string;
+  readonly url: string;
+}
+
+export interface GitHubGpgKey extends GitHubApiRecord {
+  readonly id: number;
+  readonly key_id: string;
+  readonly raw_key: string;
+  readonly emails: readonly { readonly email: string; readonly verified: boolean }[];
+  readonly subkeys: readonly GitHubApiRecord[];
+}
