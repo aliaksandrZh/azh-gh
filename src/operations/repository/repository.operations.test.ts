@@ -166,6 +166,222 @@ describe("GitHub repository operations", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it("searches repositories with GitHub search parameters", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async input => {
+      const url = new URL(String(input));
+      expect(url.pathname).toBe("/api/v3/search/repositories");
+      expect(url.searchParams.get("q")).toBe("org:octo-org language:typescript");
+      expect(url.searchParams.get("sort")).toBe("stars");
+      expect(url.searchParams.get("per_page")).toBe("25");
+      return Response.json({
+        total_count: 1,
+        incomplete_results: false,
+        items: [{ id: 12, full_name: "octo-org/octo-repo" }],
+      });
+    });
+    const github = createGitHubClient({ ...options, fetch });
+
+    const result = await github.repositories.search({
+      query: "org:octo-org language:typescript",
+      sort: "stars",
+      per_page: 25,
+    });
+
+    expect(result).toMatchObject({
+      total_count: 1,
+      items: [{ full_name: "octo-org/octo-repo" }],
+    });
+  });
+
+  it("archives and unarchives repositories with the archived property", async () => {
+    const bodies: unknown[] = [];
+    const fetch = vi.fn<typeof globalThis.fetch>(async (_input, init) => {
+      expect(init?.method).toBe("PATCH");
+      bodies.push(JSON.parse(String(init?.body)));
+      return Response.json({
+        id: 12,
+        name: "octo-repo",
+        full_name: "octo-org/octo-repo",
+        private: false,
+        archived: bodies.length === 1,
+        html_url: "https://example.test/octo-org/octo-repo",
+      });
+    });
+    const github = createGitHubClient({ ...options, fetch });
+
+    await github.repositories.archive({ owner: "octo-org", repo: "octo-repo" });
+    await github.repositories.unarchive({ owner: "octo-org", repo: "octo-repo" });
+
+    expect(bodies).toEqual([{ archived: true }, { archived: false }]);
+  });
+
+  it("requires a branch and syncs a fork through merge-upstream", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
+      expect(String(input)).toBe(
+        "https://api.example.test/api/v3/repos/octo-org/fork/merge-upstream",
+      );
+      expect(init?.method).toBe("POST");
+      expect(JSON.parse(String(init?.body))).toEqual({ branch: "main" });
+      return Response.json({
+        message: "Successfully fetched and fast-forwarded from upstream",
+        merge_type: "fast-forward",
+        base_branch: "octo-org:main",
+      });
+    });
+    const github = createGitHubClient({ ...options, fetch });
+
+    const result = await github.repositories.syncFork({
+      owner: "octo-org",
+      repo: "fork",
+      branch: "main",
+    });
+
+    expect(result).toMatchObject({ merge_type: "fast-forward" });
+    await expect(
+      github.repositories.syncFork({
+        owner: "octo-org",
+        repo: "fork",
+      } as never),
+    ).rejects.toBeInstanceOf(GitHubOperationInputError);
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  it("supports repository refs with slash-separated names", async () => {
+    const requests: Array<{ url: string; method: string | undefined; body?: unknown }> = [];
+    const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
+      requests.push({
+        url: String(input),
+        method: init?.method,
+        ...(init?.body === undefined ? {} : { body: JSON.parse(String(init.body)) }),
+      });
+      if (init?.method === "DELETE") return new Response(null, { status: 204 });
+      return Response.json({ ref: "refs/heads/feature/one", object: { sha: "new-sha" } });
+    });
+    const github = createGitHubClient({ ...options, fetch });
+
+    await github.repositories.createRef({
+      owner: "octo-org",
+      repo: "octo-repo",
+      ref: "refs/heads/feature/one",
+      sha: "old-sha",
+    });
+    await github.repositories.updateRef({
+      owner: "octo-org",
+      repo: "octo-repo",
+      ref: "heads/feature/one",
+      sha: "new-sha",
+      force: true,
+    });
+    await github.repositories.deleteRef({
+      owner: "octo-org",
+      repo: "octo-repo",
+      ref: "heads/feature/one",
+    });
+
+    expect(requests).toEqual([
+      {
+        url: "https://api.example.test/api/v3/repos/octo-org/octo-repo/git/refs",
+        method: "POST",
+        body: { ref: "refs/heads/feature/one", sha: "old-sha" },
+      },
+      {
+        url: "https://api.example.test/api/v3/repos/octo-org/octo-repo/git/refs/heads/feature/one",
+        method: "PATCH",
+        body: { sha: "new-sha", force: true },
+      },
+      {
+        url: "https://api.example.test/api/v3/repos/octo-org/octo-repo/git/refs/heads/feature/one",
+        method: "DELETE",
+      },
+    ]);
+  });
+
+  it("adds a repository collaborator with the requested permission", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
+      expect(String(input)).toBe(
+        "https://api.example.test/api/v3/repos/octo-org/octo-repo/collaborators/octocat",
+      );
+      expect(init?.method).toBe("PUT");
+      expect(JSON.parse(String(init?.body))).toEqual({ permission: "maintain" });
+      return Response.json({ id: 7, state: "pending" }, { status: 201 });
+    });
+    const github = createGitHubClient({ ...options, fetch });
+
+    const result = await github.repositories.addCollaborator({
+      owner: "octo-org",
+      repo: "octo-repo",
+      username: "octocat",
+      permission: "maintain",
+    });
+
+    expect(result).toMatchObject({ state: "pending" });
+  });
+
+  it("adds and removes deploy keys and autolinks", async () => {
+    const calls: Array<{ path: string; method?: string; body?: unknown }> = [];
+    const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
+      const url = new URL(String(input));
+      calls.push({
+        path: url.pathname,
+        method: init?.method,
+        ...(init?.body === undefined ? {} : { body: JSON.parse(String(init.body)) }),
+      });
+      if (init?.method === "DELETE") return new Response(null, { status: 204 });
+      return Response.json({ id: calls.length });
+    });
+    const github = createGitHubClient({ ...options, fetch });
+
+    await github.repositories.addDeployKey({
+      owner: "octo-org",
+      repo: "octo-repo",
+      title: "build server",
+      key: "ssh-ed25519 AAAA",
+      read_only: true,
+    });
+    await github.repositories.deleteDeployKey({
+      owner: "octo-org",
+      repo: "octo-repo",
+      keyId: 3,
+    });
+    await github.repositories.createAutolink({
+      owner: "octo-org",
+      repo: "octo-repo",
+      key_prefix: "TICKET-",
+      url_template: "https://tickets.example.test/TICKET?query=<num>",
+      is_alphanumeric: false,
+    });
+    await github.repositories.deleteAutolink({
+      owner: "octo-org",
+      repo: "octo-repo",
+      autolinkId: 4,
+    });
+
+    expect(calls).toEqual([
+      {
+        path: "/api/v3/repos/octo-org/octo-repo/keys",
+        method: "POST",
+        body: { title: "build server", key: "ssh-ed25519 AAAA", read_only: true },
+      },
+      {
+        path: "/api/v3/repos/octo-org/octo-repo/keys/3",
+        method: "DELETE",
+      },
+      {
+        path: "/api/v3/repos/octo-org/octo-repo/autolinks",
+        method: "POST",
+        body: {
+          key_prefix: "TICKET-",
+          url_template: "https://tickets.example.test/TICKET?query=<num>",
+          is_alphanumeric: false,
+        },
+      },
+      {
+        path: "/api/v3/repos/octo-org/octo-repo/autolinks/4",
+        method: "DELETE",
+      },
+    ]);
+  });
+
   it("registers repository operations with stable unique names", () => {
     const github = createGitHubClient(options);
     const repositoryOperations = github.operations
