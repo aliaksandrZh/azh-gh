@@ -104,7 +104,7 @@ type RepositoryRenameInput = RepositoryIdentity & {
 type RepositoryArchiveInput = RepositoryIdentity;
 
 type RepositorySyncForkInput = RepositoryIdentity & {
-  readonly branch?: string;
+  readonly branch: string;
 };
 
 type RepositoryTagListInput = RepositoryIdentity & {
@@ -744,14 +744,14 @@ const repositoryOperations = [
     description: "Sync a fork with its upstream repository.",
     access: "write",
     inputSchema: objectInput(
-      { ...ownerRepoProperties, branch: stringProperty("Optional branch to sync.") },
-      ["owner", "repo"],
+      { ...ownerRepoProperties, branch: stringProperty("Fork branch to sync with upstream.") },
+      ["owner", "repo", "branch"],
     ),
     execute: async (input: RepositorySyncForkInput, { github, signal }): Promise<GitHubApiRecord> => {
       const response = await github.rest.request<GitHubApiRecord>({
         method: "POST",
         path: `${repositoryPath(input)}/merge-upstream`,
-        body: input.branch === undefined ? {} : { branch: input.branch },
+        body: { branch: input.branch },
         signal,
       });
       return response.data as GitHubApiRecord;
