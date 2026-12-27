@@ -685,7 +685,11 @@ export function registerCodespacesOperations(
     name: string,
     input: object = {},
     signal?: AbortSignal,
-  ): Promise<TOutput> => registry.invoke<TOutput>(name, input, signal);
+  ): Promise<TOutput> => registry.invoke<TOutput>(
+    name,
+    input as Record<string, unknown>,
+    signal,
+  );
 
   return {
     list: (input, signal) =>
