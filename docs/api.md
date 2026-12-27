@@ -421,3 +421,28 @@ await github.gpgKeys.add({
 ```
 
 The consumer supplies public-key text. This package does not generate private keys or read local key files.
+
+
+## Actions variables
+
+`github.variables` accepts a `scope` and target details for repository, organization, or environment variables.
+
+```ts
+const vars = await github.variables.list({
+  scope: "environment",
+  owner: "octo-org",
+  repo: "octo-repo",
+  environment: "production",
+});
+
+await github.variables.set({
+  scope: "environment",
+  owner: "octo-org",
+  repo: "octo-repo",
+  environment: "production",
+  name: "DEPLOY_REGION",
+  value: "eu-west",
+});
+```
+
+The set operation checks whether the variable exists and then calls the appropriate create/update endpoint. Secrets are a separate namespace and require GitHub public-key encryption.
