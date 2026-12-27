@@ -1,4 +1,4 @@
-import type { GitHubRestClient, GitHubQuery } from "../../client/github-api-types.ts";
+import { GitHubHttpError } from "../../client/github-errors.ts";
 import type { GitHubOperationDefinition } from "../operation.ts";
 import { GitHubOperationRegistry } from "../operation-registry.ts";
 import { encodeRepositoryPath, repositoryPath } from "../github-paths.ts";
@@ -172,6 +172,18 @@ type AutolinkDeleteInput = RepositoryIdentity & {
   readonly autolinkId: number;
 };
 
+type BranchProtectionInput = BranchIdentity & {
+  readonly protection: GitHubApiRecord;
+};
+
+type RepositoryContributorListInput = RepositoryIdentity & {
+  readonly anon?: string;
+  readonly per_page?: number;
+  readonly page?: number;
+};
+
+type RepositorySecurityInput = RepositoryIdentity;
+
 export interface GitHubRepositoriesApi {
   get(input: RepositoryIdentity, signal?: AbortSignal): Promise<GitHubRepository>;
   listForAuthenticatedUser(
@@ -217,6 +229,17 @@ export interface GitHubRepositoriesApi {
   listAutolinks(input: RepositoryIdentity, signal?: AbortSignal): Promise<readonly GitHubApiRecord[]>;
   createAutolink(input: AutolinkCreateInput, signal?: AbortSignal): Promise<GitHubApiRecord>;
   deleteAutolink(input: AutolinkDeleteInput, signal?: AbortSignal): Promise<void>;
+  getLanguages(input: RepositoryIdentity, signal?: AbortSignal): Promise<Readonly<Record<string, number>>>;
+  listContributors(input: RepositoryContributorListInput, signal?: AbortSignal): Promise<readonly GitHubApiRecord[]>;
+  getBranchProtection(input: BranchIdentity, signal?: AbortSignal): Promise<GitHubApiRecord>;
+  updateBranchProtection(input: BranchProtectionInput, signal?: AbortSignal): Promise<GitHubApiRecord>;
+  deleteBranchProtection(input: BranchIdentity, signal?: AbortSignal): Promise<void>;
+  areVulnerabilityAlertsEnabled(input: RepositorySecurityInput, signal?: AbortSignal): Promise<boolean>;
+  enableVulnerabilityAlerts(input: RepositorySecurityInput, signal?: AbortSignal): Promise<void>;
+  disableVulnerabilityAlerts(input: RepositorySecurityInput, signal?: AbortSignal): Promise<void>;
+  areAutomatedSecurityFixesEnabled(input: RepositorySecurityInput, signal?: AbortSignal): Promise<boolean>;
+  enableAutomatedSecurityFixes(input: RepositorySecurityInput, signal?: AbortSignal): Promise<void>;
+  disableAutomatedSecurityFixes(input: RepositorySecurityInput, signal?: AbortSignal): Promise<void>;
 }
 
 const repositoryIdentitySchema = objectInput(
@@ -1096,6 +1119,245 @@ const repositoryOperations = [
       });
     },
   },
+  {
+    name: "github_repository_get_languages",
+    domain: "repository",
+    action: "get-languages",
+    description: "Get the bytes of code written in each language in a repository.",
+    access: "read",
+    inputSchema: repositoryIdentitySchema,
+    execute: async (
+      input: RepositoryIdentity,
+      { github, signal },
+    ): Promise<Readonly<Record<string, number>>> => {
+      const response = await github.rest.request<Readonly<Record<string, number>>>({
+        path: `${repositoryPath(input)}/languages`,
+        signal,
+      });
+      return response.data ?? {};
+    },
+  },
+  {
+    name: "github_repository_list_contributors",
+    domain: "repository",
+    action: "list-contributors",
+    description: "List repository contributors, optionally including anonymous contributors.",
+    access: "read",
+    inputSchema: objectInput(
+      {
+        ...ownerRepoProperties,
+        anon: stringProperty("Set to 1 to include anonymous contributors."),
+        ...paginationProperties,
+      },
+      ["owner", "repo"],
+    ),
+    execute: async (
+      input: RepositoryContributorListInput,
+      { github, signal },
+    ): Promise<readonly GitHubApiRecord[]> => {
+      const response = await github.rest.request<readonly GitHubApiRecord[]>({
+        path: `${repositoryPath(input)}/contributors`,
+        query: {
+          ...(input.anon === undefined ? {} : { anon: input.anon }),
+          ...(input.per_page === undefined ? {} : { per_page: input.per_page }),
+          ...(input.page === undefined ? {} : { page: input.page }),
+        },
+        signal,
+      });
+      return response.data ?? [];
+    },
+  },
+  {
+    name: "github_repository_get_branch_protection",
+    domain: "repository",
+    action: "get-branch-protection",
+    description: "Get branch protection settings for a branch.",
+    access: "read",
+    inputSchema: objectInput(
+      { ...ownerRepoProperties, branch: stringProperty("Protected branch name.") },
+      ["owner", "repo", "branch"],
+    ),
+    execute: async (
+      input: BranchIdentity,
+      { github, signal },
+    ): Promise<GitHubApiRecord> => {
+      const response = await github.rest.request<GitHubApiRecord>({
+        path: `${repositoryPath(input)}/branches/${encodeBranch(input.branch)}/protection`,
+        signal,
+      });
+      return response.data as GitHubApiRecord;
+    },
+  },
+  {
+    name: "github_repository_update_branch_protection",
+    domain: "repository",
+    action: "update-branch-protection",
+    description: "Replace branch protection settings with the provided GitHub branch-protection payload.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        ...ownerRepoProperties,
+        branch: stringProperty("Protected branch name."),
+        protection: {
+          type: "object",
+          description: "GitHub branch protection request body, including status checks, reviews, restrictions and enforcement flags.",
+          additionalProperties: true,
+        },
+      },
+      ["owner", "repo", "branch", "protection"],
+    ),
+    execute: async (
+      input: BranchProtectionInput,
+      { github, signal },
+    ): Promise<GitHubApiRecord> => {
+      const response = await github.rest.request<GitHubApiRecord>({
+        method: "PUT",
+        path: `${repositoryPath(input)}/branches/${encodeBranch(input.branch)}/protection`,
+        body: input.protection,
+        signal,
+      });
+      return response.data as GitHubApiRecord;
+    },
+  },
+  {
+    name: "github_repository_delete_branch_protection",
+    domain: "repository",
+    action: "delete-branch-protection",
+    description: "Remove all branch protection settings from a branch.",
+    access: "destructive",
+    inputSchema: objectInput(
+      { ...ownerRepoProperties, branch: stringProperty("Protected branch name.") },
+      ["owner", "repo", "branch"],
+    ),
+    execute: async (
+      input: BranchIdentity,
+      { github, signal },
+    ): Promise<void> => {
+      await github.rest.request({
+        method: "DELETE",
+        path: `${repositoryPath(input)}/branches/${encodeBranch(input.branch)}/protection`,
+        signal,
+      });
+    },
+  },
+  {
+    name: "github_repository_are_vulnerability_alerts_enabled",
+    domain: "repository",
+    action: "are-vulnerability-alerts-enabled",
+    description: "Check whether repository vulnerability alerts are enabled.",
+    access: "read",
+    inputSchema: repositoryIdentitySchema,
+    execute: async (
+      input: RepositorySecurityInput,
+      { github, signal },
+    ): Promise<boolean> => {
+      try {
+        await github.rest.request({
+          path: `${repositoryPath(input)}/vulnerability-alerts`,
+          signal,
+        });
+        return true;
+      } catch (error) {
+        if (error instanceof GitHubHttpError && error.status === 404) return false;
+        throw error;
+      }
+    },
+  },
+  {
+    name: "github_repository_enable_vulnerability_alerts",
+    domain: "repository",
+    action: "enable-vulnerability-alerts",
+    description: "Enable vulnerability alerts and the dependency graph for a repository.",
+    access: "write",
+    inputSchema: repositoryIdentitySchema,
+    execute: async (
+      input: RepositorySecurityInput,
+      { github, signal },
+    ): Promise<void> => {
+      await github.rest.request({
+        method: "PUT",
+        path: `${repositoryPath(input)}/vulnerability-alerts`,
+        signal,
+      });
+    },
+  },
+  {
+    name: "github_repository_disable_vulnerability_alerts",
+    domain: "repository",
+    action: "disable-vulnerability-alerts",
+    description: "Disable vulnerability alerts and the dependency graph for a repository.",
+    access: "destructive",
+    inputSchema: repositoryIdentitySchema,
+    execute: async (
+      input: RepositorySecurityInput,
+      { github, signal },
+    ): Promise<void> => {
+      await github.rest.request({
+        method: "DELETE",
+        path: `${repositoryPath(input)}/vulnerability-alerts`,
+        signal,
+      });
+    },
+  },
+  {
+    name: "github_repository_are_automated_security_fixes_enabled",
+    domain: "repository",
+    action: "are-automated-security-fixes-enabled",
+    description: "Check whether Dependabot security updates are enabled for a repository.",
+    access: "read",
+    inputSchema: repositoryIdentitySchema,
+    execute: async (
+      input: RepositorySecurityInput,
+      { github, signal },
+    ): Promise<boolean> => {
+      try {
+        const response = await github.rest.request<{ enabled?: boolean }>({
+          path: `${repositoryPath(input)}/automated-security-fixes`,
+          signal,
+        });
+        return response.data?.enabled ?? true;
+      } catch (error) {
+        if (error instanceof GitHubHttpError && error.status === 404) return false;
+        throw error;
+      }
+    },
+  },
+  {
+    name: "github_repository_enable_automated_security_fixes",
+    domain: "repository",
+    action: "enable-automated-security-fixes",
+    description: "Enable Dependabot security updates for a repository.",
+    access: "write",
+    inputSchema: repositoryIdentitySchema,
+    execute: async (
+      input: RepositorySecurityInput,
+      { github, signal },
+    ): Promise<void> => {
+      await github.rest.request({
+        method: "PUT",
+        path: `${repositoryPath(input)}/automated-security-fixes`,
+        signal,
+      });
+    },
+  },
+  {
+    name: "github_repository_disable_automated_security_fixes",
+    domain: "repository",
+    action: "disable-automated-security-fixes",
+    description: "Disable Dependabot security updates for a repository.",
+    access: "destructive",
+    inputSchema: repositoryIdentitySchema,
+    execute: async (
+      input: RepositorySecurityInput,
+      { github, signal },
+    ): Promise<void> => {
+      await github.rest.request({
+        method: "DELETE",
+        path: `${repositoryPath(input)}/automated-security-fixes`,
+        signal,
+      });
+    },
+  },
 ] satisfies readonly GitHubOperationDefinition<never, unknown>[];
 
 export function registerRepositoryOperations(
@@ -1180,5 +1442,27 @@ export function registerRepositoryOperations(
       invoke("github_repository_create_autolink", input, signal),
     deleteAutolink: (input, signal) =>
       invoke("github_repository_delete_autolink", input, signal),
+    getLanguages: (input, signal) =>
+      invoke("github_repository_get_languages", input, signal),
+    listContributors: (input, signal) =>
+      invoke("github_repository_list_contributors", input, signal),
+    getBranchProtection: (input, signal) =>
+      invoke("github_repository_get_branch_protection", input, signal),
+    updateBranchProtection: (input, signal) =>
+      invoke("github_repository_update_branch_protection", input, signal),
+    deleteBranchProtection: (input, signal) =>
+      invoke("github_repository_delete_branch_protection", input, signal),
+    areVulnerabilityAlertsEnabled: (input, signal) =>
+      invoke("github_repository_are_vulnerability_alerts_enabled", input, signal),
+    enableVulnerabilityAlerts: (input, signal) =>
+      invoke("github_repository_enable_vulnerability_alerts", input, signal),
+    disableVulnerabilityAlerts: (input, signal) =>
+      invoke("github_repository_disable_vulnerability_alerts", input, signal),
+    areAutomatedSecurityFixesEnabled: (input, signal) =>
+      invoke("github_repository_are_automated_security_fixes_enabled", input, signal),
+    enableAutomatedSecurityFixes: (input, signal) =>
+      invoke("github_repository_enable_automated_security_fixes", input, signal),
+    disableAutomatedSecurityFixes: (input, signal) =>
+      invoke("github_repository_disable_automated_security_fixes", input, signal),
   };
 }
