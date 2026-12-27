@@ -48,6 +48,55 @@ export interface GitHubCodespacesApi {
     },
     signal?: AbortSignal,
   ): Promise<GitHubCodespaceList>;
+  listForOrganization(
+    input: {
+      readonly organization: string;
+      readonly per_page?: number;
+      readonly page?: number;
+    },
+    signal?: AbortSignal,
+  ): Promise<GitHubCodespaceList>;
+  listForOrganizationMember(
+    input: {
+      readonly organization: string;
+      readonly username: string;
+      readonly per_page?: number;
+      readonly page?: number;
+    },
+    signal?: AbortSignal,
+  ): Promise<GitHubCodespaceList>;
+  setOrganizationAccess(
+    input: {
+      readonly organization: string;
+      readonly visibility: "disabled" | "selected_members" | "all_members" | "all_members_and_outside_collaborators";
+      readonly selectedUsernames?: readonly string[];
+    },
+    signal?: AbortSignal,
+  ): Promise<void>;
+  addOrganizationAccessUsers(
+    input: { readonly organization: string; readonly usernames: readonly string[] },
+    signal?: AbortSignal,
+  ): Promise<void>;
+  removeOrganizationAccessUsers(
+    input: { readonly organization: string; readonly usernames: readonly string[] },
+    signal?: AbortSignal,
+  ): Promise<void>;
+  stopOrganizationMemberCodespace(
+    input: {
+      readonly organization: string;
+      readonly username: string;
+      readonly codespaceName: string;
+    },
+    signal?: AbortSignal,
+  ): Promise<GitHubCodespace>;
+  deleteOrganizationMemberCodespace(
+    input: {
+      readonly organization: string;
+      readonly username: string;
+      readonly codespaceName: string;
+    },
+    signal?: AbortSignal,
+  ): Promise<void>;
   create(
     input: GitHubCodespaceCreateOptions & { readonly repositoryId: number },
     signal?: AbortSignal,
@@ -674,6 +723,225 @@ const codespaceOperations = [
       return response.data as GitHubRepository;
     },
   },
+  {
+    name: "github_codespace_list_organization",
+    domain: "codespace",
+    action: "list-organization",
+    description: "List codespaces billed to an organization. Requires organization codespaces read permissions or classic admin:org scope.",
+    access: "read",
+    inputSchema: objectInput(
+      {
+        organization: stringProperty("Organization login."),
+        per_page: { type: "integer", minimum: 1, maximum: 100 },
+        page: integerProperty("Page number.", 1),
+      },
+      ["organization"],
+    ),
+    execute: async (
+      input: { readonly organization: string; readonly per_page?: number; readonly page?: number },
+      { github, signal },
+    ): Promise<GitHubCodespaceList> => {
+      const response = await github.rest.request<GitHubCodespaceList>({
+        path: `/orgs/${encodeURIComponent(input.organization)}/codespaces`,
+        query: {
+          ...(input.per_page === undefined ? {} : { per_page: input.per_page }),
+          ...(input.page === undefined ? {} : { page: input.page }),
+        },
+        signal,
+      });
+      return response.data as GitHubCodespaceList;
+    },
+  },
+  {
+    name: "github_codespace_list_organization_member",
+    domain: "codespace",
+    action: "list-organization-member",
+    description: "List codespaces owned by one organization member for repositories in the organization. Requires organization codespaces read permissions or classic admin:org scope.",
+    access: "read",
+    inputSchema: objectInput(
+      {
+        organization: stringProperty("Organization login."),
+        username: stringProperty("Organization member login."),
+        per_page: { type: "integer", minimum: 1, maximum: 100 },
+        page: integerProperty("Page number.", 1),
+      },
+      ["organization", "username"],
+    ),
+    execute: async (
+      input: {
+        readonly organization: string;
+        readonly username: string;
+        readonly per_page?: number;
+        readonly page?: number;
+      },
+      { github, signal },
+    ): Promise<GitHubCodespaceList> => {
+      const response = await github.rest.request<GitHubCodespaceList>({
+        path: `/orgs/${encodeURIComponent(input.organization)}/members/${encodeURIComponent(input.username)}/codespaces`,
+        query: {
+          ...(input.per_page === undefined ? {} : { per_page: input.per_page }),
+          ...(input.page === undefined ? {} : { page: input.page }),
+        },
+        signal,
+      });
+      return response.data as GitHubCodespaceList;
+    },
+  },
+  {
+    name: "github_codespace_set_organization_access",
+    domain: "codespace",
+    action: "set-organization-access",
+    description: "Set which organization users can access organization-billed codespaces. Requires Organization codespaces settings write permission or classic admin:org scope.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        organization: stringProperty("Organization login."),
+        visibility: {
+          type: "string",
+          enum: ["disabled", "selected_members", "all_members", "all_members_and_outside_collaborators"],
+          description: "Organization-wide Codespaces access policy.",
+        },
+        selectedUsernames: {
+          type: "array",
+          items: { type: "string" },
+          description: "Required when visibility is selected_members; replaces the existing user allowlist.",
+        },
+      },
+      ["organization", "visibility"],
+    ),
+    execute: async (
+      input: {
+        readonly organization: string;
+        readonly visibility: "disabled" | "selected_members" | "all_members" | "all_members_and_outside_collaborators";
+        readonly selectedUsernames?: readonly string[];
+      },
+      { github, signal },
+    ): Promise<void> => {
+      if (input.visibility === "selected_members" && input.selectedUsernames === undefined) {
+        throw new Error("selectedUsernames is required when visibility is selected_members");
+      }
+      await github.rest.request({
+        method: "PUT",
+        path: `/orgs/${encodeURIComponent(input.organization)}/codespaces/access`,
+        body: {
+          visibility: input.visibility,
+          ...(input.selectedUsernames === undefined
+            ? {}
+            : { selected_usernames: input.selectedUsernames }),
+        },
+        signal,
+      });
+    },
+  },
+  {
+    name: "github_codespace_add_organization_access_users",
+    domain: "codespace",
+    action: "add-organization-access-users",
+    description: "Add organization members or outside collaborators to organization-billed Codespaces access. Requires selected_members access mode and organization codespaces settings write permission.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        organization: stringProperty("Organization login."),
+        usernames: {
+          type: "array",
+          items: { type: "string", minLength: 1 },
+          description: "Usernames to add to organization Codespaces access.",
+        },
+      },
+      ["organization", "usernames"],
+    ),
+    execute: async (
+      input: { readonly organization: string; readonly usernames: readonly string[] },
+      { github, signal },
+    ): Promise<void> => {
+      await github.rest.request({
+        method: "POST",
+        path: `/orgs/${encodeURIComponent(input.organization)}/codespaces/access/selected_users`,
+        body: { selected_usernames: input.usernames },
+        signal,
+      });
+    },
+  },
+  {
+    name: "github_codespace_remove_organization_access_users",
+    domain: "codespace",
+    action: "remove-organization-access-users",
+    description: "Remove organization members or outside collaborators from organization-billed Codespaces access. Requires selected_members access mode and organization codespaces settings write permission.",
+    access: "destructive",
+    inputSchema: objectInput(
+      {
+        organization: stringProperty("Organization login."),
+        usernames: {
+          type: "array",
+          items: { type: "string", minLength: 1 },
+          description: "Usernames to remove from organization Codespaces access.",
+        },
+      },
+      ["organization", "usernames"],
+    ),
+    execute: async (
+      input: { readonly organization: string; readonly usernames: readonly string[] },
+      { github, signal },
+    ): Promise<void> => {
+      await github.rest.request({
+        method: "DELETE",
+        path: `/orgs/${encodeURIComponent(input.organization)}/codespaces/access/selected_users`,
+        body: { selected_usernames: input.usernames },
+        signal,
+      });
+    },
+  },
+  {
+    name: "github_codespace_stop_organization_member",
+    domain: "codespace",
+    action: "stop-organization-member",
+    description: "Stop a codespace owned by an organization member. Requires Organization codespaces write permission and Codespaces lifecycle admin write permission.",
+    access: "write",
+    inputSchema: objectInput(
+      {
+        organization: stringProperty("Organization login."),
+        username: stringProperty("Organization member login."),
+        codespaceName: stringProperty("Codespace name."),
+      },
+      ["organization", "username", "codespaceName"],
+    ),
+    execute: async (
+      input: { readonly organization: string; readonly username: string; readonly codespaceName: string },
+      { github, signal },
+    ): Promise<GitHubCodespace> => {
+      const response = await github.rest.request<GitHubCodespace>({
+        method: "POST",
+        path: `/orgs/${encodeURIComponent(input.organization)}/members/${encodeURIComponent(input.username)}/codespaces/${encodeURIComponent(input.codespaceName)}/stop`,
+        signal,
+      });
+      return response.data as GitHubCodespace;
+    },
+  },
+  {
+    name: "github_codespace_delete_organization_member",
+    domain: "codespace",
+    action: "delete-organization-member",
+    description: "Delete a codespace owned by an organization member. Requires organization Codespaces write permissions and classic admin:org scope.",
+    access: "destructive",
+    inputSchema: objectInput(
+      {
+        organization: stringProperty("Organization login."),
+        username: stringProperty("Organization member login."),
+        codespaceName: stringProperty("Codespace name."),
+      },
+      ["organization", "username", "codespaceName"],
+    ),
+    execute: async (
+      input: { readonly organization: string; readonly username: string; readonly codespaceName: string },
+      { github, signal },
+    ): Promise<void> => {
+      await github.rest.request({
+        method: "DELETE",
+        path: `/orgs/${encodeURIComponent(input.organization)}/members/${encodeURIComponent(input.username)}/codespaces/${encodeURIComponent(input.codespaceName)}`,
+        signal,
+      });
+    },
+  },
 ] satisfies readonly GitHubOperationDefinition<never, unknown>[];
 
 export function registerCodespacesOperations(
@@ -692,6 +960,20 @@ export function registerCodespacesOperations(
   );
 
   return {
+    listForOrganization: (input, signal) =>
+      invoke("github_codespace_list_organization", input, signal),
+    listForOrganizationMember: (input, signal) =>
+      invoke("github_codespace_list_organization_member", input, signal),
+    setOrganizationAccess: (input, signal) =>
+      invoke("github_codespace_set_organization_access", input, signal),
+    addOrganizationAccessUsers: (input, signal) =>
+      invoke("github_codespace_add_organization_access_users", input, signal),
+    removeOrganizationAccessUsers: (input, signal) =>
+      invoke("github_codespace_remove_organization_access_users", input, signal),
+    stopOrganizationMemberCodespace: (input, signal) =>
+      invoke("github_codespace_stop_organization_member", input, signal),
+    deleteOrganizationMemberCodespace: (input, signal) =>
+      invoke("github_codespace_delete_organization_member", input, signal),
     list: (input, signal) =>
       invoke("github_codespace_list", input ?? {}, signal),
     listForRepository: (input, signal) =>
