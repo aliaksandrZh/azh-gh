@@ -165,6 +165,20 @@ function secretCollectionPath(input: SecretTargetInput): string {
   }
 }
 
+function organizationSecretRepositoriesPath(input: OrganizationSecretIdentity): string {
+  if (
+    typeof input.organization !== "string" ||
+    input.organization === "" ||
+    typeof input.secretName !== "string" ||
+    input.secretName === ""
+  ) {
+    throw new GitHubConfigurationError(
+      "Organization secret repository access requires organization and secretName",
+    );
+  }
+  return `/orgs/${encodeURIComponent(input.organization)}/actions/secrets/${encodeURIComponent(input.secretName)}/repositories`;
+}
+
 function validateOrganizationVisibility(input: SecretSetOperationInput): void {
   if (input.scope === "organization") {
     if (input.visibility === undefined) {
@@ -381,7 +395,7 @@ const secretOperations = [
       { github, signal },
     ): Promise<GitHubActionsSecretRepositoryList> => {
       const response = await github.rest.request<GitHubActionsSecretRepositoryList>({
-        path: `${secretCollectionPath({ scope: input.scope, organization: input.organization })}/${encodeURIComponent(input.secretName)}/repositories`,
+        path: `${organizationSecretRepositoriesPath(input)}`,
         query: {
           ...(input.per_page === undefined ? {} : { per_page: input.per_page }),
           ...(input.page === undefined ? {} : { page: input.page }),
@@ -416,7 +430,7 @@ const secretOperations = [
     ): Promise<void> => {
       await github.rest.request({
         method: "PUT",
-        path: `${secretCollectionPath({ scope: input.scope, organization: input.organization })}/${encodeURIComponent(input.secretName)}/repositories`,
+        path: `${organizationSecretRepositoriesPath(input)}`,
         body: { selected_repository_ids: input.repositoryIds },
         signal,
       });
@@ -443,7 +457,7 @@ const secretOperations = [
     ): Promise<void> => {
       await github.rest.request({
         method: "PUT",
-        path: `${secretCollectionPath({ scope: input.scope, organization: input.organization })}/${encodeURIComponent(input.secretName)}/repositories/${input.repositoryId}`,
+        path: `${organizationSecretRepositoriesPath(input)}/${input.repositoryId}`,
         signal,
       });
     },
@@ -469,7 +483,7 @@ const secretOperations = [
     ): Promise<void> => {
       await github.rest.request({
         method: "DELETE",
-        path: `${secretCollectionPath({ scope: input.scope, organization: input.organization })}/${encodeURIComponent(input.secretName)}/repositories/${input.repositoryId}`,
+        path: `${organizationSecretRepositoriesPath(input)}/${input.repositoryId}`,
         signal,
       });
     },
