@@ -4,7 +4,7 @@ A Node.js/TypeScript library that exposes GitHub functionality to consuming appl
 
 The consumer owns credentials, configuration, authorization of its callers, server lifecycle, and transport selection. This package is a dependency, not a daemon or a CLI executable.
 
-> **Implementation status:** WP-0 through WP-5 core collaboration operations are complete. WP-6 domain operations and WP-7 extended administration are in progress. The package currently exposes 270 typed operations across 19 namespaces. WP-8 HTTP and WP-9 MCP adapters are implemented and CI-verified; remaining work is adapter test expansion, coverage/security audit, package-consumer verification, and documentation/release completion.
+> **Implementation status:** WP-0 through WP-5 core collaboration operations are complete. WP-6 domain operations and WP-7 extended administration are in progress. The package currently exposes 288 typed operations across 20 namespaces. WP-8 HTTP and WP-9 MCP adapters are implemented and CI-verified; remaining work is adapter test expansion, coverage/security audit, package-consumer verification, and documentation/release completion.
 
 ## 1. Product goal
 
@@ -265,7 +265,7 @@ This inventory is the command-parity baseline from the GitHub CLI repository. Ev
 | `gh api` | Generic REST requests, GraphQL queries/mutations, pagination, field/query input, raw response/header options where safe |
 | `gh agent-task` | Create, list, and view remote GitHub agent/coding tasks where the host/API supports them |
 | `gh attestation` | Retrieve, inspect, download, and verify repository/package attestations and related artifact metadata; trust-root data access |
-| `gh codespace` | List, view, create, edit, delete, rebuild, stop/start where supported, logs, port metadata/forwarding configuration, and server-side Codespaces operations |
+| `gh codespace` | List/create/view/update/delete, start/stop, machine types, devcontainer metadata, export, and publish; logs/ports remain planned |
 | `gh copilot` | Remote Copilot usage/metrics or administrative API operations exposed by the CLI and authorized by the configured token |
 | `gh discussion` | List, view, create, edit, comment, reply, and reactions |
 | `gh gist` | List, view, create, edit, rename, and delete gists |
@@ -576,10 +576,11 @@ The following is the minimum typed-operation plan. The exact method names and in
 
 ### 11.13 Codespaces
 
-- list/get/create/update/delete/rebuild/start/stop operations supported by the host;
-- list ports and port visibility/forwarding configuration;
-- retrieve codespace logs and server-side metadata;
-- local SSH/session connection, local port-forward process, and editor launch remain excluded.
+- list/create/view/update/delete codespaces for the authenticated user and list user codespaces for a repository;
+- create from repository ID, repository path, or pull request; select machine types and configure ref/location/devcontainer/working directory/idle timeout/retention;
+- start/stop, update machine/display name/recent folders, publish an unpublished codespace, and export/read export status;
+- list repository machine types, devcontainer configurations, default creation attributes, and check devcontainer permission acceptance;
+- codespace logs and port visibility/configuration remain planned; local SSH/session connection, port-forward processes, and editor launch remain excluded.
 
 ### 11.14 Agent tasks and Copilot-related endpoints
 
@@ -838,7 +839,8 @@ Execute these work packages in order. Update the checkboxes and progress record 
 - [ ] Local key generation and file management are excluded; further account key metadata/verification operations remain subject to API availability.
 - [x] Repository and organization rulesets: list/get/create/update/delete with typed scope handling (5 registered operations).
 - [ ] Rulesets remaining: condition/rule builder convenience types and further policy metadata; generic payloads currently preserve GitHub's full documented ruleset schema.
-- [ ] Codespaces remote lifecycle, logs, and ports.
+- [x] Codespaces remote lifecycle, creation, machines, devcontainer metadata, export, and publish (18 registered operations).
+- [ ] Codespace logs and port visibility/configuration; local SSH/tunnel/editor operations remain excluded.
 - [ ] Attestations and artifact verification flows.
 - [ ] Agent-task and Copilot operations where documented/available.
 - [ ] Notifications, webhooks, deployments, environments, checks, packages, and remaining REST/GraphQL domains required by coverage review.
@@ -1018,7 +1020,7 @@ Update this table and the work-package checkboxes in the same PR whenever a work
 | WP-4 Operation registry | Completed | CI run [#52137332982](https://github.com/aliaksandrZh/azh-gh/actions/runs/52137332982) passed. Covers typed descriptors, JSON Schema validation, duplicate/unknown operations, invocation, immutable metadata, sync/async handlers, and heterogeneous batch registration. |
 | WP-5 Domain operations A: repositories/issues/PR/reviews | Completed | 123 typed operations: `repositories` 46, `issues` 39, `pullRequests` 25, `reviews` 13. CI run [#52143217677](https://github.com/aliaksandrZh/azh-gh/actions/runs/52143217677) passed. Extended rulesets/security administration remains in WP-7. |
 | WP-6 Domain operations B: discussions/projects/Actions/releases/gists/search | In progress | Added six Search, sixteen Actions, twenty Gist, ten Release, fifteen Discussion, and twenty-two Projects V2 operations. Gists now cover all remote REST resource families; Project V2 covers project/item/field/repository/template lifecycle. Actions has bounded run watching and credential-safe artifact/log downloads. CI run [#52145394187](https://github.com/aliaksandrZh/azh-gh/actions/runs/52145394187) passed. Remaining domain gaps are listed in the WP-6 checklist and `docs/coverage.md`. |
-| WP-7 Domain operations C: administration/extended API | In progress | Added 7 user operations, 17 organization/team operations, 6 SSH/GPG key operations, 4 Actions variable operations, 5 ruleset operations, and 5 Actions secret operations. Secrets use an injected caller-owned LibSodium sealed-box provider; GitHub receives only ciphertext. CI run [#52147964163](https://github.com/aliaksandrZh/azh-gh/actions/runs/52147964163) passed install, typecheck, tests, build, and dist check. Codespaces, attestations, and broader administration remain. |
+| WP-7 Domain operations C: administration/extended API | In progress | Added 7 user operations, 17 organization/team operations, 6 SSH/GPG key operations, 4 Actions variable operations, 5 ruleset operations, 9 Actions secret operations, and 18 Codespaces operations. Secrets use an injected caller-owned LibSodium sealed-box provider; GitHub receives only ciphertext. Codespaces cover user/repository/PR creation, lifecycle, machines, devcontainer metadata, export, and publish; logs/ports remain. CI verification of the full 288-operation state is in progress. |
 | WP-8 HTTP adapter | In progress | Implemented `createGitHubHttpHandler`, health/catalog/operation routes, generic REST and GraphQL routes, body limits, error mapping, cancellation, and streamed JSON/binary responses. CI run [#52146269933](https://github.com/aliaksandrZh/azh-gh/actions/runs/52146269933) passed; comprehensive route/error/cancellation test expansion and security audit remain. |
 | WP-9 MCP adapter | Completed | `createGitHubMcpTools` and `registerGitHubMcpTools` expose the complete registry, generic REST/GraphQL tools, annotations, binary embedded resources, bounded streaming, and consumer integration docs. CI run [#52146269933](https://github.com/aliaksandrZh/azh-gh/actions/runs/52146269933) passed. |
 | WP-10 Coverage audit/gap closure | Not started | |
