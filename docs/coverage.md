@@ -433,3 +433,16 @@ The variable namespace validates scope-specific target fields and supports repos
 | `github_ruleset_delete` | `DELETE .../rulesets/{ruleset_id}` | Built-in |
 
 The `github.rulesets` namespace selects repository or organization scope explicitly. Repository listing/get supports `includes_parents`; the full GitHub ruleset payload is passed through in a typed object so newly supported conditions/rules are not blocked by a reduced local model. Delete is classified as destructive.
+
+
+### Actions Secrets
+
+| Operation name | GitHub API | Status |
+|---|---|---|
+| `github_secret_list` | `GET .../actions/secrets` at repository, organization, or environment scope | Built-in |
+| `github_secret_get` | `GET .../actions/secrets/{secret_name}` (metadata only) | Built-in |
+| `github_secret_get_public_key` | `GET .../actions/secrets/public-key` | Built-in |
+| `github_secret_set` | `PUT .../actions/secrets/{secret_name}` with `encrypted_value` and `key_id` | Built-in |
+| `github_secret_delete` | `DELETE .../actions/secrets/{secret_name}` | Built-in |
+
+The `github.secrets` namespace supports repository, organization, and environment targets. `set` requires a caller-supplied `GitHubSecretEncryptionProvider` that implements GitHub's LibSodium sealed-box algorithm. The package retrieves the public key and sends only Base64 ciphertext and key ID in the write request; it does not implement crypto primitives, persist secrets, or return plaintext. Organization writes also require explicit visibility; selected visibility requires repository IDs. Organization-wide selected-repository assignment management remains a separate operation gap.
