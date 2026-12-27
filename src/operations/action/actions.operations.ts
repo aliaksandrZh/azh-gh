@@ -149,6 +149,7 @@ export interface GitHubActionsApi {
     signal?: AbortSignal,
   ): Promise<Response>;
   downloadRunLogs(input: RunIdentity, signal?: AbortSignal): Promise<Response>;
+  downloadJobLogs(input: JobIdentity, signal?: AbortSignal): Promise<Response>;
   watchRun(
     input: RunIdentity & { readonly intervalMs?: number; readonly timeoutMs?: number },
     signal?: AbortSignal,
@@ -868,6 +869,30 @@ const workflowOperations = [
       });
     },
   },
+
+  {
+    name: "github_actions_download_job_logs",
+    domain: "actions",
+    action: "download-job-logs",
+    description: "Download the log archive for a workflow job. Redirects are validated and GitHub credentials are never forwarded to storage hosts.",
+    access: "read",
+    inputSchema: objectInput(
+      {
+        ...ownerRepoProperties,
+        jobId: integerProperty("Workflow job ID."),
+      },
+      ["owner", "repo", "jobId"],
+    ),
+    execute: async (
+      input: JobIdentity,
+      { github, signal },
+    ): Promise<Response> => {
+      return github.rest.download({
+        path: `${repositoryPath(input)}/actions/jobs/${input.jobId}/logs`,
+        signal,
+      });
+    },
+  },
   {
     name: "github_actions_download_run_logs",
     domain: "actions",
@@ -950,6 +975,8 @@ export function registerActionsOperations(
       invoke("github_actions_download_artifact", input, signal),
     downloadRunLogs: (input, signal) =>
       invoke("github_actions_download_run_logs", input, signal),
+    downloadJobLogs: (input, signal) =>
+      invoke("github_actions_download_job_logs", input, signal),
     watchRun: (input, signal) =>
       invoke("github_actions_watch_run", input, signal),
   };
