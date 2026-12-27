@@ -1,6 +1,7 @@
 import { GitHubConfigurationError } from "../../client/github-errors.ts";
 import type { GitHubOperationDefinition } from "../operation.ts";
 import { GitHubOperationRegistry } from "../operation-registry.ts";
+import type { GitHubJsonSchema } from "../json-schema.ts";
 import {
   booleanProperty,
   integerProperty,
@@ -61,9 +62,9 @@ function rulesetCollectionPath(input: RulesetTarget): string {
   return `/repos/${owner}/${encodeURIComponent(input.repo)}/rulesets`;
 }
 
-const rulesetTargetProperties = {
+const rulesetTargetProperties: Readonly<Record<string, GitHubJsonSchema>> = {
   scope: {
-    type: "string" as const,
+    type: "string",
     enum: ["repository", "organization"],
     description: "Whether the ruleset belongs to a repository or an organization.",
   },
