@@ -4,7 +4,7 @@ This document tracks the implementation coverage for the remote GitHub functiona
 
 **Implementation branch:** `task-1-github-api-mcp`
 
-**Coverage status:** 399 typed operations across 27 namespaces are implemented, including repository/organization rulesets, organization administration, and authenticated user email management. Generic REST/GraphQL remains available for untyped API operations. HTTP and MCP adapters are implemented over the same operation registry; CI has passed, while adapter test expansion and the full CLI/API coverage audit remain in progress.
+**Coverage status:** 413 typed operations across 28 namespaces are implemented, including repository/organization rulesets, organization administration, and authenticated user email management. Generic REST/GraphQL remains available for untyped API operations. HTTP and MCP adapters are implemented over the same operation registry; CI has passed, while adapter test expansion and the full CLI/API coverage audit remain in progress.
 
 ## Coverage levels
 
@@ -157,7 +157,8 @@ All GitHub REST methods and relative paths can be called through `github.rest.re
 | `gh ssh-key` / `gh gpg-key` | Generic API only; typed operations planned in WP-7 |
 | `gh ruleset` | Typed repository and organization ruleset list/get/create/update/delete; generic API remains available for advanced payloads |
 | `gh codespace` | Typed remote lifecycle, creation, machines, devcontainer metadata, export, and publish operations built-in; local SSH/editor/tunnel actions excluded; logs and port visibility remain planned |
-| `gh attestation` / `gh agent-task` / `gh copilot` | Generic API where available; availability/permission/preview review planned in WP-7 |
+| `gh attestation` | Typed repository create/list, organization/user list/delete, bundle download; cryptographic verification and TUF trusted-root retrieval remain planned |
+| `gh agent-task` / `gh copilot` | Generic API where available; availability/permission/preview review planned in WP-7 |
 
 ## Excluded CLI behavior
 
@@ -706,3 +707,25 @@ The `github.packages` namespace covers package and version metadata lifecycle fo
 Fine-grained tokens need the Packages permission matching the action and owner scope. Classic PATs use `read:packages` for reads, `write:packages` for publish-related writes, and `delete:packages` in addition to the required package access for deletes. Some restore operations accept a package token query parameter. GitHub allows deleted packages/versions to be restored only within its documented retention period and subject to namespace availability.
 
 These REST operations manage metadata and package versions; they do not implement registry protocols for pushing/pulling npm, Maven, NuGet, RubyGems, or container layers. Consumers continue to use their registry clients for artifact upload/download.
+
+
+### Artifact Attestations
+
+| Operation name | GitHub API | Status |
+|---|---|---|
+| `github_attestation_repository_create` | `POST /repos/{owner}/{repo}/attestations` | Built-in |
+| `github_attestation_repository_list` | `GET /repos/{owner}/{repo}/attestations/{subject_digest}` | Built-in |
+| `github_attestation_organization_list` | `GET /orgs/{org}/attestations/{subject_digest}` | Built-in |
+| `github_attestation_organization_list_bulk` | `POST /orgs/{org}/attestations/bulk-list` | Built-in |
+| `github_attestation_organization_delete_bulk` | `POST /orgs/{org}/attestations/delete-request` | Built-in; destructive |
+| `github_attestation_organization_delete_by_digest` | `DELETE /orgs/{org}/attestations/digest/{subject_digest}` | Built-in; destructive |
+| `github_attestation_organization_delete_by_id` | `DELETE /orgs/{org}/attestations/{attestation_id}` | Built-in; destructive |
+| `github_attestation_organization_list_repositories` | `GET /orgs/{org}/attestations/repositories` | Built-in |
+| `github_attestation_user_list` | `GET /users/{username}/attestations/{subject_digest}` | Built-in |
+| `github_attestation_user_list_bulk` | `POST /users/{username}/attestations/bulk-list` | Built-in |
+| `github_attestation_user_delete_bulk` | `POST /users/{username}/attestations/delete-request` | Built-in; destructive |
+| `github_attestation_user_delete_by_digest` | `DELETE /users/{username}/attestations/digest/{subject_digest}` | Built-in; destructive |
+| `github_attestation_user_delete_by_id` | `DELETE /users/{username}/attestations/{attestation_id}` | Built-in; destructive |
+| `github_attestation_download_bundle` | Download the signed `bundle_url` returned by list operations | Built-in; HTTPS host allowlist |
+
+Attestation creation stores a Sigstore bundle, but this SDK does not claim to verify its signature, timestamps, certificate chain, or signer identity. Bundle downloads accept signed URLs only from hosts in the client's `downloadHosts` allowlist, require HTTPS, and never forward GitHub credentials. Fine-grained tokens require the repository Attestations read/write permissions for the respective operations; user/org listing may return only repositories visible to the caller. Local `gh attestation verify` and fetching/verifying the TUF trusted root remain separate coverage work.
