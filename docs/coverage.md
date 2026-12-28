@@ -29,7 +29,7 @@ The current registry exposes **216 typed operations in 11 namespaces**. The coun
 | #43 | Rulesets | **Generic-only; planned** | No complete `gh` family mapping | No typed ruleset API or strongly typed ruleset builders. |
 | #44 | Codespaces | **Generic-only; planned** | `gh codespace` | No typed Codespaces namespace. |
 | #45 | Notifications | **Generic-only; planned** | `gh notifications` | No typed notification inbox/subscription namespace. |
-| #46 | Labels | **Built-in — 5 operations** | `gh label` (where available) / `gh api` | Repository label resource list/get/create/update/delete; issue label assignment is in Issues. |
+| #46 | Labels | **Built-in — 5 operations** | `gh api` | Repository label resource list/get/create/update/delete; issue label assignment is in Issues. |
 | #52 | Milestones | **Generic-only; planned** | No one-to-one command | Issues can reference milestone numbers, but no typed milestone CRUD/list namespace exists. |
 | #53 | Webhooks | **Generic-only; planned** | `gh api` | No typed repository/organization webhook lifecycle or delivery management. |
 | #54 | Deployments | **Generic-only; planned** | `gh api` | Actions has selected pending-deployment review operations; no general deployment/status namespace. |
@@ -78,8 +78,8 @@ The tables below map the operation groups listed in the domain sections to their
 | `github_issue_list_labels/add_labels/replace_labels/remove_label/remove_all_labels` | REST `GET/POST/PUT/DELETE /repos/{owner}/{repo}/issues/{issue_number}/labels[/{name}]` |
 | `github_issue_list_available_assignees/add_assignees/remove_assignees` | REST `GET /repos/{owner}/{repo}/assignees`, `POST/DELETE /repos/{owner}/{repo}/issues/{issue_number}/assignees` |
 | `github_issue_lock/unlock`, reactions | REST `PUT/DELETE /repos/{owner}/{repo}/issues/{issue_number}/lock`, `GET/POST /issues/{issue_number}/reactions`, `DELETE /issues/{issue_number}/reactions/{reaction_id}` |
-| `github_issue_transfer`, parent/sub-issue and dependency methods | REST `POST /issues/{issue_number}/transfer`, `GET /issues/{issue_number}/parent`, `GET/POST /issues/{issue_number}/sub_issues`, `DELETE /issues/{issue_number}/sub_issue`, `POST /issues/{issue_number}/sub_issues/priority`, and `GET/POST/DELETE /issues/{issue_number}/dependencies/blocked_by[/{issue_id}]` |
-| `github_issue_pin/unpin`, `github_issue_set_issue_type` | GraphQL mutations `PinIssue`, `UnpinIssue`, `UpdateIssueIssueType`; issue-type discovery uses the GitHub issue-types REST endpoints |
+| `github_issue_transfer`, parent/sub-issue and dependency methods | REST `POST /issues/{issue_number}/transfer`, `GET /issues/{issue_number}/parent`, `GET/POST /issues/{issue_number}/sub_issues`, `DELETE /issues/{issue_number}/sub_issue`, `POST /issues/{issue_number}/sub_issues/priority`, `GET /issues/{issue_number}/dependencies/blocked_by`, `GET /issues/{issue_number}/dependencies/blocking`, `POST /issues/{issue_number}/dependencies/blocked_by`, and `DELETE /issues/{issue_number}/dependencies/blocked_by/{issue_id}` |
+| `github_issue_pin/unpin`, `github_issue_set_issue_type` | GraphQL mutations `PinIssue`, `UnpinIssue`, `UpdateIssueIssueType`; issue-type discovery uses REST `GET /repos/{owner}/{repo}/issue-types` and `GET /user/issue-types` |
 | `github_pull_request_get/list/create/update/close/reopen/merge` | REST `/repos/{owner}/{repo}/pulls[/{pull_number}]` and `/pulls/{pull_number}/merge` |
 | `github_pull_request_list_files/list_commits/list_reviews/create_review/request_reviewers/remove_reviewers` | REST `/pulls/{pull_number}/files`, `/commits`, `/reviews`, and `/requested_reviewers` |
 | `github_pull_request_get_diff/get_patch` | REST raw response for `GET /pulls/{pull_number}` with the appropriate diff/patch Accept header; body is returned as a raw `Response` |
