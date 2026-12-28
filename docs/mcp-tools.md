@@ -350,3 +350,8 @@ Typed tools map registry access metadata to MCP annotations:
 - **Destructive**: `destructiveHint: true`.
 
 The generic REST and GraphQL tools are marked as potentially mutating/open-world. Annotations describe intent; the consumer must still authenticate and authorize callers before exposing tools.
+
+
+## Coverage and security notes
+
+Only typed operations currently present in the composed client's registry are listed above. The additional generic REST/GraphQL tools do not make unimplemented roadmap domains typed. See [the complete typed/generic/planned matrix](coverage.md) for explicit domain status and API mapping, and [the security guide](security.md) for caller authorization and credential boundaries.

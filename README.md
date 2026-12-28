@@ -56,8 +56,14 @@ For dynamic credentials or refresh, provide `tokenProvider` instead:
 ```ts
 import { createGitHubClient, type GitHubTokenProvider } from "@aliaksandrzh/azh-gh";
 
-const tokenProvider: GitHubTokenProvider = async ({ api, host, signal }) =>
-  credentialService.getToken({ api, host, signal });
+const tokenProvider: GitHubTokenProvider = ({ api, signal }) => {
+  if (signal?.aborted) throw new Error("Credential request was cancelled");
+  const token = api === "rest"
+    ? process.env.GITHUB_REST_TOKEN ?? process.env.GITHUB_TOKEN
+    : process.env.GITHUB_GRAPHQL_TOKEN ?? process.env.GITHUB_TOKEN;
+  if (!token) throw new Error("A GitHub token is required");
+  return token;
+};
 
 const github = createGitHubClient({ tokenProvider });
 ```

@@ -7,10 +7,9 @@ The package exposes a transport-independent MCP tool catalog and dispatcher. It 
 ```ts
 import { createGitHubClient, createGitHubMcpTools } from "@aliaksandrzh/azh-gh";
 
-const github = createGitHubClient({
-  tokenProvider: async ({ api, host, signal }) =>
-    consumerTokenProvider.getToken({ api, host, signal }),
-});
+const token = process.env.GITHUB_TOKEN;
+if (!token) throw new Error("GITHUB_TOKEN is required");
+const github = createGitHubClient({ token });
 const tools = createGitHubMcpTools({ github });
 
 // Map tools.list() to the selected SDK's tools/list response.
@@ -29,14 +28,19 @@ The consumer adapts its chosen SDK's list/call request handlers to `list()` and 
 ```ts
 import { createGitHubClient, registerGitHubMcpTools } from "@aliaksandrzh/azh-gh";
 
-const github = createGitHubClient({ tokenProvider });
+const token = process.env.GITHUB_TOKEN;
+if (!token) throw new Error("GITHUB_TOKEN is required");
+const github = createGitHubClient({ token });
+
+// Minimal registrar bridge. An MCP SDK adapter can call this same
+// registerTool callback when it registers definitions with its server.
+const handlers = new Map<string, (
+  input: Record<string, unknown>,
+  signal?: AbortSignal,
+) => Promise<unknown>>();
 const tools = registerGitHubMcpTools({
   registerTool(definition, handler) {
-    consumerMcpServer.registerTool(definition.name, {
-      description: definition.description,
-      inputSchema: definition.inputSchema,
-      annotations: definition.annotations,
-    }, args => handler(args));
+    handlers.set(definition.name, handler);
   },
 }, { github });
 ```
@@ -59,7 +63,26 @@ JSON and text results are returned as text content and structured content. Bound
 - JSON/text default maximum: 512 KiB (`maxOutputBytes`).
 - Binary default maximum: 5 MiB (`maxBinaryBytes`).
 - Both limits must be positive safe integers.
-- A response exceeding its applicable limit is cancelled and returned as a tool error directing the caller to the HTTP adapter for streaming.
+- An oversized JSON/text value returned directly by a typed operation is replaced by a structured truncation summary. An oversized Fetch `Response` body is cancelled and returned as a tool error directing the caller to the HTTP adapter for streaming.
 - Cancellation signals are passed to registry handlers and REST/GraphQL requests; response-body reads also stop on cancellation.
 
 Tool failures are normalized to avoid exposing raw exception messages, credentials, or request details. Input validation errors and unknown tools are reported as MCP tool errors. The shared REST client continues to enforce configured download-host restrictions and does not forward GitHub credentials to external storage hosts.
+
+
+## Exact catalog and invocation contract
+
+The current client registers 216 typed tools. The adapter adds two generic tools, `github_rest_request` and `github_graphql_query`, for 218 total entries. See the [complete tool catalog](mcp-tools.md) for each tool's name and required/optional argument index. Each runtime descriptor from `tools.list()` contains the exact JSON Schema, including nested object properties and constraints.
+
+Typed operation access metadata is translated as follows:
+
+| Registry access | MCP annotations |
+|---|---|
+| `read` | `readOnlyHint: true`, `idempotentHint: true` |
+| `write` | `readOnlyHint: false` |
+| `destructive` | `destructiveHint: true` |
+
+Typed operation descriptors set `openWorldHint: false`. Generic REST and GraphQL are open-world and potentially mutating. The generic REST tool accepts `GET`, `HEAD`, `POST`, `PUT`, `PATCH`, and `DELETE`; it requires a slash-prefixed API-relative `path`, accepts an optional query object and string-valued headers, and accepts a JSON-object or text body. A GET/HEAD body and protected-header overrides are rejected. The generic GraphQL tool accepts any non-empty query/mutation document plus optional `operationName` and object `variables`.
+
+The exact operation input schema is the source of truth. Catalog tables are a navigation aid and do not imply that generic-only or planned roadmap domains have typed tools. Access hints do not authorize a caller.
+
+See [the security guide](security.md) before registering these tools for an agent or remote caller.

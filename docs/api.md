@@ -82,7 +82,6 @@ REST paths must begin with `/` and are relative to the configured API base path.
 ```ts
 const response = await github.rest.request<{ full_name: string }>({
   path: "/repos/octo-org/octo-repo",
-  signal,
 });
 
 if (response.data === undefined) throw new Error("Repository response was empty");
@@ -113,7 +112,6 @@ Public types include `GitHubGraphQLRequest`, `GitHubGraphQLResponse<T>`, `GitHub
 const result = await github.graphql.request<{ viewer: { login: string } }>({
   query: "query Viewer { viewer { login } }",
   operationName: "Viewer",
-  signal,
 });
 
 if (result.data === null || result.errors.length > 0) {
@@ -192,10 +190,9 @@ These adapters reuse the composed client's operation registry and do not start a
 ```ts
 import { createGitHubClient } from "@aliaksandrzh/azh-gh";
 
-const github = createGitHubClient({
-  tokenProvider: ({ api, host, signal }) =>
-    tokenService.getToken({ api, host, signal }),
-});
+const token = process.env.GITHUB_TOKEN;
+if (!token) throw new Error("GITHUB_TOKEN is required");
+const github = createGitHubClient({ token });
 
 const issue = await github.issues.get({
   owner: "octo-org",

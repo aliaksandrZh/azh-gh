@@ -11,10 +11,9 @@ import {
   createGitHubHttpHandler,
 } from "@aliaksandrzh/azh-gh";
 
-const github = createGitHubClient({
-  tokenProvider: async ({ api, host, signal }) =>
-    consumerTokenProvider.getToken({ api, host, signal }),
-});
+const token = process.env.GITHUB_TOKEN;
+if (!token) throw new Error("GITHUB_TOKEN is required");
+const github = createGitHubClient({ token });
 
 const handler = createGitHubHttpHandler({
   github,
@@ -141,3 +140,39 @@ The adapter propagates a disconnected or aborted caller to the shared REST/Graph
 The adapter does not provide application authentication or authorization. The consumer must protect the handler before exposing it to callers or agents and must authorize each caller for the operations they can invoke. The operation access classification is descriptive metadata; it is not an authorization decision.
 
 For a Unix socket, the consumer controls filesystem permissions. For TCP, the consumer controls the listen address, firewall, TLS/reverse proxy, authentication, and authorization policy.
+
+
+## Example: complete operation request/response
+
+The operation catalog is discoverable at runtime, but a client can also use a known stable operation name directly. The request body is the registry input object, not a GitHub REST body assembled by the HTTP adapter:
+
+```http
+POST /v1/operations/github_issue_create
+Content-Type: application/json
+
+{
+  "owner": "octo-org",
+  "repo": "octo-repo",
+  "title": "Track the migration",
+  "body": "Migration details",
+  "labels": ["migration"]
+}
+```
+
+A JSON-valued operation returns an envelope:
+
+```json
+{
+  "data": {
+    "number": 43,
+    "title": "Track the migration",
+    "state": "open"
+  }
+}
+```
+
+The example shows the response envelope; actual data fields are those returned by the underlying GitHub API. For an operation returning `Response`, such as a diff/patch or download, the HTTP adapter forwards the upstream response rather than producing this JSON envelope.
+
+For an exact body contract, read `GET /v1/operations/github_issue_create` or the matching `requestBody` in `GET /v1/openapi.json`. Both derive from the same registered input schema. The [coverage matrix](coverage.md) identifies which GitHub endpoint/query family that typed operation invokes.
+
+See [the security guide](security.md) for authentication, authorization, network binding, and credential handling.
