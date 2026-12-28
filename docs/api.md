@@ -255,3 +255,60 @@ All search methods return `{ total_count, incomplete_results, items }`; issue se
 Issue and pull-request search share `/search/issues`. When the query does not already contain an explicit `is:issue`, `is:pr`, or `is:pull-request` qualifier, the corresponding method adds `is:issue` or `is:pr`. Existing resource-kind qualifiers are preserved. The issue-search methods support `advanced_search` and `search_type: "semantic" | "hybrid"`; omitted `search_type` uses GitHub's default lexical search.
 
 The operation registry exposes the six methods as `github_search_*` read operations. They use the shared REST client, preserve GitHub permission and rate-limit errors, and accept an optional final `AbortSignal`. No credentials or live GitHub access are required by the unit tests.
+
+
+## GitHub Discussions
+
+The `github.discussions` namespace provides typed operations backed by the configured shared GraphQL client and canonical operation registry. Discussion resources, comments, and reactions have dedicated TypeScript types.
+
+```ts
+const categories = await github.discussions.listCategories({
+  owner: "octo-org",
+  repo: "octo-repo",
+});
+
+const discussions = await github.discussions.list({
+  owner: "octo-org",
+  repo: "octo-repo",
+  categoryId: categories[0]?.id,
+});
+
+const discussion = await github.discussions.get({
+  owner: "octo-org",
+  repo: "octo-repo",
+  number: 5,
+});
+
+const created = await github.discussions.create({
+  owner: "octo-org",
+  repo: "octo-repo",
+  categoryId: categories[0]!.id,
+  title: "Design discussion",
+  body: "Proposal details",
+});
+
+const comment = await github.discussions.createComment({
+  discussionId: created.id,
+  body: "I agree with this direction.",
+});
+
+await github.discussions.replyToComment({
+  discussionId: created.id,
+  replyToId: comment.id,
+  body: "Additional detail",
+});
+
+await github.discussions.markCommentAsAnswer({
+  commentId: comment.id,
+});
+
+const reactions = await github.discussions.listReactions({
+  subjectId: created.id,
+});
+```
+
+Discussion, comment, and reaction list methods return a bounded pagination result containing `items`, `pages`, `hasMore`, `truncated`, `nextCursor`, and GraphQL `errors` when GitHub returns partial data. Cursor traversal is limited to 10 pages and 1,000 items by default. Inspect `hasMore` or `truncated` before treating the returned items as a complete collection.
+
+`replyToComment` uses the documented `addDiscussionComment` mutation with `replyToId`. Accepted-answer methods work only for discussions in answerable categories. Reaction methods accept either a discussion ID or a discussion-comment ID. The namespace also supports editing and deleting comments, editing discussion title/body/category, and removing the authenticated user's reaction.
+
+Every operation is registered as a `github_discussion_*` operation. Access metadata distinguishes reads, writes, and destructive comment deletion. GraphQL errors from mutations are exposed as `GitHubDiscussionGraphQLError` with the original partial data and error details; errors from paginated responses remain in the returned `errors` field. Methods accept an optional final `AbortSignal`. The consumer remains responsible for credentials and caller authorization.

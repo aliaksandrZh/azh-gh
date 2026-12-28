@@ -16,6 +16,7 @@ import { registerIssueOperations, type GitHubIssuesApi } from "../operations/iss
 import { registerPullRequestOperations, type GitHubPullRequestsApi } from "../operations/pull-request/pull-request.operations.ts";
 import { registerRepositoryOperations, type GitHubRepositoriesApi } from "../operations/repository/repository.operations.ts";
 import { registerReviewOperations, type GitHubReviewsApi } from "../operations/review/review.operations.ts";
+import { registerDiscussionOperations, type GitHubDiscussionsApi } from "../operations/discussion/discussion.operations.ts";
 import { registerSearchOperations, type GitHubSearchApi } from "../operations/search/search.operations.ts";
 
 export interface GitHubClientEndpoints {
@@ -38,6 +39,7 @@ export interface GitHubClient {
   readonly pullRequests: GitHubPullRequestsApi;
   readonly reviews: GitHubReviewsApi;
   readonly search: GitHubSearchApi;
+  readonly discussions: GitHubDiscussionsApi;
   readonly endpoints: GitHubClientEndpoints;
 }
 
@@ -55,6 +57,7 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
   const pullRequests = registerPullRequestOperations(operations);
   const reviews = registerReviewOperations(operations);
   const search = registerSearchOperations(operations);
+  const discussions = registerDiscussionOperations(operations);
 
   return Object.freeze({
     rest,
@@ -65,6 +68,7 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
     pullRequests,
     reviews,
     search,
+    discussions,
     endpoints: createEndpointSnapshot(normalized),
   });
 }

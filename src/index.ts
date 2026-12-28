@@ -254,3 +254,32 @@ export type {
   GitHubIssueSearchItem,
   GitHubPullRequestSearchItem,
 } from "./operations/search/search.types.ts";
+
+export {
+  GitHubDiscussionGraphQLError,
+  registerDiscussionOperations,
+} from "./operations/discussion/discussion.operations.ts";
+export type {
+  GitHubDiscussionsApi,
+} from "./operations/discussion/discussion.operations.ts";
+export type {
+  GitHubDiscussion,
+  GitHubDiscussionCategory,
+  GitHubDiscussionComment,
+  GitHubDiscussionReaction,
+  GitHubDiscussionReactionContent,
+  GitHubDiscussionPaginationResult,
+  GitHubDiscussionRepositoryInput,
+  GitHubDiscussionIdentity,
+  GitHubDiscussionListInput,
+  GitHubDiscussionCreateInput,
+  GitHubDiscussionUpdateInput,
+  GitHubDiscussionNodeIdentity,
+  GitHubDiscussionCommentCreateInput,
+  GitHubDiscussionCommentReplyInput,
+  GitHubDiscussionCommentIdentity,
+  GitHubDiscussionCommentUpdateInput,
+  GitHubDiscussionAnswerInput,
+  GitHubDiscussionReactionListInput,
+  GitHubDiscussionReactionInput,
+} from "./operations/discussion/discussion.types.ts";
