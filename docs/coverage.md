@@ -10,7 +10,8 @@ This document tracks typed operations implemented by this package. Generic REST 
 | Pull requests | 26 | Pull request lifecycle/merge, files/commits/diff/patch, reviews/reviewers, draft/ready, branch update, revert, auto-merge, and head checks/status |
 | Reviews | 13 | Inline review comments, review dismissal, review threads, reactions, and nested thread comments |
 | Repositories | 46 | Repository lifecycle, branches/refs/tags/commits, contents, topics, collaborators, deploy keys, autolinks, statistics, branch protection, and security-feature state |
-| Search | 6 | Repository, code, issue, pull-request, commit, and user search |\n| Discussions | 15 | Discussion categories, discussions, comments/replies, accepted answers, and reactions |
+| Search | 6 | Repository, code, issue, pull-request, commit, and user search |
+| Discussions | 15 | Discussion categories, discussions, comments/replies, accepted answers, and reactions |
 
 ## Issues
 
