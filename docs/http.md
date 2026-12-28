@@ -46,6 +46,64 @@ The example shows one binding choice at a time. Server lifecycle and socket perm
 
 The operation route uses the exact operation name exposed by `github.operations.list()`. It accepts a JSON object matching the operation input schema. JSON results are returned as `{ "data": ... }`; when a registered operation returns a Fetch `Response`, its status, allowlisted headers, and body are forwarded without buffering.
 
+
+## Available typed operation endpoints
+
+Every operation registered by the composed client is exposed through the same parameterized HTTP routes. The operation name is the exact \`name\` from the registry descriptor; the adapter does not create a separate URL shape for each GitHub API method.
+
+| Method | URL | Purpose |
+|---|---|---|
+| GET | \`/v1/operations\` | List all registered operations and their descriptors |
+| GET | \`/v1/operations/{name}\` | Retrieve one operation descriptor, including its input schema |
+| POST | \`/v1/operations/{name}\` | Execute that operation with a JSON input object |
+
+For example, the typed operation \`github_issue_get\` is available at:
+
+\`\`\`http
+GET /v1/operations/github_issue_get
+POST /v1/operations/github_issue_get
+Content-Type: application/json
+
+{
+  "owner": "octo-org",
+  "repo": "octo-repo",
+  "issueNumber": 42
+}
+\`\`\`
+
+The catalog response contains the operation \`name\`, \`domain\`, \`action\`, \`description\`, \`access\`, and \`inputSchema\` (and \`outputSchema\` when defined). Use that schema as the source of truth for the POST body. An unknown operation name returns 404; invalid input returns 400.
+
+The complete list of currently registered operation names, grouped by domain and annotated with their access classification and API coverage, is in the [GitHub API coverage reference](coverage.md). At this revision it describes 216 typed operations across 11 domains. That reference also distinguishes implemented typed methods from generic-only API access and excluded coverage.
+
+## Generic endpoint examples
+
+The generic REST route is a proxy for any safe API-relative GitHub REST path accepted by the configured REST client; it is not restricted to the typed operations listed in the coverage reference. For example:
+
+\`\`\`http
+GET /v1/github/rest/repos/octo-org/octo-repo/issues?state=open&per_page=100
+POST /v1/github/rest/repos/octo-org/octo-repo/issues
+Content-Type: application/json
+
+{
+  "title": "Track the migration"
+}
+\`\`\`
+
+The generic GraphQL endpoint accepts arbitrary GraphQL queries and mutations supported by the configured GitHub GraphQL client:
+
+\`\`\`http
+POST /v1/github/graphql
+Content-Type: application/json
+
+{
+  "query": "query Viewer { viewer { login } }",
+  "operationName": "Viewer",
+  "variables": {}
+}
+\`\`\`
+
+These generic routes do not have a finite package-defined endpoint list: the REST path is supplied by the caller, while the GraphQL document selects the requested operation.
+
 ## Generic REST
 
 The route forwards the method, relative path, query parameters, supported request headers, and body to the configured REST client.
