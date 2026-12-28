@@ -1,7 +1,7 @@
 import { mkdtemp, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -75,7 +75,7 @@ try {
     }, null, 2) + "\n",
   );
 
-  const archivePath = join(temporaryRoot, packed[0].filename);
+  const archivePath = join(temporaryRoot, basename(packed[0].filename));
   run(
     "npm",
     [
