@@ -94,7 +94,7 @@ async function request<TData>(
           result.response,
           "POST",
           sanitizeUrl(options.graphqlUrl),
-          options.token === undefined ? [] : [options.token],
+          [result.token],
         );
       }
 
@@ -134,6 +134,7 @@ async function request<TData>(
 interface GraphQLAttemptResult<TData> {
   readonly response: Response;
   readonly value: GitHubGraphQLResponse<TData>;
+  readonly token: string;
 }
 
 async function requestOnce<TData>(
@@ -217,6 +218,7 @@ async function requestOnce<TData>(
   if (!response.ok) {
     return {
       response,
+      token,
       value: {
         api: "graphql",
         status: response.status,
@@ -259,6 +261,7 @@ async function requestOnce<TData>(
 
   return {
     response,
+    token,
     value: {
       api: "graphql",
       status: response.status,
