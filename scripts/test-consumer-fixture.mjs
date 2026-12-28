@@ -38,19 +38,20 @@ try {
   await requireFile(join(repositoryRoot, "dist", "index.d.ts"), "Declaration output");
 
   const packOutput = run(
-    "npm",
+    "pnpm",
     ["pack", "--json", "--pack-destination", temporaryRoot],
     repositoryRoot,
   );
-  let packed;
+  let packResult;
   try {
-    packed = JSON.parse(packOutput);
+    packResult = JSON.parse(packOutput);
   } catch {
-    throw new Error("npm pack did not return valid JSON: " + packOutput);
+    throw new Error("pnpm pack did not return valid JSON: " + packOutput);
   }
 
-  if (!Array.isArray(packed) || packed.length !== 1 || typeof packed[0].filename !== "string") {
-    throw new Error("npm pack did not produce exactly one package archive");
+  const packed = Array.isArray(packResult) ? packResult : [packResult];
+  if (packed.length !== 1 || typeof packed[0].filename !== "string") {
+    throw new Error("pnpm pack did not produce exactly one package archive");
   }
 
   const packedFiles = new Set((packed[0].files ?? []).map(file => file.path));
