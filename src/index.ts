@@ -91,3 +91,41 @@ export type {
 export type {
   GitHubOperationRegistryOptions,
 } from "./operations/operation-registry.ts";
+
+export {
+  registerIssueOperations,
+} from "./operations/issue/issue.operations.ts";
+export type {
+  GitHubIssuesApi,
+  IssueIdentity,
+  IssueListInput,
+  IssueCreateInput,
+  IssueUpdateInput,
+  IssueCommentIdentity,
+  IssueCommentCreateInput,
+  IssueCommentUpdateInput,
+  IssueLabelsInput,
+  IssueLabelRemoveInput,
+  IssueAssigneesInput,
+  IssueLockInput,
+  IssueReactionInput,
+  IssueReactionDeleteInput,
+  IssueTransferInput,
+  IssuePinInput,
+  IssueSubIssueListInput,
+  IssueSubIssueAddInput,
+  IssueSubIssueRemoveInput,
+  IssueSubIssueReprioritizeInput,
+  IssueDependencyListInput,
+  IssueDependencyChangeInput,
+  IssueTypeAssignmentInput,
+  IssueTypeRecord,
+} from "./operations/issue/issue.operations.ts";
+export type {
+  GitHubApiRecord,
+  GitHubIssue,
+  GitHubIssueComment,
+  GitHubIssueListItem,
+  GitHubPullRequestIssue,
+  GitHubIssueType,
+} from "./operations/issue/issue.types.ts";

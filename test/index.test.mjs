@@ -19,5 +19,9 @@ describe("package root export", () => {
     expect(typeof entry.GitHubOperationDefinitionError).toBe("function");
     expect(typeof entry.validateGitHubJsonSchema).toBe("function");
     expect(typeof entry.GitHubJsonSchemaDefinitionError).toBe("function");
+
+    const github = entry.createGitHubClient({ token: "package-test-token" });
+    expect(typeof github.issues.get).toBe("function");
+    expect(github.operations.list().filter(operation => operation.domain === "issue")).toHaveLength(39);
   });
 });

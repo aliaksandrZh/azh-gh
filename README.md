@@ -217,7 +217,12 @@ const viewer = await github.graphql.request({
   query: "query Viewer { viewer { login } }",
 });
 
-// Domain modules can register their operations on this shared registry.
+// Typed issue operations are available on the composed client.
+const issue = await github.issues.get({
+  owner: "octo-org",
+  repo: "octo-repo",
+  issueNumber: 42,
+});
 
 // Normalized, read-only endpoint strings:
 console.log(github.endpoints.restBaseUrl);
