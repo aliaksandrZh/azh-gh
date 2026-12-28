@@ -56,3 +56,46 @@ Issue deletion and issue-type assignment use GitHub GraphQL mutations where the 
 
 
 Milestone resource CRUD and label resource CRUD belong to their dedicated namespaces; issue creation and updates can reference milestone numbers, while issue label methods apply labels to an issue.
+
+## GitHub pull requests
+
+The `github.pullRequests` namespace provides typed operations backed by the same REST client, GraphQL client, and canonical operation registry.
+
+```ts
+const pullRequest = await github.pullRequests.get({
+  owner: "octo-org",
+  repo: "octo-repo",
+  pullRequestNumber: 42,
+});
+
+const files = await github.pullRequests.listFiles({
+  owner: "octo-org",
+  repo: "octo-repo",
+  pullRequestNumber: 42,
+});
+
+const diff = await github.pullRequests.getDiff({
+  owner: "octo-org",
+  repo: "octo-repo",
+  pullRequestNumber: 42,
+});
+
+const patch = await github.pullRequests.getPatch({
+  owner: "octo-org",
+  repo: "octo-repo",
+  pullRequestNumber: 42,
+});
+
+await github.pullRequests.requestReviewers({
+  owner: "octo-org",
+  repo: "octo-repo",
+  pullRequestNumber: 42,
+  reviewers: ["octocat"],
+});
+```
+
+The namespace covers pull request lifecycle and merge, files/commits/diff/patch, review listing and submission, requested reviewers, draft/ready transitions, branch updates, revert, auto-merge, and head-commit check runs/status. Collection methods use bounded REST pagination; status rollup contexts use bounded GraphQL cursor pagination. Methods accept an optional final `AbortSignal`.
+
+Inline review threads, inline review comments/reactions, and review-thread resolution belong to the separate `reviews` domain. Pull request review submission here is limited to the overall review event and summary body.
+
+Every method is also registered as a `github_pull_request_*` operation. The registry metadata identifies read, write, and destructive actions; caller authorization remains the consumer's responsibility. The package does not create credentials or perform live API requests in its unit tests.

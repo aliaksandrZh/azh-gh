@@ -129,3 +129,27 @@ export type {
   GitHubPullRequestIssue,
   GitHubIssueType,
 } from "./operations/issue/issue.types.ts";
+
+export { registerPullRequestOperations } from "./operations/pull-request/pull-request.operations.ts";
+export type {
+  GitHubPullRequestsApi,
+  PullRequestIdentity,
+  PullRequestListInput,
+  PullRequestCreateInput,
+  PullRequestUpdateInput,
+  PullRequestMergeInput,
+  PullRequestReviewInput,
+  PullRequestReviewersInput,
+  PullRequestUpdateBranchInput,
+  PullRequestAutoMergeInput,
+  PullRequestAutoMergeToggleInput,
+  PullRequestRevertInput,
+  PullRequestCheckRunsInput,
+  PullRequestChecksInput,
+  PullRequestCheckSuitesInput,
+} from "./operations/pull-request/pull-request.operations.ts";
+export type {
+  GitHubPullRequest,
+  GitHubPullRequestFile,
+  GitHubPullRequestReview,
+} from "./operations/pull-request/pull-request.types.ts";

@@ -13,6 +13,7 @@ import { createGitHubRestClientFromNormalized } from "./rest-client.ts";
 import { createGitHubGraphQLClientFromNormalized } from "./graphql-client.ts";
 import { GitHubOperationRegistry } from "../operations/operation-registry.ts";
 import { registerIssueOperations, type GitHubIssuesApi } from "../operations/issue/issue.operations.ts";
+import { registerPullRequestOperations, type GitHubPullRequestsApi } from "../operations/pull-request/pull-request.operations.ts";
 
 export interface GitHubClientEndpoints {
   readonly restBaseUrl: string;
@@ -30,6 +31,7 @@ export interface GitHubClient {
   readonly graphql: GitHubGraphQLClient;
   readonly operations: GitHubOperationRegistry;
   readonly issues: GitHubIssuesApi;
+  readonly pullRequests: GitHubPullRequestsApi;
   readonly endpoints: GitHubClientEndpoints;
 }
 
@@ -43,12 +45,14 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
   const graphql = createGitHubGraphQLClientFromNormalized(normalized);
   const operations = new GitHubOperationRegistry({ github: { rest, graphql } });
   const issues = registerIssueOperations(operations);
+  const pullRequests = registerPullRequestOperations(operations);
 
   return Object.freeze({
     rest,
     graphql,
     operations,
     issues,
+    pullRequests,
     endpoints: createEndpointSnapshot(normalized),
   });
 }
