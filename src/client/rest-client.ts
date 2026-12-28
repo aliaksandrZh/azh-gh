@@ -469,7 +469,13 @@ function validateApiRedirectPath(url: URL, restBaseUrl: URL): void {
     ? restBaseUrl.pathname.slice(0, -1)
     : restBaseUrl.pathname;
   const relativePath = url.pathname.slice(basePath.length) || "/";
-  buildRestUrl(restBaseUrl, relativePath, url.searchParams);
+  try {
+    buildRestUrl(restBaseUrl, relativePath, url.searchParams);
+  } catch {
+    throw new GitHubRedirectError(
+      "GitHub download redirect contains an unsafe API path",
+    );
+  }
 }
 
 async function paginate<TPage, TItem>(
@@ -636,7 +642,7 @@ function buildRestUrl(
       decoded === ".." ||
       decoded.includes("\\") ||
       /[\u0000-\u001f\u007f]/.test(decoded) ||
-      /%(?:2e|2f|5c)/i.test(decoded) ||
+      /%(?:25)*(?:2e|2f|5c)/i.test(decoded) ||
       containsUnsafeEncodedSlash
     ) {
       throw new GitHubConfigurationError("REST path contains an unsafe path segment");
