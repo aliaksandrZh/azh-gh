@@ -21,13 +21,12 @@ import {
 const upstreamRequests: Array<{ url: string; method: string }> = [];
 
 const mockFetch: typeof fetch = async (input, init) => {
-  const request = input instanceof Request ? input : undefined;
-  const url = new URL(
-    request === undefined
-      ? input instanceof URL ? input.href : input
-      : request.url,
-  );
-  const method = init?.method ?? request?.method ?? "GET";
+  const requestUrl = input instanceof Request
+    ? input.url
+    : input instanceof URL ? input.href : input;
+  const requestMethod = input instanceof Request ? input.method : "GET";
+  const url = new URL(requestUrl);
+  const method = init?.method ?? requestMethod;
   upstreamRequests.push({ url: url.href, method });
 
   if (url.pathname === "/graphql") {
