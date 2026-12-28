@@ -233,9 +233,9 @@ The factory validates the configuration once and shares the normalized configura
 
 ## Checks API
 
-The composed client exposes typed check-run and check-suite operations through \`github.checks\`:
+The composed client exposes typed check-run and check-suite operations through `github.checks`:
 
-\`\`\`ts
+```ts
 import { createGitHubClient } from "@aliaksandrzh/azh-gh";
 
 const github = createGitHubClient({
@@ -266,6 +266,6 @@ await github.checks.runs.update({
   conclusion: "success",
   completed_at: new Date().toISOString(),
 });
-\`\`\`
+```
 
-Reads require access to the repository; GitHub App tokens need the \`Checks: read\` permission. Checks API writes are restricted by GitHub to GitHub Apps with the repository \`Checks: write\` permission. OAuth Apps and authenticated user tokens cannot create or update check runs or suites. The consumer must supply the appropriate credential and remains responsible for authorization.
+Reads require access to the repository; GitHub App tokens need the `Checks: read` permission. Checks API writes are restricted by GitHub to GitHub Apps with the repository `Checks: write` permission. OAuth Apps and authenticated user tokens cannot create or update check runs or suites. The consumer must supply the appropriate credential and remains responsible for authorization.
