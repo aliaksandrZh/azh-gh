@@ -123,6 +123,39 @@ describe("GitHub MCP tools", () => {
     expect(cancelled).toBe(true);
   });
 
+  it("cancels oversized binary responses instead of embedding them", async () => {
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) { controller.enqueue(new Uint8Array([1, 2, 3, 4])); },
+      cancel() { cancelled = true; },
+    });
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => new Response(body, {
+      headers: { "content-type": "application/zip" },
+    }));
+    const tools = createGitHubMcpTools({
+      github: createGitHubClient({ ...options, fetch }),
+      maxBinaryBytes: 2,
+    });
+    const result = await tools.call("github_rest_request", { method: "GET", path: "/large.zip" });
+    expect(result.isError).toBe(true);
+    expect(result.content[0]).toMatchObject({
+      type: "text",
+      text: expect.stringContaining("HTTP adapter"),
+    });
+    expect(cancelled).toBe(true);
+  });
+
+  it("does not expose credential-bearing transport exception messages", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => {
+      throw new Error("request failed with Bearer consumer-token");
+    });
+    const tools = createGitHubMcpTools({ github: createGitHubClient({ ...options, fetch }) });
+    const result = await tools.call("github_rest_request", { method: "GET", path: "/user" });
+    expect(result.isError).toBe(true);
+    expect(JSON.stringify(result)).not.toContain("consumer-token");
+    expect(JSON.stringify(result)).not.toContain("request failed");
+  });
+
   it("reports unknown tools and invalid typed input without calling upstream", async () => {
     const fetch = vi.fn<typeof globalThis.fetch>();
     const tools = createGitHubMcpTools({ github: createGitHubClient({ ...options, fetch }) });
