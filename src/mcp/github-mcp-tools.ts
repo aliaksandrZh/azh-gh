@@ -47,7 +47,7 @@ export interface GitHubMcpToolRegistrar {
   ): void;
 }
 
-const GENERIC_REST_TOOL: GitHubMcpToolDefinition = Object.freeze({
+const GENERIC_REST_TOOL = {
   name: "github_rest_request",
   description: "Call a GitHub REST API endpoint relative to the configured host. Supports GET, HEAD, POST, PUT, PATCH, and DELETE. This generic tool may modify or delete remote resources; use typed tools when available. Do not supply absolute URLs or authentication headers.",
   inputSchema: {
@@ -63,9 +63,9 @@ const GENERIC_REST_TOOL: GitHubMcpToolDefinition = Object.freeze({
     additionalProperties: false,
   },
   annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
-});
+} satisfies GitHubMcpToolDefinition;
 
-const GENERIC_GRAPHQL_TOOL: GitHubMcpToolDefinition = Object.freeze({
+const GENERIC_GRAPHQL_TOOL = {
   name: "github_graphql_query",
   description: "Execute a GitHub GraphQL query or mutation against the configured endpoint. Returns data and GraphQL errors, including partial data when available.",
   inputSchema: {
@@ -79,7 +79,7 @@ const GENERIC_GRAPHQL_TOOL: GitHubMcpToolDefinition = Object.freeze({
     additionalProperties: false,
   },
   annotations: { readOnlyHint: false, openWorldHint: true },
-});
+} satisfies GitHubMcpToolDefinition;
 
 const DEFAULT_MAX_OUTPUT_BYTES = 512 * 1024;
 const DEFAULT_MAX_BINARY_BYTES = 5 * 1024 * 1024;
