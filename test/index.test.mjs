@@ -7,5 +7,6 @@ describe("package root export", () => {
     expect(entry).toBeDefined();
     expect(typeof entry).toBe("object");
     expect(typeof entry.createGitHubRestClient).toBe("function");
+    expect(typeof entry.createGitHubGraphQLClient).toBe("function");
   });
 });
