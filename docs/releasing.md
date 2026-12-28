@@ -31,15 +31,15 @@ The Publish workflow also supports `workflow_dispatch`. Supply the exact `packag
 The workflow performs these steps in order:
 
 1. Install the pinned pnpm version and Node.js 26.
-2. Run `pnpm install --frozen-lockfile`.
-3. Run `pnpm typecheck`.
-4. Run `pnpm build`.
-5. Run `pnpm test`.
-6. Run `pnpm test:consumer` against the packed artifact.
-7. Verify the triggering tag/manual input exactly matches the package version.
+2. Validate the triggering tag or manual input against `package.json`.
+3. Run `pnpm install --frozen-lockfile`.
+4. Run `pnpm typecheck`.
+5. Run `pnpm build` and verify the generated `dist` files are ignored and untracked.
+6. Run `pnpm test`.
+7. Run `pnpm test:consumer` against the packed artifact.
 8. Run `pnpm publish --no-git-checks`.
 
-Any failed install, typecheck, build, unit test, consumer fixture, or version check stops the job before publishing. The workflow requests `contents: read` and `packages: write`; `NODE_AUTH_TOKEN` is set to the repository's `GITHUB_TOKEN` only for `pnpm publish`. No personal access token is required by the publishing workflow.
+Any failed version check, install, typecheck, build, build-output check, unit test, or consumer fixture stops the job before publishing. The workflow requests `contents: read` and `packages: write`; `NODE_AUTH_TOKEN` is set to the repository's `GITHUB_TOKEN` only for `pnpm publish`. No personal access token is required by the publishing workflow.
 
 The package's access settings must permit publication from this repository's workflow token. If package permissions or repository linkage prevent `GITHUB_TOKEN` publication, fix the package access configuration rather than adding a PAT to the workflow.
 

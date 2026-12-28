@@ -35,6 +35,11 @@ jobs:
           registry-url: https://npm.pkg.github.com
           scope: "@aliaksandrzh"
 
+      - name: Validate release version
+        env:
+          RELEASE_VERSION: ${{ github.event.inputs.version || '' }}
+        run: node ./scripts/verify-release-version.mjs
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
@@ -44,16 +49,18 @@ jobs:
       - name: Build
         run: pnpm build
 
+      - name: Verify build output is generated and ignored
+        run: |
+          test -f dist/index.js
+          test -f dist/index.d.ts
+          git check-ignore -q dist/index.js
+          test -z "$(git ls-files dist)"
+
       - name: Unit tests
         run: pnpm test
 
       - name: Clean downstream consumer fixture
         run: pnpm test:consumer
-
-      - name: Validate release version
-        env:
-          RELEASE_VERSION: ${{ github.event.inputs.version || '' }}
-        run: node ./scripts/verify-release-version.mjs
 
       - name: Publish to GitHub Packages
         run: pnpm publish --no-git-checks
