@@ -20,7 +20,6 @@ export type {
   GitHubCommitStatus,
   GitHubCommitStatusCreateInput,
   GitHubCommitStatusListInput,
-  GitHubCommitStatusState,
   GitHubCommitStatusTarget,
 } from "./status.types.ts";
 
