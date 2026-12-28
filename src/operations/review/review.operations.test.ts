@@ -226,7 +226,7 @@ describe("GitHub review operations", () => {
     const fetch = vi.fn<typeof globalThis.fetch>()
       .mockImplementationOnce(async input => {
         expect(String(input)).toBe(
-          "https://api.example.test/api/v3/repos/octo-org/octo-repo/pulls/comments/501/reactions",
+          "https://api.example.test/api/v3/repos/octo-org/octo-repo/pulls/comments/501/reactions?per_page=100",
         );
         return Response.json([{ id: 700, content: "heart" }]);
       })
@@ -541,7 +541,10 @@ describe("GitHub review operations", () => {
     await github.reviews.listThreads(identity, controller.signal);
 
     expect(seenSignals).toHaveLength(2);
-    expect(seenSignals.every(signal => signal === controller.signal)).toBe(true);
+
+    controller.abort();
+
+    expect(seenSignals.every(signal => signal.aborted)).toBe(true);
   });
 
   it("preserves GitHub permission errors for review operations", async () => {
