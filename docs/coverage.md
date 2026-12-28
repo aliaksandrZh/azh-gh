@@ -11,6 +11,7 @@ This document tracks typed operations implemented by this package. Generic REST 
 | Reviews | 13 | Inline review comments, review dismissal, review threads, reactions, and nested thread comments |
 | Repositories | 46 | Repository lifecycle, branches/refs/tags/commits, contents, topics, collaborators, deploy keys, autolinks, statistics, branch protection, and security-feature state |
 | Search | 6 | Repository, code, issue, pull-request, commit, and user search |
+| Discussions | 15 | Discussion categories, discussions, comments/replies, accepted answers, and reactions |
 
 ## Issues
 
@@ -123,3 +124,18 @@ Each method returns one requested page and preserves GitHub's `total_count`, `in
 Search endpoints accept up to 100 results per page and expose at most 1,000 results for one search. The `page` and `per_page` values are forwarded to GitHub; later pages are requested explicitly by the caller. A response with `incomplete_results: true` remains marked incomplete and must not be treated as a complete result set. Issue and pull-request search additionally expose GitHub's `advanced_search` and `search_type` query parameters.
 
 All operations use the configured shared REST client, propagate AbortSignal, and are exposed to HTTP/MCP through the canonical registry.
+
+
+## Discussions
+
+All 15 operations are registered in the canonical operation registry and are available through `github.discussions` and `github.operations`.
+
+| Operation | Access | API surface |
+| --- | --- | --- |
+| `github_discussion_list_categories`, `github_discussion_list`, `github_discussion_get`, `github_discussion_list_comments`, `github_discussion_list_reactions` | Read | Category lookup, discussion lookup/listing, comment listing, and reaction listing |
+| `github_discussion_create`, `github_discussion_update`, `github_discussion_create_comment`, `github_discussion_reply_to_comment`, `github_discussion_mark_comment_as_answer`, `github_discussion_unmark_comment_as_answer`, `github_discussion_add_reaction`, `github_discussion_update_comment`, `github_discussion_remove_reaction` | Write | Discussion, comment, accepted-answer, and reaction changes |
+| `github_discussion_delete_comment` | Destructive | Discussion comment deletion |
+
+Discussions use the configured shared GraphQL client. Discussion, comment, and reaction lists use bounded cursor pagination (up to 10 pages and 1,000 items) and return the items together with page count, truncation/continuation state, next cursor, and any GraphQL errors returned with partial data. This prevents a truncated or partial result from being presented as a complete list.
+
+Discussion and discussion-comment resources have dedicated public types and are not represented as issue comments or pull-request review comments. Replies use GitHub's `addDiscussionComment` mutation with `replyToId`. Accepted-answer operations are supported only in answerable discussion categories; GitHub reports an operation error for categories that do not support answers. Reaction operations accept the node ID of either a discussion or a discussion comment.
