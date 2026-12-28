@@ -5,6 +5,7 @@ import type {
   ServerResponse,
 } from "node:http";
 import type { GitHubClient } from "../client/github-client.ts";
+import { createGitHubHttpOpenApiDocument } from "./openapi.ts";
 import {
   GitHubAbortError,
   GitHubConfigurationError,
@@ -132,6 +133,20 @@ async function handleRequest(
       "invalid_url",
       "Invalid request URL",
     ));
+    return;
+  }
+
+  const openApiPath = routePrefix + "/openapi.json";
+  if (url.pathname === openApiPath) {
+    if (method !== "GET") {
+      sendMethodNotAllowed(response, "GET");
+      return;
+    }
+    sendJson(
+      response,
+      200,
+      createGitHubHttpOpenApiDocument(github.operations.list(), routePrefix || "/"),
+    );
     return;
   }
 

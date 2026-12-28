@@ -349,4 +349,4 @@ Read operations require repository access and fine-grained GitHub App/PAT creden
 
 ## HTTP adapter
 
-Create a consumer-mounted Node.js HTTP request listener with `createGitHubHttpHandler`. The consumer owns the HTTP server, listener address, authentication, and authorization. See [the HTTP adapter guide](docs/http.md) for routes, limits, error responses, and TCP/Unix-socket examples.
+Create a consumer-mounted Node.js HTTP request listener with `createGitHubHttpHandler`. The consumer owns the HTTP server, listener address, authentication, and authorization. The running adapter exposes its generated OpenAPI 3.1 contract at `/v1/openapi.json`; the contract includes a request schema for every registered typed operation. See [the HTTP adapter guide](docs/http.md) for routes, contract discovery, limits, and error responses.

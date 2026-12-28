@@ -38,6 +38,7 @@ The example shows one binding choice at a time. Server lifecycle and socket perm
 | Method | Route | Description |
 |---|---|---|
 | GET | `/v1/health` | Handler liveness |
+| GET | `/v1/openapi.json` | Generated OpenAPI 3.1 contract |
 | GET | `/v1/operations` | Full canonical operation catalog |
 | GET | `/v1/operations/{name}` | One operation descriptor and input schema |
 | POST | `/v1/operations/{name}` | Execute a registry operation |
@@ -47,33 +48,23 @@ The example shows one binding choice at a time. Server lifecycle and socket perm
 The operation route uses the exact operation name exposed by `github.operations.list()`. It accepts a JSON object matching the operation input schema. JSON results are returned as `{ "data": ... }`; when a registered operation returns a Fetch `Response`, its status, allowlisted headers, and body are forwarded without buffering.
 
 
-## Available typed operation endpoints
+## OpenAPI contract
 
-Every operation registered by the composed client is exposed through the same parameterized HTTP routes. The operation name is the exact `name` from the registry descriptor; the adapter does not create a separate URL shape for each GitHub API method.
+The adapter exposes a machine-readable OpenAPI 3.1 document at `GET /v1/openapi.json`. The document is generated from the same operation descriptors that validate incoming request bodies; it is not a separately maintained list.
 
-| Method | URL | Purpose |
-|---|---|---|
-| GET | `/v1/operations` | List all registered operations and their descriptors |
-| GET | `/v1/operations/{name}` | Retrieve one operation descriptor, including its input schema |
-| POST | `/v1/operations/{name}` | Execute that operation with a JSON input object |
+Each registered operation has its own concrete `POST /v1/operations/{operation-name}` path in the OpenAPI document. Its `requestBody` contains the exact registered JSON schema, including required properties, property types, descriptions, enum values, and supported constraints. For example, the contract for `github_issue_create` requires `owner`, `repo`, and `title`; `body`, `assignees`, `labels`, and `milestone` are optional.
 
-For example, the typed operation `github_issue_get` is available at:
+Retrieve the contract:
 
-```http
-GET /v1/operations/github_issue_get
-POST /v1/operations/github_issue_get
-Content-Type: application/json
-
-{
-  "owner": "octo-org",
-  "repo": "octo-repo",
-  "issueNumber": 42
-}
+```sh
+curl http://127.0.0.1:3000/v1/openapi.json
 ```
 
-The catalog response contains the operation `name`, `domain`, `action`, `description`, `access`, and `inputSchema` (and `outputSchema` when defined). Use that schema as the source of truth for the POST body. An unknown operation name returns 404; invalid input returns 400.
+The OpenAPI document also describes the health, operation-catalog, operation-descriptor, generic REST, and GraphQL routes. If the handler is configured with a custom `basePath`, all paths in the document use that base path.
 
-The complete list of currently registered operation names, grouped by domain and annotated with their access classification and API coverage, is in the [GitHub API coverage reference](coverage.md). At this revision it describes 216 typed operations across 11 domains. That reference also distinguishes implemented typed methods from generic-only API access and excluded coverage.
+The operation catalog and `GET /v1/operations/{name}` remain useful for runtime discovery. The [coverage reference](coverage.md) is only an inventory of implemented GitHub API coverage; it is not required to determine an HTTP request body.
+
+Operation definitions currently provide input schemas but do not declare output schemas. Accordingly, the OpenAPI response for a typed operation documents the JSON `data` envelope but leaves the `data` value unconstrained unless an operation supplies an `outputSchema`. When an operation returns a Fetch `Response`, the adapter forwards that response instead of wrapping it.
 
 ## Generic endpoint examples
 

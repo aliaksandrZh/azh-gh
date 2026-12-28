@@ -76,6 +76,58 @@ describe("createGitHubHttpHandler", () => {
     expect(upstreamFetch).not.toHaveBeenCalled();
   });
 
+  it("serves an OpenAPI contract with request schemas for every registered operation", async () => {
+    const github = createClient(vi.fn<typeof globalThis.fetch>());
+    await startServer(createGitHubHttpHandler({ github }));
+
+    const response = await fetch(baseUrl + "/v1/openapi.json");
+    const document = await response.json() as {
+      openapi: string;
+      paths: Record<string, {
+        post?: {
+          requestBody?: {
+            required?: boolean;
+            content?: {
+              "application/json"?: {
+                schema?: {
+                  type?: string;
+                  required?: readonly string[];
+                  properties?: Record<string, {
+                    type?: string;
+                    minLength?: number;
+                  }>;
+                };
+              };
+            };
+          };
+        };
+      }>;
+    };
+
+    expect(response.status).toBe(200);
+    expect(document.openapi).toBe("3.1.0");
+    const operationPaths = Object.keys(document.paths).filter(path =>
+      path.startsWith("/v1/operations/github_"),
+    );
+    expect(operationPaths).toHaveLength(github.operations.list().length);
+
+    const issueCreate = document.paths["/v1/operations/github_issue_create"]?.post;
+    expect(issueCreate?.requestBody?.required).toBe(false);
+    expect(issueCreate?.requestBody?.content?.["application/json"]?.schema).toMatchObject({
+      type: "object",
+      required: ["owner", "repo", "title"],
+      properties: {
+        owner: { type: "string", minLength: 1 },
+        repo: { type: "string", minLength: 1 },
+        title: { type: "string", minLength: 1 },
+        body: { type: "string", minLength: 0 },
+      },
+    });
+    expect(document.paths["/v1/github/graphql"]?.post).toBeDefined();
+    expect(document.paths["/v1/github/rest/{path}"]?.post).toBeDefined();
+    expect(response.headers.get("content-type")).toContain("application/json");
+  });
+
   it("invokes a registered operation through the canonical registry", async () => {
     const upstreamFetch = vi.fn<typeof globalThis.fetch>(async () =>
       Response.json({
