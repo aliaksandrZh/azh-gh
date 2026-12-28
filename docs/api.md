@@ -312,3 +312,62 @@ Discussion, comment, and reaction list methods return a bounded pagination resul
 `replyToComment` uses the documented `addDiscussionComment` mutation with `replyToId`. Accepted-answer methods work only for discussions in answerable categories. Reaction methods accept either a discussion ID or a discussion-comment ID. The namespace also supports editing and deleting comments, editing discussion title/body/category, and removing the authenticated user's reaction.
 
 Every operation is registered as a `github_discussion_*` operation. Access metadata distinguishes reads, writes, and destructive comment deletion. GraphQL errors from mutations are exposed as `GitHubDiscussionGraphQLError` with the original partial data and error details; errors from paginated responses remain in the returned `errors` field. Methods accept an optional final `AbortSignal`. The consumer remains responsible for credentials and caller authorization.
+
+
+## GitHub Projects V2
+
+The `github.projects` namespace provides typed operations backed by the configured GraphQL client and canonical operation registry. It supports organization and user projects; `ownerType` defaults to `"organization"`.
+
+```ts
+const projects = await github.projects.list({
+  owner: "octo-org",
+});
+
+const personalProjects = await github.projects.list({
+  owner: "octocat",
+  ownerType: "user",
+});
+
+const project = await github.projects.get({
+  owner: "octo-org",
+  number: 12,
+});
+
+const created = await github.projects.create({
+  owner: "octo-org",
+  title: "Roadmap",
+  shortDescription: "Quarterly roadmap",
+});
+
+const fields = await github.projects.listFields({
+  projectId: created.id,
+});
+
+const items = await github.projects.listItems({
+  projectId: created.id,
+});
+
+const item = await github.projects.addItem({
+  projectId: created.id,
+  contentId: "ISSUE_NODE_ID",
+});
+
+await github.projects.updateItemField({
+  projectId: created.id,
+  itemId: item.id,
+  fieldId: "FIELD_NODE_ID",
+  value: { singleSelectOptionId: "OPTION_ID" },
+});
+
+await github.projects.createDraftIssue({
+  projectId: created.id,
+  title: "Investigate the migration",
+  body: "Draft issue body",
+});
+```
+
+Project, field, and item collection methods return bounded pagination results containing `items`, `pages`, `hasMore`, `truncated`, `nextCursor`, and GraphQL `errors` when GitHub returns partial data. Cursor traversal is limited to 10 pages and 1,000 items by default.
+
+Project creation resolves the organization or user node ID first. GitHub's `createProjectV2` input does not accept a short description, so an optional `shortDescription` is applied in a separate `updateProjectV2` call after creation. Project field creation/update supports single-select, multi-select and iteration configuration; item field updates require exactly one supported value (text, number, date, single-select, multi-select, or iteration). Template operations are available only for organization-owned projects.
+
+The namespace also supports project copy/update/close/delete, project field create/update/delete, item position/archive/unarchive/delete, repository link/unlink, and template mark/unmark. Classic Projects is retired and excluded. Views, status updates, teams, and collaborator operations remain tracked by #6. All methods accept an optional final `AbortSignal`; caller authorization remains the consumer's responsibility.

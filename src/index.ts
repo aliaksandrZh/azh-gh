@@ -283,3 +283,48 @@ export type {
   GitHubDiscussionReactionListInput,
   GitHubDiscussionReactionInput,
 } from "./operations/discussion/discussion.types.ts";
+
+export {
+  GitHubProjectGraphQLError,
+  registerProjectOperations,
+} from "./operations/project/project.operations.ts";
+export type {
+  GitHubProjectsApi,
+} from "./operations/project/project.operations.ts";
+export type {
+  GitHubProjectOwnerType,
+  GitHubProjectV2,
+  GitHubProjectV2BaseField,
+  GitHubProjectV2Field,
+  GitHubProjectV2SingleSelectField,
+  GitHubProjectV2MultiSelectField,
+  GitHubProjectV2IterationField,
+  GitHubProjectV2FieldConfiguration,
+  GitHubProjectV2SingleSelectOption,
+  GitHubProjectV2IssueContent,
+  GitHubProjectV2PullRequestContent,
+  GitHubProjectV2DraftIssueContent,
+  GitHubProjectV2ItemContent,
+  GitHubProjectV2Item,
+  GitHubProjectsPaginationResult,
+  GitHubProjectOwnerInput,
+  GitHubProjectIdentity,
+  GitHubProjectCreateInput,
+  GitHubProjectUpdateInput,
+  GitHubProjectNodeIdentity,
+  GitHubProjectItemIdentity,
+  GitHubProjectItemAddInput,
+  GitHubProjectFieldValue,
+  GitHubProjectItemFieldUpdateInput,
+  GitHubProjectDraftIssueCreateInput,
+  GitHubProjectItemPositionInput,
+  GitHubProjectV2SingleSelectFieldOptionInput,
+  GitHubProjectV2Iteration,
+  GitHubProjectV2IterationInput,
+  GitHubProjectV2IterationFieldConfigurationInput,
+  GitHubProjectFieldCreateInput,
+  GitHubProjectFieldIdentity,
+  GitHubProjectFieldUpdateInput,
+  GitHubProjectRepositoryInput,
+  GitHubProjectCopyInput,
+} from "./operations/project/project.types.ts";
