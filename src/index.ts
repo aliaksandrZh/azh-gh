@@ -330,6 +330,41 @@ export type {
 } from "./operations/project/project.types.ts";
 
 export { registerLabelOperations } from "./operations/label/label.operations.ts";
+
+export { registerChecksOperations } from "./operations/check/check.operations.ts";
+export type {
+  GitHubChecksApi,
+  GitHubCheckRunsApi,
+  GitHubCheckSuitesApi,
+} from "./operations/check/check.operations.ts";
+export type {
+  GitHubCheckAnnotation,
+  GitHubCheckAnnotationInput,
+  GitHubCheckAnnotationLevel,
+  GitHubCheckListOptions,
+  GitHubCheckRun,
+  GitHubCheckRunAction,
+  GitHubCheckRunAnnotationsInput,
+  GitHubCheckRunConclusion,
+  GitHubCheckRunConclusionInput,
+  GitHubCheckRunCreateInput,
+  GitHubCheckRunImage,
+  GitHubCheckRunList,
+  GitHubCheckRunListForRefInput,
+  GitHubCheckRunOutput,
+  GitHubCheckRunStatus,
+  GitHubCheckRunUpdateInput,
+  GitHubCheckRunWritableStatus,
+  GitHubCheckSuite,
+  GitHubCheckSuiteCreateInput,
+  GitHubCheckSuiteIdentity,
+  GitHubCheckSuiteList,
+  GitHubCheckSuiteListForRefInput,
+  GitHubCheckSuiteListOptions,
+  GitHubCheckSuiteListRunsInput,
+  GitHubCheckSuitePreferencesUpdateInput,
+} from "./operations/check/check.types.ts";
+
 export type {
   GitHubLabelsApi,
 } from "./operations/label/label.operations.ts";

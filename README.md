@@ -229,3 +229,43 @@ console.log(github.endpoints.restBaseUrl);
 ```
 
 The factory validates the configuration once and shares the normalized configuration, Fetch implementation, and credential source between REST and GraphQL. The returned `operations` registry is the canonical registry used by subsequent domain modules and adapters. The `endpoints` snapshot contains normalized REST, GraphQL, web, and upload endpoint strings. The factory does not discover credentials, retain token state, or start HTTP/MCP servers.
+
+
+## Checks API
+
+The composed client exposes typed check-run and check-suite operations through \`github.checks\`:
+
+\`\`\`ts
+import { createGitHubClient } from "@aliaksandrzh/azh-gh";
+
+const github = createGitHubClient({
+  tokenProvider: ({ api, host, signal }) =>
+    tokenService.getToken({ api, host, signal }),
+});
+
+const runs = await github.checks.runs.listForRef({
+  owner: "octo-org",
+  repo: "octo-repo",
+  ref: "main",
+  per_page: 100,
+});
+
+const run = await github.checks.runs.create({
+  owner: "octo-org",
+  repo: "octo-repo",
+  name: "unit tests",
+  head_sha: "0123456789abcdef0123456789abcdef01234567",
+  status: "in_progress",
+});
+
+await github.checks.runs.update({
+  owner: "octo-org",
+  repo: "octo-repo",
+  checkRunId: run.id,
+  status: "completed",
+  conclusion: "success",
+  completed_at: new Date().toISOString(),
+});
+\`\`\`
+
+Reads require access to the repository; GitHub App tokens need the \`Checks: read\` permission. Checks API writes are restricted by GitHub to GitHub Apps with the repository \`Checks: write\` permission. OAuth Apps and authenticated user tokens cannot create or update check runs or suites. The consumer must supply the appropriate credential and remains responsible for authorization.
