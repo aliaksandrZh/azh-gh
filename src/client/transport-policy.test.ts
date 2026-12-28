@@ -10,7 +10,10 @@ import {
 import { createGitHubGraphQLClient } from "./graphql-client.ts";
 import { createGitHubRestClient } from "./rest-client.ts";
 import { parseRateLimit } from "./github-response.ts";
-import { getGitHubResponseRetryDelay } from "./transport-policy.ts";
+import {
+  getGitHubResponseRetryDelay,
+  getGitHubTransportRetryDelay,
+} from "./transport-policy.ts";
 
 const endpoints = {
   restBaseUrl: "https://api.example.test/api/v3",
@@ -78,6 +81,42 @@ describe("shared REST and GraphQL transport policies", () => {
       body: { title: "Issue" },
     })).rejects.toBeInstanceOf(GitHubHttpError);
     expect(postFetch).toHaveBeenCalledOnce();
+  });
+
+  it("uses capped exponential backoff and retries safe transport failures", async () => {
+    const backoff = { ...retry, baseDelayMs: 100, maxDelayMs: 250 };
+    expect(getGitHubTransportRetryDelay(backoff, 0)).toBe(100);
+    expect(getGitHubTransportRetryDelay(backoff, 1)).toBe(200);
+    expect(getGitHubTransportRetryDelay(backoff, 2)).toBe(250);
+    expect(getGitHubTransportRetryDelay(backoff, 10)).toBe(250);
+
+    const restFetch = vi.fn<typeof globalThis.fetch>()
+      .mockRejectedValueOnce(new Error("connection reset"))
+      .mockResolvedValueOnce(Response.json({ ok: true }));
+    const rest = createGitHubRestClient({
+      token: "test-token",
+      endpoints,
+      retry,
+      fetch: restFetch,
+    });
+    await expect(rest.request({ path: "/user" })).resolves.toMatchObject({
+      data: { ok: true },
+    });
+    expect(restFetch).toHaveBeenCalledTimes(2);
+
+    const graphqlFetch = vi.fn<typeof globalThis.fetch>()
+      .mockRejectedValueOnce(new Error("connection reset"))
+      .mockResolvedValueOnce(Response.json({ data: { viewer: { login: "octocat" } } }));
+    const graphql = createGitHubGraphQLClient({
+      token: "test-token",
+      endpoints,
+      retry,
+      fetch: graphqlFetch,
+    });
+    await expect(graphql.request({
+      query: "query Viewer { viewer { login } }",
+    })).resolves.toMatchObject({ data: { viewer: { login: "octocat" } } });
+    expect(graphqlFetch).toHaveBeenCalledTimes(2);
   });
 
   it("uses the same bounded retry count for both transports", async () => {
