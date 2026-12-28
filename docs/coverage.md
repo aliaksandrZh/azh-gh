@@ -7,6 +7,7 @@ This document tracks typed operations implemented by this package. Generic REST 
 | Domain | Typed operations | Coverage |
 | --- | ---: | --- |
 | Issues | 39 | Issue lifecycle, comments, labels/assignees, locks, reactions, transfer, pinning, milestone references, sub-issues, blocking relationships, and issue types |
+| Pull requests | 26 | Pull request lifecycle/merge, files/commits/diff/patch, reviews/reviewers, draft/ready, branch update, revert, auto-merge, and head checks/status |
 
 ## Issues
 
@@ -35,3 +36,24 @@ All 39 operations are registered in the canonical operation registry and are ava
 | `github_issue_set_issue_type` | Write | Issue-type assignment |
 
 Repository label and milestone resource CRUD remains in their own domains. This namespace only applies labels to issues and assigns milestone references. Issue creation/update may reference a milestone number; milestone resource CRUD remains in the dedicated milestones domain. Issue listing returns a discriminated `GitHubIssueListItem` union, preserving pull-request markers returned by GitHub.
+
+## Pull requests
+
+All 26 operations are registered in the canonical operation registry and are available through `github.pullRequests` and `github.operations`.
+
+| Operation names | Access | Coverage |
+|---|---|---|
+| `github_pull_request_get`, `github_pull_request_list` | Read | Pull request lookup and paginated listing |
+| `github_pull_request_create`, `github_pull_request_update`, `github_pull_request_close`, `github_pull_request_reopen` | Write | Pull request lifecycle |
+| `github_pull_request_merge` | Destructive | Merge with merge, squash, rebase, and optional expected head SHA |
+| `github_pull_request_list_files`, `github_pull_request_list_commits` | Read | Paginated changed-file and commit collections |
+| `github_pull_request_get_diff`, `github_pull_request_get_patch` | Read | Unified diff and patch text |
+| `github_pull_request_list_reviews` | Read | Overall submitted reviews |
+| `github_pull_request_create_review`, `github_pull_request_request_reviewers`, `github_pull_request_remove_reviewers` | Write | Review submission and requested reviewer management |
+| `github_pull_request_mark_ready`, `github_pull_request_convert_to_draft` | Write | Draft/ready transitions through GraphQL |
+| `github_pull_request_update_branch`, `github_pull_request_revert` | Write | Update branch and create revert pull request |
+| `github_pull_request_enable_auto_merge`, `github_pull_request_disable_auto_merge` | Write | Auto-merge lifecycle through GraphQL |
+| `github_pull_request_list_check_runs`, `github_pull_request_get_commit_status`, `github_pull_request_list_check_suites` | Read | Head SHA check runs, combined commit status, and check suites |
+| `github_pull_request_get_merge_metadata`, `github_pull_request_list_status_check_rollup_contexts` | Read | GraphQL merge metadata and paginated status rollup contexts |
+
+The namespace uses the configured REST and GraphQL clients and the shared operation registry. REST collection methods use bounded pagination. Inline review threads, comments, reactions, and thread resolution are deliberately excluded and belong to the separate Reviews domain (#30).
