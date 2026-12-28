@@ -322,7 +322,14 @@ describe("GitHub GraphQL client", () => {
     });
     const client = createGitHubGraphQLClient({ ...baseOptions, fetch });
 
-    const result = await client.paginate(
+    const result = await client.paginate<{
+      repository: {
+        issues: {
+          nodes: { id: string }[];
+          pageInfo: { endCursor: string | null; hasNextPage: boolean };
+        };
+      };
+    }, { id: string }>(
       {
         query: "query Issues($after: String) { repository { issues(after: $after) { nodes { id } pageInfo { endCursor hasNextPage } } } }",
         variables: { after: null, first: 1 },
@@ -362,7 +369,12 @@ describe("GitHub GraphQL client", () => {
     );
     const client = createGitHubGraphQLClient({ ...baseOptions, fetch });
 
-    const result = await client.paginate(
+    const result = await client.paginate<{
+      connection: {
+        nodes: { id: number }[];
+        pageInfo: { endCursor: string | null; hasNextPage: boolean };
+      };
+    }, { id: number }>(
       { query: "query Items { connection { nodes { id } pageInfo { endCursor hasNextPage } } }" },
       {
         maxPages: 1,
@@ -393,7 +405,12 @@ describe("GitHub GraphQL client", () => {
     );
     const client = createGitHubGraphQLClient({ ...baseOptions, fetch });
 
-    await expect(client.paginate(
+    await expect(client.paginate<{
+      connection: {
+        nodes: { id: number }[];
+        pageInfo: { endCursor: string | null; hasNextPage: boolean };
+      };
+    }, { id: number }>(
       { query: "query Items { connection { nodes { id } pageInfo { endCursor hasNextPage } } }" },
       {
         getItems: data => data.connection.nodes,
