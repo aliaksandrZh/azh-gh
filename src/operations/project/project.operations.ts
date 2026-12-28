@@ -220,7 +220,7 @@ const projectOptionSchema = objectInput(
   {
     id: stringProperty("Existing option ID to preserve its identity."),
     name: stringProperty("Option name."),
-    description: stringProperty("Option description."),
+    description: stringProperty("Option description.", 0),
     color: {
       type: "string",
       enum: PROJECT_FIELD_OPTION_COLORS,
