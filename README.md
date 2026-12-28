@@ -95,3 +95,37 @@ The public request, response, pagination, REST client, and GraphQL client contra
 ## Security boundary
 
 This package never reads machine credentials, stores tokens, or persists consumer configuration. A token provider should retrieve credentials from the consumer's own system and should not log or persist values on behalf of this package. External download hosts are configuration, not a way to send GitHub credentials to arbitrary destinations.
+
+
+## REST client
+
+Create a standalone REST client with the consumer-supplied configuration:
+
+```ts
+import { createGitHubRestClient } from "@aliaksandrzh/azh-gh";
+
+const rest = createGitHubRestClient({
+  tokenProvider: async ({ api, host, signal }) =>
+    tokenService.getToken({ api, host, signal }),
+});
+
+const repository = await rest.request<{ id: number; full_name: string }>({
+  path: "/repos/octo-org/octo-repo",
+});
+
+const issues = await rest.paginate<{ number: number }>({
+  path: "/repos/octo-org/octo-repo/issues",
+  query: { state: "open", per_page: 100 },
+});
+```
+
+All request paths are relative to the configured REST base path and must start with `/`. The client rejects absolute URLs, path traversal, and attempts to override authentication or host-managed headers. Query records support primitive values and arrays; object/array request bodies are JSON-serialized, while binary, FormData, URLSearchParams, and stream bodies are passed through to Fetch.
+
+- `request` parses JSON responses and returns status, headers, request ID, rate-limit metadata, and typed data.
+- `requestRaw` returns the unconsumed Fetch `Response` for text, binary, and streaming responses.
+- `upload` sends binary content to the configured upload endpoint and includes the consumer credential only for that configured endpoint.
+- `download` follows a bounded number of redirects. GitHub API redirects remain inside the configured REST path; external redirects require HTTPS and an allowlisted hostname. GitHub credentials and caller headers are not forwarded to external hosts.
+- `downloadUrl` fetches signed external URLs without GitHub credentials and validates every redirect against the same HTTPS host allowlist.
+- `paginate` follows the GitHub `Link` header's `rel="next"` URL, bounded by 10 pages and 1,000 items by default. Set `maxPages`, `maxItems`, and `getItems` for endpoint-specific results. The returned `nextUrl` is the next page URL when GitHub supplies one; `truncated` indicates that a configured bound stopped traversal.
+
+All network calls use the injected Fetch implementation, consumer token source, and request `AbortSignal`. REST requests also use the configured per-request timeout. The shared retry and cross-client conformance policy is finalized in issue #24.

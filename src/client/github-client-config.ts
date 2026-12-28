@@ -406,15 +406,15 @@ export async function resolveGitHubToken(
   endpoint: URL,
   signal?: AbortSignal,
 ): Promise<string> {
-  if (options.token !== undefined) return options.token;
+  if (options.token !== undefined) {
+    if (signal?.aborted) throw signal.reason;
+    return options.token;
+  }
 
   const provider = options.tokenProvider;
   if (provider === undefined) {
-    throw new GitHubCredentialError(
-      "No GitHub credential source is configured",
-    );
+    throw new GitHubCredentialError("No GitHub credential source is configured");
   }
-
   if (signal?.aborted) throw signal.reason;
 
   const context: GitHubTokenProviderContext = {
@@ -425,7 +425,10 @@ export async function resolveGitHubToken(
 
   let token: unknown;
   try {
-    token = await provider(context);
+    const providerPromise = Promise.resolve().then(() => provider(context));
+    token = signal === undefined
+      ? await providerPromise
+      : await resolveWithAbort(providerPromise, signal);
   } catch {
     if (signal?.aborted) throw signal.reason;
     throw new GitHubCredentialError(
@@ -446,4 +449,28 @@ export async function resolveGitHubToken(
   }
 
   return token;
+}
+
+function resolveWithAbort<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(signal.reason);
+      return;
+    }
+    const onAbort = (): void => {
+      signal.removeEventListener("abort", onAbort);
+      reject(signal.reason);
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+    promise.then(
+      value => {
+        signal.removeEventListener("abort", onAbort);
+        resolve(value);
+      },
+      error => {
+        signal.removeEventListener("abort", onAbort);
+        reject(error);
+      },
+    );
+  });
 }
