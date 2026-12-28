@@ -157,7 +157,7 @@ function cloneSchema(
             if (entry.length === 0 || !entry.every(isSchemaType) || new Set(entry).size !== entry.length) {
               throw new GitHubJsonSchemaDefinitionError(path + ".type", "Expected a non-empty array of unique JSON Schema types");
             }
-            schema.type = Object.freeze([...entry]);
+            schema.type = [...entry];
           } else {
             throw new GitHubJsonSchemaDefinitionError(path + ".type", "Expected a type name or an array of type names");
           }
@@ -180,7 +180,7 @@ function cloneSchema(
           ) {
             throw new GitHubJsonSchemaDefinitionError(path + ".enum", "Expected a non-empty array of unique JSON scalar values");
           }
-          schema.enum = Object.freeze([...entry]);
+          schema.enum = [...entry];
           break;
         }
         case "properties": {
@@ -197,7 +197,7 @@ function cloneSchema(
               depth + 1,
             );
           }
-          schema.properties = Object.freeze(properties);
+          schema.properties = properties;
           break;
         }
         case "required": {
@@ -208,7 +208,7 @@ function cloneSchema(
           ) {
             throw new GitHubJsonSchemaDefinitionError(path + ".required", "Expected an array of unique property names");
           }
-          schema.required = Object.freeze([...entry]);
+          schema.required = [...entry];
           break;
         }
         case "additionalProperties": {
