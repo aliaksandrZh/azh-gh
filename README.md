@@ -14,9 +14,7 @@ The package is designed to be installed as a dependency. It does not run as a da
 
 ## Installation
 
-The package is configured for GitHub Packages. The publishing workflow is still tracked separately in [issue #17](https://github.com/aliaksandrZh/azh-gh/issues/17); the package is not yet available to install until it has been published.
-
-Configure the GitHub Packages registry in the consuming project:
+The package is configured for GitHub Packages. Publishing automation is tracked in [issue #17](https://github.com/aliaksandrZh/azh-gh/issues/17). Once a package version has been published, configure the GitHub Packages registry in the consuming project:
 
 ```ini
 @aliaksandrzh:registry=https://npm.pkg.github.com
