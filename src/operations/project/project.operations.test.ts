@@ -53,15 +53,6 @@ function requestPayload(init: RequestInit | undefined): {
   };
 }
 
-function fieldResponse(field: Record<string, unknown> = {
-  __typename: "ProjectV2Field",
-  id: "FIELD_NODE",
-  name: "Priority",
-  dataType: "TEXT",
-}) {
-  return { data: { createProjectV2Field: { projectV2Field: field } } };
-}
-
 afterEach(() => {
   vi.restoreAllMocks();
 });

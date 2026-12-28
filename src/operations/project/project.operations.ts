@@ -404,7 +404,7 @@ async function paginateProjectConnection<TResponse, TItem>(
       withCursor: (variables, cursor) => ({ ...variables, after: cursor }),
     },
   );
-  if (connectionMissing && result.errors.length === 0) {
+  if (connectionMissing && (result.errors?.length ?? 0) === 0) {
     throw new GitHubProjectGraphQLError(null, [
       { message: "GitHub did not return the requested Projects V2 connection" },
     ]);
