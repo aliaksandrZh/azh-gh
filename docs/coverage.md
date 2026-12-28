@@ -12,11 +12,30 @@ This document tracks typed operations implemented by this package. Generic REST 
 | Reviews | 13 | Inline review comments, review dismissal, review threads, reactions, and nested thread comments |
 | Repositories | 46 | Repository lifecycle, branches/refs/tags/commits, contents, topics, collaborators, deploy keys, autolinks, statistics, branch protection, and security-feature state |
 | Search | 6 | Repository, code, issue, pull-request, commit, and user search |
+| Actions | 28 | Workflows, runs/jobs, attempts, approvals, deployments, artifacts, and credential-safe log downloads |
 | Discussions | 15 | Discussion categories, discussions, comments/replies, accepted answers, and reactions |
 | Projects V2 | 23 | Organization/user projects, fields, items, field values, repository links, and templates |
 | Checks | 12 | Check runs and suites, annotations, suite runs, rerequests, and automatic-trigger preferences |
 | Commit statuses | 3 | Legacy combined status, status history, and status creation |
 
+
+## Actions
+
+All 28 operations are registered in the canonical operation registry and are available through `github.actions` and `github.operations`.
+
+| Operation | Access | API surface |
+| --- | --- | --- |
+| `github_actions_list_workflows`, `github_actions_get_workflow`, `github_actions_list_runs`, `github_actions_get_run`, `github_actions_list_jobs`, `github_actions_get_job`, `github_actions_list_run_approvals`, `github_actions_get_pending_deployments`, `github_actions_get_run_attempt`, `github_actions_list_jobs_for_run_attempt`, `github_actions_list_artifacts`, `github_actions_watch_run`, `github_actions_download_artifact`, `github_actions_download_run_logs`, `github_actions_download_job_logs`, `github_actions_download_run_attempt_logs` | Read | Workflow/run/job/attempt/approval/deployment/artifact metadata and downloads |
+| `github_actions_dispatch_workflow`, `github_actions_enable_workflow`, `github_actions_disable_workflow`, `github_actions_cancel_run`, `github_actions_rerun`, `github_actions_rerun_failed_jobs`, `github_actions_rerun_job`, `github_actions_approve_run`, `github_actions_review_pending_deployments` | Write | Dispatch, enable/disable, cancel/rerun, fork approval, and pending-deployment review |
+| `github_actions_force_cancel_run`, `github_actions_delete_run`, `github_actions_delete_run_logs` | Destructive | Force cancellation and deletion of run metadata or logs |
+
+The domain uses the configured shared REST client and propagates `AbortSignal`. List methods expose GitHub's page-based `per_page` (1-100) and `page` parameters. `watchRun` polls immediately and then at a configurable interval (250-60,000 ms); its default timeout is five minutes and the maximum is ten minutes. Polling stops when the run reaches `completed`, the timeout expires, or the signal is aborted.
+
+Artifact and log download methods return the raw `Response` so the consumer controls streaming and body consumption. They use the shared credential-safe REST download path: GitHub credentials are used for the API redirect request and are not forwarded to the external artifact/log storage host. The caller must consume or cancel the returned response body.
+
+Read operations require repository access and fine-grained GitHub App/PAT credentials need `Actions: read`. Workflow/run/job writes require `Actions: write`; deleting a run or its logs and force-cancelling a run are marked destructive in registry metadata. Pending-deployment review is a separate permission surface: GitHub requires the current user to be a required reviewer and the fine-grained token to have `Deployments: write`; its `comment` field is required by the API. For private repositories, OAuth apps and classic PATs require the `repo` scope. Registry access classifications describe operation impact and do not replace consumer authorization.
+
+Repository/organization Actions secrets and variables remain in their dedicated namespaces. Secret synchronization is outside this domain and remains tracked by #8.
 
 ## Checks
 

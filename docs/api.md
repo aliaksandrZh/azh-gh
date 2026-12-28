@@ -414,3 +414,55 @@ Project, field, and item collection methods return bounded pagination results co
 Project creation resolves the organization or user node ID first. GitHub's `createProjectV2` input does not accept a short description, so an optional `shortDescription` is applied in a separate `updateProjectV2` call after creation. Project field creation/update supports single-select, multi-select and iteration configuration; item field updates require exactly one supported value (text, number, date, single-select, multi-select, or iteration). Template operations are available only for organization-owned projects.
 
 The namespace also supports project copy/update/close/delete, project field create/update/delete, item position/archive/unarchive/delete, repository link/unlink, and template mark/unmark. Classic Projects is retired and excluded. Views, status updates, teams, and collaborator operations remain tracked by #6. All methods accept an optional final `AbortSignal`; caller authorization remains the consumer's responsibility.
+
+## GitHub Actions
+
+The composed client exposes workflow, run, job, attempt, approval, deployment-review, artifact, and log operations through `github.actions`.
+
+```ts
+const workflows = await github.actions.listWorkflows({
+  owner: "octo-org",
+  repo: "octo-repo",
+  per_page: 100,
+});
+
+await github.actions.dispatchWorkflow({
+  owner: "octo-org",
+  repo: "octo-repo",
+  workflowId: "ci.yml",
+  ref: "main",
+  inputs: { environment: "staging" },
+});
+
+const runs = await github.actions.listRuns({
+  owner: "octo-org",
+  repo: "octo-repo",
+  workflowId: "ci.yml",
+  branch: "main",
+  status: "completed",
+  per_page: 50,
+});
+
+const run = await github.actions.watchRun({
+  owner: "octo-org",
+  repo: "octo-repo",
+  runId: runs.workflow_runs[0]!.id,
+  intervalMs: 5_000,
+  timeoutMs: 300_000,
+});
+
+const jobs = await github.actions.listJobs({
+  owner: "octo-org",
+  repo: "octo-repo",
+  runId: run.id,
+});
+
+const logs = await github.actions.downloadRunLogs({
+  owner: "octo-org",
+  repo: "octo-repo",
+  runId: run.id,
+});
+// The returned Response body is owned by the caller and must be consumed or cancelled.
+```
+
+The namespace also supports workflow lookup and enable/disable, run lookup and cancellation, whole-run/failed-job/single-job reruns, force cancellation, run and log deletion, fork-run approval, run approval history, pending-deployment lookup/review, individual run-attempt lookup/job listing/log download, and artifact listing/download. List operations return one requested REST page. Artifact and log downloads return a raw `Response` through the credential-safe shared download client; GitHub credentials are not forwarded when the redirect moves to storage hosts. Pending-deployment review requires a comment and GitHub's `Deployments: write` permission. Actions secrets and variables remain separate domains.
