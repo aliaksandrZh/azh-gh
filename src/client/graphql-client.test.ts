@@ -163,6 +163,28 @@ describe("GitHub GraphQL client", () => {
     expect(result.errors).toEqual([{ message: "Validation failed" }]);
   });
 
+  it("sends mutation variables and operation names without replaying the operation", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async (_input, init) => {
+      expect(init?.method).toBe("POST");
+      expect(JSON.parse(String(init?.body))).toEqual({
+        query: "mutation CreateIssue($title: String!) { createIssue(input: { title: $title }) { issue { id } } }",
+        operationName: "CreateIssue",
+        variables: { title: "Bug" },
+      });
+      return Response.json({ data: { createIssue: { issue: { id: "issue-1" } } } });
+    });
+    const client = createGitHubGraphQLClient({ ...baseOptions, fetch });
+
+    const result = await client.request({
+      query: "mutation CreateIssue($title: String!) { createIssue(input: { title: $title }) { issue { id } } }",
+      operationName: "CreateIssue",
+      variables: { title: "Bug" },
+    });
+
+    expect(result.data).toEqual({ createIssue: { issue: { id: "issue-1" } } });
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
   it("does not automatically retry mutations", async () => {
     const fetch = vi.fn<typeof globalThis.fetch>(async () =>
       Response.json({ message: "server error" }, { status: 503 }),
@@ -244,6 +266,25 @@ describe("GitHub GraphQL client", () => {
     })).rejects.toBeInstanceOf(GitHubHttpError);
 
     expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("redacts credentials returned by a token provider from HTTP errors", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () =>
+      Response.json({ message: "Invalid credential provider-secret" }, { status: 401 }),
+    );
+    const client = createGitHubGraphQLClient({
+      tokenProvider: () => "provider-secret",
+      endpoints: baseOptions.endpoints,
+      fetch,
+    });
+
+    const error = await client.request({
+      query: "query Viewer { viewer { login } }",
+    }).catch(value => value);
+
+    expect(error).toBeInstanceOf(GitHubHttpError);
+    expect(error.message).toContain("[REDACTED]");
+    expect(error.message).not.toContain("provider-secret");
   });
 
   it("rejects caller overrides for authorization and client-managed headers", async () => {
@@ -386,6 +427,41 @@ describe("GitHub GraphQL client", () => {
 
     expect(result.items).toEqual([{ id: 1 }]);
     expect(result.pages).toBe(1);
+    expect(result.hasMore).toBe(true);
+    expect(result.truncated).toBe(true);
+    expect(result.nextCursor).toBe("cursor-1");
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  it("bounds cursor pagination by maxItems and returns the continuation cursor", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () =>
+      Response.json({
+        data: {
+          connection: {
+            nodes: [{ id: 1 }, { id: 2 }, { id: 3 }],
+            pageInfo: { endCursor: "cursor-1", hasNextPage: true },
+          },
+        },
+      }),
+    );
+    const client = createGitHubGraphQLClient({ ...baseOptions, fetch });
+
+    const result = await client.paginate<{
+      connection: {
+        nodes: { id: number }[];
+        pageInfo: { endCursor: string | null; hasNextPage: boolean };
+      };
+    }, { id: number }>(
+      { query: "query Items { connection { nodes { id } pageInfo { endCursor hasNextPage } } }" },
+      {
+        maxItems: 2,
+        getItems: data => data.connection.nodes,
+        getPageInfo: data => data.connection.pageInfo,
+        withCursor: (variables, cursor) => ({ ...variables, after: cursor }),
+      },
+    );
+
+    expect(result.items).toEqual([{ id: 1 }, { id: 2 }]);
     expect(result.hasMore).toBe(true);
     expect(result.truncated).toBe(true);
     expect(result.nextCursor).toBe("cursor-1");
