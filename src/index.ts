@@ -154,6 +154,29 @@ export type {
   GitHubPullRequestReview,
 } from "./operations/pull-request/pull-request.types.ts";
 
+export { registerReviewOperations } from "./operations/review/review.operations.ts";
+export type {
+  GitHubReviewsApi,
+  ReviewPullRequestIdentity,
+  ReviewCommentIdentity,
+  ReviewDismissInput,
+  ReviewInlineCommentCreateInput,
+  ReviewCommentReplyInput,
+  ReviewCommentUpdateInput,
+  ReviewThreadIdentity,
+  ReviewCommentReactionInput,
+  ReviewCommentReactionDeleteInput,
+} from "./operations/review/review.operations.ts";
+export type {
+  GitHubReviewComment,
+  GitHubReviewThread,
+  GitHubReviewThreadComment,
+  GitHubReviewReaction,
+  GitHubReviewReactionContent,
+  GitHubReviewDismissal,
+  GitHubReviewThreadResolution,
+} from "./operations/review/review.types.ts";
+
 export { registerRepositoryOperations } from "./operations/repository/repository.operations.ts";
 export type {
   GitHubRepositoriesApi,

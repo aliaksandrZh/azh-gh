@@ -15,6 +15,7 @@ import { GitHubOperationRegistry } from "../operations/operation-registry.ts";
 import { registerIssueOperations, type GitHubIssuesApi } from "../operations/issue/issue.operations.ts";
 import { registerPullRequestOperations, type GitHubPullRequestsApi } from "../operations/pull-request/pull-request.operations.ts";
 import { registerRepositoryOperations, type GitHubRepositoriesApi } from "../operations/repository/repository.operations.ts";
+import { registerReviewOperations, type GitHubReviewsApi } from "../operations/review/review.operations.ts";
 
 export interface GitHubClientEndpoints {
   readonly restBaseUrl: string;
@@ -34,6 +35,7 @@ export interface GitHubClient {
   readonly repositories: GitHubRepositoriesApi;
   readonly issues: GitHubIssuesApi;
   readonly pullRequests: GitHubPullRequestsApi;
+  readonly reviews: GitHubReviewsApi;
   readonly endpoints: GitHubClientEndpoints;
 }
 
@@ -49,6 +51,7 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
   const repositories = registerRepositoryOperations(operations);
   const issues = registerIssueOperations(operations);
   const pullRequests = registerPullRequestOperations(operations);
+  const reviews = registerReviewOperations(operations);
 
   return Object.freeze({
     rest,
@@ -57,6 +60,7 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
     repositories,
     issues,
     pullRequests,
+    reviews,
     endpoints: createEndpointSnapshot(normalized),
   });
 }
