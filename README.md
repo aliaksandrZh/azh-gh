@@ -269,3 +269,44 @@ await github.checks.runs.update({
 ```
 
 Reads require access to the repository; GitHub App tokens need the `Checks: read` permission. Checks API writes are restricted by GitHub to GitHub Apps with the repository `Checks: write` permission. OAuth Apps and authenticated user tokens cannot create or update check runs or suites. The consumer must supply the appropriate credential and remains responsible for authorization.
+
+
+## Legacy Commit Statuses API
+
+Commit statuses are the legacy context-based status API and remain separate from GitHub Checks. The composed client exposes combined status lookup, individual status history, and status creation:
+
+\`\`\`ts
+import { createGitHubClient } from "@aliaksandrzh/azh-gh";
+
+const github = createGitHubClient({
+  tokenProvider: ({ api, host, signal }) =>
+    tokenService.getToken({ api, host, signal }),
+});
+
+const combined = await github.commitStatuses.getCombined({
+  owner: "octo-org",
+  repo: "octo-repo",
+  ref: "main",
+  per_page: 100,
+});
+
+const history = await github.commitStatuses.list({
+  owner: "octo-org",
+  repo: "octo-repo",
+  ref: combined.sha,
+  per_page: 50,
+  page: 1,
+});
+
+const status = await github.commitStatuses.create({
+  owner: "octo-org",
+  repo: "octo-repo",
+  ref: combined.sha,
+  state: "success",
+  context: "continuous-integration",
+  description: "Build passed",
+  target_url: "https://ci.example.test/runs/123",
+});
+\`\`\`
+
+Reads require repository pull access; public repository statuses can be read anonymously. Fine-grained personal access tokens and GitHub App tokens require the repository \`Commit statuses: read\` permission. Creating statuses requires push access and \`Commit statuses: write\`. OAuth Apps can request the \`repo:status\` scope for targeted status access. Use \`github.checks\` for check runs and suites; it is a separate API.
