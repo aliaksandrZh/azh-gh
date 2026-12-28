@@ -10,6 +10,7 @@ This document tracks typed operations implemented by this package. Generic REST 
 | Pull requests | 26 | Pull request lifecycle/merge, files/commits/diff/patch, reviews/reviewers, draft/ready, branch update, revert, auto-merge, and head checks/status |
 | Reviews | 13 | Inline review comments, review dismissal, review threads, reactions, and nested thread comments |
 | Repositories | 46 | Repository lifecycle, branches/refs/tags/commits, contents, topics, collaborators, deploy keys, autolinks, statistics, branch protection, and security-feature state |
+| Search | 6 | Repository, code, issue, pull-request, commit, and user search |
 
 ## Issues
 
@@ -102,3 +103,23 @@ All 13 operations are registered in the canonical operation registry and are ava
 | `github_review_delete_comment`, `github_review_delete_comment_reaction` | Destructive | Inline comment and reaction deletion |
 
 REST comment and reaction collections use bounded Link pagination (up to 10 pages and 1,000 items). GraphQL review-thread and nested-comment collections use bounded cursor pagination. Overall review listing/submission and requested-reviewer management remain in `github.pullRequests`; this domain owns dismissal and inline/thread resources. All operations use the configured shared REST/GraphQL clients, propagate AbortSignal, and are exposed to HTTP/MCP through the canonical registry.
+
+
+## Search
+
+All 6 operations are registered in the canonical operation registry and are available through `github.search` and `github.operations`.
+
+| Operation | Access | API surface |
+| --- | --- | --- |
+| `github_search_repositories` | Read | Repository search with repository-specific sort fields and qualifiers |
+| `github_search_code` | Read | Code search with code-search qualifiers and indexed sorting |
+| `github_search_issues` | Read | Issue search with issue qualifiers, advanced search, and lexical/semantic/hybrid modes |
+| `github_search_pull_requests` | Read | Pull-request search through the issues search endpoint |
+| `github_search_commits` | Read | Commit search with author-date and committer-date sorting |
+| `github_search_users` | Read | Public user search with follower, repository-count, and joined-date sorting |
+
+Each method returns one requested page and preserves GitHub's `total_count`, `incomplete_results`, and `items` envelope (including `search_type` when supplied by the API). The query string and its endpoint-specific qualifiers are passed through unchanged, except that issue/PR search adds `is:issue` or `is:pr` when no resource-kind qualifier is present. An explicit `is:issue`, `is:pr`, or `is:pull-request` qualifier is never rewritten.
+
+Search endpoints accept up to 100 results per page and expose at most 1,000 results for one search. The `page` and `per_page` values are forwarded to GitHub; later pages are requested explicitly by the caller. A response with `incomplete_results: true` remains marked incomplete and must not be treated as a complete result set. Issue and pull-request search additionally expose GitHub's `advanced_search` and `search_type` query parameters.
+
+All operations use the configured shared REST client, propagate AbortSignal, and are exposed to HTTP/MCP through the canonical registry.

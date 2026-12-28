@@ -228,3 +228,29 @@ export type {
   GitHubRepositoryContributor,
   GitHubRepositorySearchResult,
 } from "./operations/repository/repository.types.ts";
+
+export { registerSearchOperations } from "./operations/search/search.operations.ts";
+export type {
+  GitHubSearchApi,
+} from "./operations/search/search.operations.ts";
+export type {
+  GitHubSearchInput,
+  GitHubSearchOrder,
+  GitHubSearchRepositoriesInput,
+  GitHubSearchCodeInput,
+  GitHubSearchIssuesInput,
+  GitHubSearchPullRequestsInput,
+  GitHubSearchCommitsInput,
+  GitHubSearchUsersInput,
+  GitHubSearchRepositoriesSort,
+  GitHubSearchCodeSort,
+  GitHubSearchIssuesSort,
+  GitHubSearchCommitsSort,
+  GitHubSearchUsersSort,
+  GitHubSearchResult,
+  GitHubCodeSearchItem,
+  GitHubCommitSearchItem,
+  GitHubUserSearchItem,
+  GitHubIssueSearchItem,
+  GitHubPullRequestSearchItem,
+} from "./operations/search/search.types.ts";

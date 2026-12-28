@@ -206,3 +206,52 @@ await github.reviews.dismissReview({
 Inline review comment listing and comment-reaction listing follow REST Link pagination with bounded traversal. Review threads and nested thread comments use bounded GraphQL cursor pagination. The namespace also supports editing and deleting inline comments, deleting reactions, and unresolving threads. Every method accepts an optional final `AbortSignal`.
 
 Each method is registered as a `github_review_*` operation. Access metadata distinguishes reads, writes, and destructive operations; caller authorization remains the consumer's responsibility. The package does not create credentials or perform live API requests in its unit tests.
+
+
+## GitHub search
+
+The `github.search` namespace provides typed search methods for repositories, code, issues, pull requests, commits, and public users. Each method uses the configured REST client and preserves the original search response envelope.
+
+```ts
+const repositories = await github.search.repositories({
+  query: "node language:typescript",
+  sort: "stars",
+  order: "desc",
+  per_page: 100,
+  page: 1,
+});
+
+const code = await github.search.code({
+  query: "createGitHubClient in:file repo:octo-org/azh-gh",
+  sort: "indexed",
+});
+
+const issues = await github.search.issues({
+  query: "repo:octo-org/azh-gh state:open",
+  sort: "updated",
+  advanced_search: true,
+  search_type: "hybrid",
+});
+
+const pullRequests = await github.search.pullRequests({
+  query: "repo:octo-org/azh-gh is:merged",
+  sort: "created",
+  order: "desc",
+});
+
+const commits = await github.search.commits({
+  query: "repo:octo-org/azh-gh",
+  sort: "author-date",
+});
+
+const users = await github.search.users({
+  query: "octocat followers:>100",
+  sort: "followers",
+});
+```
+
+All search methods return `{ total_count, incomplete_results, items }`; issue search may also include `search_type`. These fields are returned as provided by GitHub: in particular, `incomplete_results: true` is not converted into a successful/complete result. Calls return the requested page without flattening the result envelope. Set `page` to retrieve another page; `per_page` must be between 1 and 100. GitHub search exposes at most 1,000 results for each query.
+
+Issue and pull-request search share `/search/issues`. When the query does not already contain an explicit `is:issue`, `is:pr`, or `is:pull-request` qualifier, the corresponding method adds `is:issue` or `is:pr`. Existing resource-kind qualifiers are preserved. The issue-search methods support `advanced_search` and `search_type: "semantic" | "hybrid"`; omitted `search_type` uses GitHub's default lexical search.
+
+The operation registry exposes the six methods as `github_search_*` read operations. They use the shared REST client, preserve GitHub permission and rate-limit errors, and accept an optional final `AbortSignal`. No credentials or live GitHub access are required by the unit tests.
