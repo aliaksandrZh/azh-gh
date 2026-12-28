@@ -194,7 +194,7 @@ export type RepositoryContributorListInput = RepositoryIdentity & {
 
 export type RepositorySecurityInput = RepositoryIdentity;
 
-export export interface GitHubRepositoriesApi {
+export interface GitHubRepositoriesApi {
   get(input: RepositoryIdentity, signal?: AbortSignal): Promise<GitHubRepository>;
   listForAuthenticatedUser(
     input?: RepositoryListInput,
