@@ -24,7 +24,7 @@ export type GitHubCheckRunConclusion =
 export type GitHubCheckRunConclusionInput = Exclude<
   GitHubCheckRunConclusion,
   "stale"
->;
+> | null;
 
 export type GitHubCheckAnnotationLevel = "notice" | "warning" | "failure";
 
