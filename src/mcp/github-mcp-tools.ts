@@ -292,6 +292,10 @@ async function readBoundedBody(response: Response, maxBytes: number, signal?: Ab
         throw new DOMException("The operation was aborted", "AbortError");
       }
       const { done, value } = await reader.read();
+      if (signal?.aborted) {
+        await reader.cancel().catch(() => undefined);
+        throw new DOMException("The operation was aborted", "AbortError");
+      }
       if (done) break;
       size += value.byteLength;
       if (size > maxBytes) {
