@@ -11,7 +11,7 @@ This document tracks typed operations implemented by this package. Generic REST 
 | Reviews | 13 | Inline review comments, review dismissal, review threads, reactions, and nested thread comments |
 | Repositories | 46 | Repository lifecycle, branches/refs/tags/commits, contents, topics, collaborators, deploy keys, autolinks, statistics, branch protection, and security-feature state |
 | Search | 6 | Repository, code, issue, pull-request, commit, and user search |
-| Discussions | 15 | Discussion categories, discussions, comments/replies, accepted answers, and reactions |
+| Discussions | 15 | Discussion categories, discussions, comments/replies, accepted answers, and reactions |\n| Projects V2 | 23 | Organization/user projects, fields, items, field values, repository links, and templates |
 
 ## Issues
 
@@ -139,3 +139,18 @@ All 15 operations are registered in the canonical operation registry and are ava
 Discussions use the configured shared GraphQL client. Discussion, comment, and reaction lists use bounded cursor pagination (up to 10 pages and 1,000 items) and return the items together with page count, truncation/continuation state, next cursor, and any GraphQL errors returned with partial data. This prevents a truncated or partial result from being presented as a complete list.
 
 Discussion and discussion-comment resources have dedicated public types and are not represented as issue comments or pull-request review comments. Replies use GitHub's `addDiscussionComment` mutation with `replyToId`. Accepted-answer operations are supported only in answerable discussion categories; GitHub reports an operation error for categories that do not support answers. Reaction operations accept the node ID of either a discussion or a discussion comment.
+
+
+## Projects V2
+
+All 23 operations are registered in the canonical operation registry and are available through `github.projects` and `github.operations`.
+
+| Operation | Access | API surface |
+| --- | --- | --- |
+| `github_project_list`, `github_project_get`, `github_project_list_fields`, `github_project_list_items` | Read | Organization or user projects, fields, and items; collection operations use cursor pagination |
+| `github_project_create`, `github_project_copy`, `github_project_update`, `github_project_close`, `github_project_create_field`, `github_project_update_field`, `github_project_add_item`, `github_project_update_item_field`, `github_project_update_item_position`, `github_project_archive_item`, `github_project_unarchive_item`, `github_project_create_draft_issue`, `github_project_link_repository`, `github_project_unlink_repository`, `github_project_mark_as_template`, `github_project_unmark_as_template` | Write | Project lifecycle, custom field configuration and values, item lifecycle/position, draft issues, repository links, and template state |
+| `github_project_delete`, `github_project_delete_field`, `github_project_delete_item` | Destructive | Permanent project, field, or project-item deletion |
+
+Classic Projects is retired and is not included. Projects V2 methods use the configured shared GraphQL client. List methods use bounded cursor pagination (up to 10 pages and 1,000 items) and return `items`, `pages`, `hasMore`, `truncated`, `nextCursor`, and partial GraphQL errors. Owner-scoped list/get/create methods support both organizations and users; `ownerType` defaults to `organization`.
+
+Project field schemas cover custom text, number, date, single-select, multi-select, and iteration fields. Item field updates support exactly one of text, number, date, single-select option ID, multi-select option IDs, or iteration ID. GitHub does not allow `updateProjectV2ItemFieldValue` to update issue-owned Assignees, Labels, Milestone, or Repository properties; those remain managed by their owning issue/repository APIs. Template mutations apply only to organization-owned projects. Remaining views, status updates, teams, and collaborators are excluded here and tracked by #6.
