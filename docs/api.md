@@ -27,6 +27,18 @@ import type {
 } from "@aliaksandrzh/azh-gh";
 ```
 
+## Shared client used by the examples
+
+The following fragments use a client configured with a token supplied by the running application:
+
+```ts
+const token = process.env.GITHUB_TOKEN;
+if (!token) throw new Error("GITHUB_TOKEN is required");
+const github = createGitHubClient({ token });
+```
+
+The package itself does not read the environment; the caller reads the secret and passes it through the public constructor. The consumer fixture executes this quick-start flow with a fixture token and mocked Fetch.
+
 ## Composed client contract
 
 `createGitHubClient(options)` validates one `GitHubClientOptions` object and returns a `GitHubClient` containing:
