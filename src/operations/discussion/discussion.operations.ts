@@ -244,7 +244,7 @@ function discussionPagination<TResponse, TItem>(
     endCursor: null,
     hasNextPage: false,
   };
-  return paginate<TResponse, TItem>(
+  return paginate(
     input,
     {
       maxPages: 10,
