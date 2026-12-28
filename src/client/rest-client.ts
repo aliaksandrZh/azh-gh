@@ -11,7 +11,6 @@ import type {
 import {
   GitHubAbortError,
   GitHubConfigurationError,
-  GitHubCredentialError,
   GitHubHttpError,
   GitHubPaginationError,
   GitHubResponseError,
@@ -20,10 +19,20 @@ import {
   GitHubTransportError,
 } from "./github-errors.ts";
 import {
+  collectGitHubRedactions,
   createGitHubHttpError,
   isJsonContentType,
   parseRateLimit,
 } from "./github-response.ts";
+import {
+  createGitHubRequestSignals,
+  getGitHubRequestAbortError,
+  getGitHubResponseRetryDelay,
+  getGitHubTransportRetryDelay,
+  isSafeGitHubRestMethod,
+  waitForGitHubRetry,
+  throwIfGitHubRequestAborted,
+} from "./transport-policy.ts";
 import {
   normalizeGitHubClientOptions,
   resolveGitHubToken,
@@ -176,62 +185,99 @@ async function requestRawInternal(
     throw new GitHubConfigurationError(method + " requests cannot include a body");
   }
 
-  const timeoutSignal = AbortSignal.timeout(options.timeoutMs);
-  const signal = input.signal
-    ? AbortSignal.any([input.signal, timeoutSignal])
-    : timeoutSignal;
-  const abortError = getAbortError(input, timeoutSignal, options.timeoutMs);
-  if (abortError !== null) throw abortError;
+  const { signal, timeoutSignal } = createGitHubRequestSignals(
+    input.signal,
+    options.timeoutMs,
+  );
+  throwIfGitHubRequestAborted(input.signal, timeoutSignal, options.timeoutMs);
 
-  let response: Response;
-  let token: string;
-  try {
-    token = await resolveGitHubToken(options, "rest", url, signal);
-    const abortedAfterCredential = getAbortError(input, timeoutSignal, options.timeoutMs);
-    if (abortedAfterCredential !== null) throw abortedAfterCredential;
+  const retryOptions = options.retry === false ? undefined : options.retry;
+  const canRetry = retryOptions !== undefined &&
+    isSafeGitHubRestMethod(method) &&
+    body === undefined;
+  let attempt = 0;
+
+  while (true) {
+    let token: string;
+    try {
+      token = await resolveGitHubToken(options, "rest", url, signal);
+    } catch (error) {
+      throw getGitHubRequestAbortError(input.signal, timeoutSignal, options.timeoutMs) ?? error;
+    }
+    throwIfGitHubRequestAborted(input.signal, timeoutSignal, options.timeoutMs);
+
+    let response: Response;
     const requestHeaders = new Headers(headers);
     requestHeaders.set("Authorization", "Bearer " + token);
 
-    response = await options.fetch(url, {
-      method,
-      headers: requestHeaders,
-      body,
-      ...(isReadableStream(body) ? { duplex: "half" as const } : {}),
-      redirect: "manual",
-      signal,
-    });
-  } catch (error) {
-    const aborted = getAbortError(input, timeoutSignal, options.timeoutMs);
-    if (aborted !== null) throw aborted;
-    if (error instanceof GitHubCredentialError || error instanceof GitHubConfigurationError) {
-      throw error;
+    try {
+      response = await options.fetch(url, {
+        method,
+        headers: requestHeaders,
+        body,
+        ...(isReadableStream(body) ? { duplex: "half" as const } : {}),
+        redirect: "manual",
+        signal,
+      });
+    } catch {
+      throwIfGitHubRequestAborted(input.signal, timeoutSignal, options.timeoutMs);
+      if (canRetry && retryOptions !== undefined && attempt < retryOptions.maxRetries) {
+        const delayMs = getGitHubTransportRetryDelay(retryOptions, attempt);
+        attempt += 1;
+        await waitForGitHubRetry(
+          delayMs,
+          input.signal,
+          timeoutSignal,
+          options.timeoutMs,
+        );
+        continue;
+      }
+      throw new GitHubTransportError(method, sanitizeErrorUrl(url));
     }
-    throw new GitHubTransportError(method, sanitizeErrorUrl(url));
-  }
 
-  if (
-    response.ok ||
-    response.status === 304 ||
-    (allowRedirect && isRedirectStatus(response.status))
-  ) {
-    return { response, timeoutSignal, signal };
-  }
+    if (
+      response.ok ||
+      response.status === 304 ||
+      (allowRedirect && isRedirectStatus(response.status))
+    ) {
+      return { response, timeoutSignal, signal };
+    }
 
-  try {
-    throw await createGitHubHttpError(
-      response,
-      method,
-      sanitizeErrorUrl(url),
-      [token],
-    );
-  } catch (error) {
-    if (error instanceof GitHubHttpError) throw error;
-    const aborted = getAbortError(input, timeoutSignal, options.timeoutMs);
-    if (aborted !== null) throw aborted;
-    throw new GitHubTransportError(method, sanitizeErrorUrl(url));
+    if (canRetry && retryOptions !== undefined && attempt < retryOptions.maxRetries) {
+      const delayMs = await getGitHubResponseRetryDelay(response, retryOptions, attempt);
+      throwIfGitHubRequestAborted(input.signal, timeoutSignal, options.timeoutMs);
+      if (delayMs !== null) {
+        await response.body?.cancel().catch(() => undefined);
+        attempt += 1;
+        await waitForGitHubRetry(
+          delayMs,
+          input.signal,
+          timeoutSignal,
+          options.timeoutMs,
+        );
+        continue;
+      }
+    }
+
+    throwIfGitHubRequestAborted(input.signal, timeoutSignal, options.timeoutMs);
+    const redactions = collectGitHubRedactions(token, input.headers, [
+      input.query,
+      input.body,
+    ]);
+    try {
+      throw await createGitHubHttpError(
+        response,
+        method,
+        sanitizeErrorUrl(url),
+        redactions,
+      );
+    } catch (error) {
+      if (error instanceof GitHubHttpError) throw error;
+      throwIfGitHubRequestAborted(input.signal, timeoutSignal, options.timeoutMs);
+      throw new GitHubTransportError(method, sanitizeErrorUrl(url));
+    }
   }
 }
-
 const MAX_DOWNLOAD_REDIRECTS = 5;
 
 async function download(

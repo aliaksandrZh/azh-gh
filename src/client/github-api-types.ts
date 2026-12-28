@@ -30,6 +30,9 @@ export interface GitHubRateLimit {
   readonly used: number | null;
   readonly resetAt: Date | null;
   readonly resource: string | null;
+  /** Identifies GitHub's primary or secondary rate-limit response when known. */
+  readonly kind?: "primary" | "secondary" | null;
+  /** Parsed Retry-After value, in milliseconds. */
   readonly retryAfterMs: number | null;
 }
 

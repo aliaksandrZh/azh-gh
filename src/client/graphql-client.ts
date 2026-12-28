@@ -13,16 +13,28 @@ import {
   GitHubConfigurationError,
   GitHubCredentialError,
   GitHubHttpError,
+  GitHubGraphQLError,
   GitHubPaginationError,
   GitHubResponseError,
   GitHubTimeoutError,
   GitHubTransportError,
 } from "./github-errors.ts";
 import {
+  collectGitHubRedactions,
   createGitHubHttpError,
   isJsonContentType,
   parseRateLimit,
+  redactGitHubText,
+  redactGitHubValue,
 } from "./github-response.ts";
+import {
+  createGitHubRequestSignals,
+  getGitHubRequestAbortError,
+  getGitHubResponseRetryDelay,
+  getGitHubTransportRetryDelay,
+  waitForGitHubRetry,
+  throwIfGitHubRequestAborted,
+} from "./transport-policy.ts";
 import {
   normalizeGitHubClientOptions,
   resolveGitHubToken,
@@ -72,28 +84,41 @@ async function request<TData>(
 ): Promise<GitHubGraphQLResponse<TData>> {
   validateRequest(input);
   const retryOptions = options.retry === false ? undefined : options.retry;
-  const maxRetries = retryOptions !== undefined &&
-    isExplicitReadOnlyQuery(input.query, input.operationName)
+  const safeQuery = retryOptions !== undefined &&
+    isExplicitReadOnlyQuery(input.query, input.operationName);
+  const maxRetries = safeQuery && retryOptions !== undefined
     ? retryOptions.maxRetries
     : 0;
+  const { signal, timeoutSignal } = createGitHubRequestSignals(
+    input.signal,
+    options.timeoutMs,
+  );
   let attempt = 0;
 
   while (true) {
     try {
-      const result = await requestOnce<TData>(options, input);
+      const result = await requestOnce<TData>(options, input, {
+        signal,
+        timeoutSignal,
+      });
       if (result.response.ok) return result.value;
 
-      const rateLimit = parseRateLimit(result.response.headers);
-      const isRateLimited = result.response.status === 403 &&
-        rateLimit?.remaining === 0;
       if (retryOptions !== undefined && attempt < maxRetries) {
-        const canRetry = retryOptions.retryableStatusCodes.includes(result.response.status) ||
-          isRateLimited;
-        if (canRetry) {
+        const delayMs = await getGitHubResponseRetryDelay(
+          result.response,
+          retryOptions,
+          attempt,
+        );
+        throwIfGitHubRequestAborted(input.signal, timeoutSignal, options.timeoutMs);
+        if (delayMs !== null) {
           await result.response.body?.cancel().catch(() => undefined);
-          const delayMs = getRetryDelay(rateLimit, retryOptions, attempt);
           attempt += 1;
-          await delay(delayMs, input.signal);
+          await waitForGitHubRetry(
+            delayMs,
+            input.signal,
+            timeoutSignal,
+            options.timeoutMs,
+          );
           continue;
         }
       }
@@ -102,7 +127,7 @@ async function request<TData>(
         result.response,
         "POST",
         sanitizeUrl(options.graphqlUrl),
-        [result.token],
+        result.redactions,
       );
     } catch (error) {
       if (
@@ -118,36 +143,44 @@ async function request<TData>(
 
       if (
         error instanceof GitHubTransportError &&
-        attempt < maxRetries &&
-        input.signal?.aborted !== true &&
-        retryOptions !== undefined
+        safeQuery &&
+        retryOptions !== undefined &&
+        attempt < maxRetries
       ) {
-        const delayMs = getRetryDelay(null, retryOptions, attempt);
+        throwIfGitHubRequestAborted(input.signal, timeoutSignal, options.timeoutMs);
+        const delayMs = getGitHubTransportRetryDelay(retryOptions, attempt);
         attempt += 1;
-        await delay(delayMs, input.signal);
+        await waitForGitHubRetry(
+          delayMs,
+          input.signal,
+          timeoutSignal,
+          options.timeoutMs,
+        );
         continue;
       }
 
-      throw error;
+      throw getGitHubRequestAbortError(
+        input.signal,
+        timeoutSignal,
+        options.timeoutMs,
+      ) ?? error;
     }
   }
 }
-
 interface GraphQLAttemptResult<TData> {
   readonly response: Response;
   readonly value: GitHubGraphQLResponse<TData>;
   readonly token: string;
+  readonly redactions: readonly string[];
 }
 
 async function requestOnce<TData>(
   options: NormalizedGitHubClientOptions,
   input: GitHubGraphQLRequest,
+  signals: { readonly signal: AbortSignal; readonly timeoutSignal: AbortSignal },
 ): Promise<GraphQLAttemptResult<TData>> {
-  const timeoutSignal = AbortSignal.timeout(options.timeoutMs);
-  const signal = input.signal === undefined
-    ? timeoutSignal
-    : AbortSignal.any([input.signal, timeoutSignal]);
-  throwIfAborted(input.signal, timeoutSignal, options.timeoutMs);
+  const { signal, timeoutSignal } = signals;
+  throwIfGitHubRequestAborted(input.signal, timeoutSignal, options.timeoutMs);
 
   let headers: Headers;
   try {
@@ -197,12 +230,14 @@ async function requestOnce<TData>(
       signal,
     );
   } catch (error) {
-    throwIfAborted(input.signal, timeoutSignal, options.timeoutMs);
-    throw error;
+    throw getGitHubRequestAbortError(input.signal, timeoutSignal, options.timeoutMs) ?? error;
   }
-  throwIfAborted(input.signal, timeoutSignal, options.timeoutMs);
+  throwIfGitHubRequestAborted(input.signal, timeoutSignal, options.timeoutMs);
   headers.set("Authorization", "Bearer " + token);
 
+  const redactions = collectGitHubRedactions(token, input.headers, [
+    input.variables,
+  ]);
   let response: Response;
   try {
     response = await options.fetch(options.graphqlUrl, {
@@ -213,20 +248,22 @@ async function requestOnce<TData>(
       signal,
     });
   } catch {
-    throwIfAborted(input.signal, timeoutSignal, options.timeoutMs);
+    throwIfGitHubRequestAborted(input.signal, timeoutSignal, options.timeoutMs);
     throw new GitHubTransportError("POST", sanitizeUrl(options.graphqlUrl));
   }
+  throwIfGitHubRequestAborted(input.signal, timeoutSignal, options.timeoutMs);
 
   if (!response.ok) {
     return {
       response,
       token,
+      redactions,
       value: {
         api: "graphql",
         status: response.status,
         headers: response.headers,
         requestId: response.headers.get("x-github-request-id"),
-        rateLimit: parseRateLimit(response.headers),
+        rateLimit: parseRateLimit(response.headers, response.status),
         data: null,
         errors: [],
       },
@@ -246,10 +283,10 @@ async function requestOnce<TData>(
   try {
     payload = response.body === null ? {} : await response.json();
   } catch {
-    throwIfAborted(input.signal, timeoutSignal, options.timeoutMs);
+    throwIfGitHubRequestAborted(input.signal, timeoutSignal, options.timeoutMs);
     throw new GitHubResponseError(response.status, requestId);
   }
-  throwIfAborted(input.signal, timeoutSignal, options.timeoutMs);
+  throwIfGitHubRequestAborted(input.signal, timeoutSignal, options.timeoutMs);
 
   if (typeof payload !== "object" || payload === null || Array.isArray(payload)) {
     throw new GitHubResponseError(response.status, requestId);
@@ -259,23 +296,23 @@ async function requestOnce<TData>(
   const data = record.data === undefined || record.data === null
     ? null
     : record.data as TData;
-  const errors = normalizeGraphQLErrors(record.errors);
+  const errors = normalizeGraphQLErrors(record.errors, redactions);
 
   return {
     response,
     token,
+    redactions,
     value: {
       api: "graphql",
       status: response.status,
       headers: response.headers,
       requestId,
-      rateLimit: parseRateLimit(response.headers),
+      rateLimit: parseRateLimit(response.headers, response.status),
       data,
       errors,
     },
   };
 }
-
 function validateRequest(input: GitHubGraphQLRequest): void {
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
     throw new GitHubConfigurationError("GraphQL request must be an object");
@@ -299,7 +336,10 @@ function validateRequest(input: GitHubGraphQLRequest): void {
   }
 }
 
-function normalizeGraphQLErrors(value: unknown): readonly GitHubGraphQLErrorDetail[] {
+function normalizeGraphQLErrors(
+  value: unknown,
+  redactions: readonly string[],
+): readonly GitHubGraphQLErrorDetail[] {
   if (value === undefined) return [];
   if (!Array.isArray(value)) {
     throw new GitHubResponseError(200, null);
@@ -337,12 +377,14 @@ function normalizeGraphQLErrors(value: unknown): readonly GitHubGraphQLErrorDeta
       ? error.extensions as Readonly<Record<string, unknown>>
       : undefined;
 
-    return {
-      message: error.message as string,
+    return new GitHubGraphQLError({
+      message: redactGitHubText(error.message as string, redactions),
       ...(locations === undefined ? {} : { locations }),
       ...(path === undefined ? {} : { path }),
-      ...(extensions === undefined ? {} : { extensions }),
-    };
+      ...(extensions === undefined
+        ? {}
+        : { extensions: redactGitHubValue(extensions, redactions) as Readonly<Record<string, unknown>> }),
+    });
   });
 }
 
@@ -527,45 +569,6 @@ function isExplicitReadOnlyQuery(
   const name = tokens[0].name;
   if (operationName !== undefined && name !== operationName) return false;
   return true;
-}
-
-function getRetryDelay(
-  rateLimit: ReturnType<typeof parseRateLimit>,
-  retry: Exclude<NormalizedGitHubClientOptions["retry"], false>,
-  attempt: number,
-): number {
-  if (rateLimit?.retryAfterMs !== null && rateLimit?.retryAfterMs !== undefined) {
-    return rateLimit.retryAfterMs;
-  }
-  if (rateLimit?.remaining === 0 && rateLimit.resetAt !== null) {
-    return Math.max(0, rateLimit.resetAt.getTime() - Date.now());
-  }
-  return Math.min(retry.maxDelayMs, retry.baseDelayMs * 2 ** attempt);
-}
-
-function delay(milliseconds: number, signal?: AbortSignal): Promise<void> {
-  if (signal?.aborted) return Promise.reject(new GitHubAbortError());
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => {
-      signal?.removeEventListener("abort", onAbort);
-      resolve();
-    }, milliseconds);
-    const onAbort = (): void => {
-      clearTimeout(timer);
-      signal?.removeEventListener("abort", onAbort);
-      reject(new GitHubAbortError());
-    };
-    signal?.addEventListener("abort", onAbort, { once: true });
-  });
-}
-
-function throwIfAborted(
-  signal: AbortSignal | undefined,
-  timeoutSignal: AbortSignal,
-  timeoutMs: number,
-): void {
-  if (signal?.aborted) throw new GitHubAbortError();
-  if (timeoutSignal.aborted) throw new GitHubTimeoutError(timeoutMs);
 }
 
 function validatePaginationBounds(maxPages: number, maxItems: number): void {

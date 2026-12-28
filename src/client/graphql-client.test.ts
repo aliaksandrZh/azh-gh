@@ -141,7 +141,7 @@ describe("GitHub GraphQL client", () => {
       viewer: { login: "octocat" },
       repository: null,
     });
-    expect(result.errors).toEqual([{
+    expect(result.errors).toMatchObject([{
       message: "Repository access denied",
       locations: [{ line: 2, column: 3 }],
       path: ["repository", "issues"],
@@ -160,7 +160,7 @@ describe("GitHub GraphQL client", () => {
     });
 
     expect(result.data).toBeNull();
-    expect(result.errors).toEqual([{ message: "Validation failed" }]);
+    expect(result.errors).toMatchObject([{ message: "Validation failed" }]);
   });
 
   it("sends mutation variables and operation names without replaying the operation", async () => {
@@ -387,7 +387,7 @@ describe("GitHub GraphQL client", () => {
     expect(result.hasMore).toBe(false);
     expect(result.truncated).toBe(false);
     expect(result.nextCursor).toBeNull();
-    expect(result.errors).toEqual([{
+    expect(result.errors).toMatchObject([{
       message: "First page warning",
       path: ["repository"],
     }]);

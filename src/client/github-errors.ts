@@ -87,6 +87,51 @@ export class GitHubHttpError extends Error {
   }
 }
 
+export class GitHubApiValidationError extends GitHubHttpError {
+  readonly code = "GITHUB_VALIDATION_ERROR";
+
+  constructor(options: GitHubHttpErrorOptions) {
+    super(options);
+    this.name = "GitHubApiValidationError";
+  }
+}
+
+export class GitHubRateLimitError extends GitHubHttpError {
+  readonly code = "GITHUB_RATE_LIMIT_ERROR";
+  readonly kind: "primary" | "secondary";
+
+  constructor(options: GitHubHttpErrorOptions & { readonly kind: "primary" | "secondary" }) {
+    super(options);
+    this.name = "GitHubRateLimitError";
+    this.kind = options.kind;
+  }
+}
+
+export class GitHubGraphQLError extends Error {
+  declare readonly locations?: readonly { readonly line: number; readonly column: number }[];
+  declare readonly path?: readonly (string | number)[];
+  declare readonly extensions?: Readonly<Record<string, unknown>>;
+
+  constructor(options: {
+    readonly message: string;
+    readonly locations?: readonly { readonly line: number; readonly column: number }[];
+    readonly path?: readonly (string | number)[];
+    readonly extensions?: Readonly<Record<string, unknown>>;
+  }) {
+    super(options.message);
+    Object.defineProperty(this, "name", {
+      value: "GitHubGraphQLError",
+      writable: true,
+      configurable: true,
+      enumerable: false,
+    });
+    Object.defineProperty(this, "message", { enumerable: true });
+    if (options.locations !== undefined) this.locations = options.locations;
+    if (options.path !== undefined) this.path = options.path;
+    if (options.extensions !== undefined) this.extensions = options.extensions;
+  }
+}
+
 export class GitHubResponseError extends Error {
   readonly status: number;
   readonly requestId: string | null;

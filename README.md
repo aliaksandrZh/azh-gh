@@ -87,7 +87,7 @@ Endpoints must be absolute HTTPS URLs without embedded credentials, query string
 - `apiVersion`: defaults to `2022-11-28`.
 - `userAgent`: defaults to `azh-gh`.
 - `timeoutMs`: defaults to `30_000` and must be a positive 32-bit integer.
-- `retry`: defaults to two retries, a 250 ms base delay, a 5,000 ms maximum delay, and status codes 408, 429, 500, 502, 503, and 504. Set it to `false` to disable retries. Retry execution and safe-method rules are implemented by the transport-policy layer.
+- `retry`: defaults to two retries, a 250 ms base delay, a 5,000 ms maximum delay, and status codes 408, 429, 500, 502, 503, and 504. Set it to `false` to disable retries. REST retries only `GET` and `HEAD`; GraphQL retries only one explicitly declared read-only `query` operation. Mutations, other REST methods, and ambiguous GraphQL documents are never replayed automatically. Retries are bounded by `maxRetries`; ordinary failures use capped exponential backoff. Primary rate limits wait until their reset time, while secondary rate limits honor `Retry-After` or wait at least one minute when GitHub identifies the secondary limit.
 - `downloadHosts`: exact hostnames or DNS suffixes (prefixed with `.`) allowed for external download redirects. Defaults include `objects.githubusercontent.com`, `release-assets.githubusercontent.com`, `.blob.core.windows.net`, and `.s3.amazonaws.com`.
 
 The public request, response, pagination, REST client, and GraphQL client contracts are exported from the package root. The REST and GraphQL transports, followed by the composed `createGitHubClient` factory, are delivered in the subsequent implementation blocks; this package version does not yet expose a client factory.
@@ -128,4 +128,6 @@ All request paths are relative to the configured REST base path and must start w
 - `downloadUrl` fetches signed external URLs without GitHub credentials and validates every redirect against the same HTTPS host allowlist.
 - `paginate` follows the GitHub `Link` header's `rel="next"` URL, bounded by 10 pages and 1,000 items by default. Set `maxPages`, `maxItems`, and `getItems` for endpoint-specific results. The returned `nextUrl` is the next page URL when GitHub supplies one; `truncated` indicates that a configured bound stopped traversal.
 
-All network calls use the injected Fetch implementation, consumer token source, and request `AbortSignal`. REST requests also use the configured per-request timeout. The shared retry and cross-client conformance policy is finalized in issue #24.
+All network calls use the injected Fetch implementation, consumer token source, and request `AbortSignal`. A single timeout budget covers credential resolution, network attempts, and retry backoff. Caller cancellation is propagated through the same phases. The caller owns consumption of a raw REST response body after `requestRaw` returns.
+
+Errors expose request IDs and rate-limit metadata when GitHub supplies them. HTTP messages, validation details, GraphQL error messages/extensions, and transport URLs are normalized to prevent configured credentials, sensitive request header/variable values, and signed URL query strings from leaking through errors.
