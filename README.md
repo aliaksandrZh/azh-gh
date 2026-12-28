@@ -275,7 +275,7 @@ Reads require access to the repository; GitHub App tokens need the `Checks: read
 
 Commit statuses are the legacy context-based status API and remain separate from GitHub Checks. The composed client exposes combined status lookup, individual status history, and status creation:
 
-\`\`\`ts
+```ts
 import { createGitHubClient } from "@aliaksandrzh/azh-gh";
 
 const github = createGitHubClient({
@@ -307,6 +307,6 @@ const status = await github.commitStatuses.create({
   description: "Build passed",
   target_url: "https://ci.example.test/runs/123",
 });
-\`\`\`
+```
 
-Reads require repository pull access; public repository statuses can be read anonymously. Fine-grained personal access tokens and GitHub App tokens require the repository \`Commit statuses: read\` permission. Creating statuses requires push access and \`Commit statuses: write\`. OAuth Apps can request the \`repo:status\` scope for targeted status access. Use \`github.checks\` for check runs and suites; it is a separate API.
+Reads require repository pull access; public repository statuses can be read anonymously. Fine-grained personal access tokens and GitHub App tokens require the repository `Commit statuses: read` permission. Creating statuses requires push access and `Commit statuses: write`. OAuth Apps can request the `repo:status` scope for targeted status access. Use `github.checks` for check runs and suites; it is a separate API.
