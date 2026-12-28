@@ -23,9 +23,11 @@ describe("package root export", () => {
     const github = entry.createGitHubClient({ token: "package-test-token" });
     expect(typeof github.issues.get).toBe("function");
     expect(typeof github.pullRequests.get).toBe("function");
+    expect(typeof github.reviews.listPullRequestComments).toBe("function");
     expect(typeof github.repositories.get).toBe("function");
     expect(github.operations.list().filter(operation => operation.domain === "issue")).toHaveLength(39);
     expect(github.operations.list().filter(operation => operation.domain === "pull-request")).toHaveLength(26);
+    expect(github.operations.list().filter(operation => operation.domain === "review")).toHaveLength(13);
     expect(github.operations.list().filter(operation => operation.domain === "repository")).toHaveLength(46);
   });
 });

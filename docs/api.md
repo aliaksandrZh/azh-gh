@@ -151,3 +151,58 @@ The namespace includes repository lookup/list/create/update/delete/fork; rename,
 Repository collection methods follow GitHub `Link` pagination with a bounded traversal of at most 10 pages and 1,000 items. Repository search preserves GitHub's search-result envelope and accepts explicit `page` and `per_page` values. Methods accept an optional final `AbortSignal`.
 
 Every method is registered as a `github_repository_*` operation and can be invoked through `github.operations`. Access metadata distinguishes reads, writes, and destructive operations; caller authorization remains the consumer's responsibility. Repository rulesets remain in the separate Rulesets domain. Dependabot alert records and broader repository/organization security configuration remain in their follow-up coverage issues.
+
+
+## GitHub reviews
+
+The `github.reviews` namespace provides inline review comments, review dismissal, review threads, and comment reactions. Overall review listing/submission and reviewer-request management remain in `github.pullRequests`.
+
+```ts
+const pullRequest = {
+  owner: "octo-org",
+  repo: "octo-repo",
+  pullRequestNumber: 42,
+};
+
+const inlineComments = await github.reviews.listPullRequestComments(pullRequest);
+
+const comment = await github.reviews.createInlineComment({
+  ...pullRequest,
+  body: "Please rename this variable",
+  path: "src/index.ts",
+  commit_id: "head-sha",
+  line: 12,
+  side: "RIGHT",
+});
+
+await github.reviews.replyToComment({
+  ...pullRequest,
+  commentId: comment.id,
+  body: "I will address this in the next commit.",
+});
+
+const threads = await github.reviews.listThreads(pullRequest);
+const threadComments = threads[0]
+  ? await github.reviews.listThreadComments({ threadId: threads[0].id })
+  : [];
+
+if (threads[0] && !threads[0].isResolved) {
+  await github.reviews.resolveThread({ threadId: threads[0].id });
+}
+
+await github.reviews.addCommentReaction({
+  owner: "octo-org",
+  repo: "octo-repo",
+  commentId: comment.id,
+  content: "rocket",
+});
+
+await github.reviews.dismissReview({
+  reviewNodeId: "PRR_kwDOExample",
+  message: "Superseded by a newer review.",
+});
+```
+
+Inline review comment listing and comment-reaction listing follow REST Link pagination with bounded traversal. Review threads and nested thread comments use bounded GraphQL cursor pagination. The namespace also supports editing and deleting inline comments, deleting reactions, and unresolving threads. Every method accepts an optional final `AbortSignal`.
+
+Each method is registered as a `github_review_*` operation. Access metadata distinguishes reads, writes, and destructive operations; caller authorization remains the consumer's responsibility. The package does not create credentials or perform live API requests in its unit tests.

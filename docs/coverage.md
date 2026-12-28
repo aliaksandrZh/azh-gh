@@ -8,6 +8,7 @@ This document tracks typed operations implemented by this package. Generic REST 
 | --- | ---: | --- |
 | Issues | 39 | Issue lifecycle, comments, labels/assignees, locks, reactions, transfer, pinning, milestone references, sub-issues, blocking relationships, and issue types |
 | Pull requests | 26 | Pull request lifecycle/merge, files/commits/diff/patch, reviews/reviewers, draft/ready, branch update, revert, auto-merge, and head checks/status |
+| Reviews | 13 | Inline review comments, review dismissal, review threads, reactions, and nested thread comments |
 | Repositories | 46 | Repository lifecycle, branches/refs/tags/commits, contents, topics, collaborators, deploy keys, autolinks, statistics, branch protection, and security-feature state |
 
 ## Issues
@@ -88,3 +89,16 @@ All 46 operations are registered in the canonical operation registry and are ava
 | `github_repository_disable_vulnerability_alerts`, `github_repository_disable_automated_security_fixes` | Destructive | Disable repository security features |
 
 REST collection methods use bounded Link-header pagination. Repository rulesets remain in the separate Rulesets domain. Dependabot alert records and broader security configuration are excluded from this baseline namespace and remain tracked by their dedicated follow-up issues.
+
+
+## Reviews
+
+All 13 operations are registered in the canonical operation registry and are available through `github.reviews` and `github.operations`.
+
+| Operation names | Access | Coverage |
+|---|---|---|
+| `github_review_list_comments`, `github_review_list_threads`, `github_review_list_thread_comments`, `github_review_list_comment_reactions` | Read | Paginated inline comments, review threads, nested thread comments, and comment reactions |
+| `github_review_create_inline_comment`, `github_review_reply_to_comment`, `github_review_update_comment`, `github_review_dismiss`, `github_review_resolve_thread`, `github_review_unresolve_thread`, `github_review_add_comment_reaction` | Write | Inline comment lifecycle, review dismissal, thread resolution, and reaction creation |
+| `github_review_delete_comment`, `github_review_delete_comment_reaction` | Destructive | Inline comment and reaction deletion |
+
+REST comment and reaction collections use bounded Link pagination (up to 10 pages and 1,000 items). GraphQL review-thread and nested-comment collections use bounded cursor pagination. Overall review listing/submission and requested-reviewer management remain in `github.pullRequests`; this domain owns dismissal and inline/thread resources. All operations use the configured shared REST/GraphQL clients, propagate AbortSignal, and are exposed to HTTP/MCP through the canonical registry.
