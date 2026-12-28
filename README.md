@@ -350,3 +350,7 @@ Read operations require repository access and fine-grained GitHub App/PAT creden
 ## HTTP adapter
 
 Create a consumer-mounted Node.js HTTP request listener with `createGitHubHttpHandler`. The consumer owns the HTTP server, listener address, authentication, and authorization. The running adapter exposes its generated OpenAPI 3.1 contract at `/v1/openapi.json`; the contract includes a request schema for every registered typed operation. See [the HTTP adapter guide](docs/http.md) for routes, contract discovery, limits, and error responses.
+
+## MCP tools
+
+The package exposes `createGitHubMcpTools` and `registerGitHubMcpTools` for a transport-independent MCP tool catalog and dispatcher. Every registered operation is exposed with its canonical name, description, JSON input schema, and access annotations, alongside generic REST and GraphQL tools. The consumer owns the MCP SDK server, transport, caller authentication/authorization, and lifecycle. See [the MCP integration guide](docs/mcp.md) for examples, result limits, cancellation, and embedded binary resources.
