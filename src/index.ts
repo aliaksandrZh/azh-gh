@@ -57,3 +57,31 @@ export type {
 
 export { createGitHubRestClient } from "./client/rest-client.ts";
 export { createGitHubGraphQLClient } from "./client/graphql-client.ts";
+
+export {
+  GitHubOperationAlreadyRegisteredError,
+  GitHubOperationDefinitionError,
+  GitHubOperationInputError,
+  GitHubOperationNotFoundError,
+  GitHubOperationRegistryError,
+} from "./operations/operation-errors.ts";
+export { GitHubOperationRegistry } from "./operations/operation-registry.ts";
+export {
+  GitHubJsonSchemaDefinitionError,
+  validateGitHubJsonSchema,
+} from "./operations/json-schema.ts";
+export type {
+  GitHubJsonSchema,
+  GitHubJsonSchemaType,
+  GitHubJsonSchemaValidationIssue,
+} from "./operations/json-schema.ts";
+export type {
+  GitHubOperationAccess,
+  GitHubOperationClient,
+  GitHubOperationContext,
+  GitHubOperationDefinition,
+  GitHubOperationDescriptor,
+} from "./operations/operation.ts";
+export type {
+  GitHubOperationRegistryOptions,
+} from "./operations/operation-registry.ts";
