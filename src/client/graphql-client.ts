@@ -89,7 +89,7 @@ async function request<TData>(
         retry !== false &&
         (retry.retryableStatusCodes.includes(result.response.status) || isRateLimited);
 
-      if (!canRetry) {
+      if (!canRetry || retry === false) {
         throw await createGitHubHttpError(
           result.response,
           "POST",
