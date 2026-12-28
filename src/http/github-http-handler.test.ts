@@ -117,7 +117,8 @@ describe("createGitHubHttpHandler", () => {
       expect(headers.get("if-none-match")).toBe('"previous"');
       expect(headers.get("x-private-header")).toBeNull();
       expect(headers.get("host")).toBeNull();
-      expect(String(init?.body)).toBe('{"title":"from-http"}');
+      const requestBody = init?.body;
+      expect(typeof requestBody === "string" ? requestBody : Buffer.from(requestBody as Uint8Array).toString("utf8")).toBe('{"title":"from-http"}');
       return Response.json({ items: ["issue"] }, {
         headers: {
           etag: '"current"',
