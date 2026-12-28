@@ -520,9 +520,9 @@ describe("GitHub Discussions operations", () => {
       repo: "octo-repo",
       number: 0,
     })).rejects.toBeInstanceOf(GitHubOperationInputError);
-    await expect(github.discussions.createComment({
+    await expect(github.operations.invoke("github_discussion_create_comment", {
       discussionId: "DISCUSSION_NODE",
-      body: "",
+      body: 1,
     })).rejects.toBeInstanceOf(GitHubOperationInputError);
     await expect(github.discussions.addReaction({
       subjectId: "DISCUSSION_NODE",
