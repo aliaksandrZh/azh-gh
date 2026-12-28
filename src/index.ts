@@ -328,3 +328,16 @@ export type {
   GitHubProjectRepositoryInput,
   GitHubProjectCopyInput,
 } from "./operations/project/project.types.ts";
+
+export { registerLabelOperations } from "./operations/label/label.operations.ts";
+export type {
+  GitHubLabelsApi,
+} from "./operations/label/label.operations.ts";
+export type {
+  GitHubLabel,
+  GitHubLabelActor,
+  GitHubLabelIdentity,
+  GitHubLabelListInput,
+  GitHubLabelCreateInput,
+  GitHubLabelUpdateInput,
+} from "./operations/label/label.types.ts";

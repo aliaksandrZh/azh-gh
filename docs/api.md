@@ -57,6 +57,49 @@ Issue deletion and issue-type assignment use GitHub GraphQL mutations where the 
 
 Milestone resource CRUD and label resource CRUD belong to their dedicated namespaces; issue creation and updates can reference milestone numbers, while issue label methods apply labels to an issue.
 
+## GitHub labels
+
+The `github.labels` namespace manages repository label resources through the shared REST client and canonical operation registry.
+
+```ts
+const labels = await github.labels.list({
+  owner: "octo-org",
+  repo: "octo-repo",
+});
+
+const created = await github.labels.create({
+  owner: "octo-org",
+  repo: "octo-repo",
+  name: "bug",
+  color: "f29513",
+  description: "Something isn't working",
+});
+
+const updated = await github.labels.update({
+  owner: "octo-org",
+  repo: "octo-repo",
+  name: created.name,
+  newName: "defect",
+  color: "d73a4a",
+});
+
+const label = await github.labels.get({
+  owner: "octo-org",
+  repo: "octo-repo",
+  name: updated.name,
+});
+
+await github.labels.delete({
+  owner: "octo-org",
+  repo: "octo-repo",
+  name: label.name,
+});
+```
+
+The list method follows REST `Link` pagination (up to 10 pages / 1,000 labels) and defaults to `per_page: 100`. Set `page` and `per_page` to choose the starting page and page size. Label names cannot be empty or whitespace-only; colors must be six hexadecimal RGB digits without `#`; descriptions may contain up to 100 characters. For a rename, `name` identifies the existing label and `newName` is sent as GitHub's `new_name` field. Use the returned label name for subsequent requests.
+
+All five methods accept an optional final `AbortSignal` and are registered as `github_label_*` operations for the shared HTTP/MCP registry. GitHub permission and API errors propagate through the shared REST client. Issue-level label assignment remains part of `github.issues`.
+
 ## GitHub pull requests
 
 The `github.pullRequests` namespace provides typed operations backed by the same REST client, GraphQL client, and canonical operation registry.

@@ -28,6 +28,8 @@ describe("package root export", () => {
     expect(typeof github.search.repositories).toBe("function");
     expect(typeof github.discussions.list).toBe("function");
     expect(typeof github.projects.list).toBe("function");
+    expect(typeof github.labels.list).toBe("function");
+    expect(typeof entry.registerLabelOperations).toBe("function");
     expect(typeof entry.registerProjectOperations).toBe("function");
     expect(typeof entry.GitHubProjectGraphQLError).toBe("function");
     expect(typeof entry.registerDiscussionOperations).toBe("function");
@@ -40,5 +42,6 @@ describe("package root export", () => {
     expect(github.operations.list().filter(operation => operation.domain === "search")).toHaveLength(6);
     expect(github.operations.list().filter(operation => operation.domain === "discussion")).toHaveLength(15);
     expect(github.operations.list().filter(operation => operation.domain === "project")).toHaveLength(23);
+    expect(github.operations.list().filter(operation => operation.domain === "label")).toHaveLength(5);
   });
 });
