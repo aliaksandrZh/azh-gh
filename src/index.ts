@@ -64,6 +64,9 @@ export type {
 export { createGitHubRestClient } from "./client/rest-client.ts";
 export { createGitHubGraphQLClient } from "./client/graphql-client.ts";
 
+export { createGitHubHttpHandler } from "./http/github-http-handler.ts";
+export type { GitHubHttpHandlerOptions } from "./http/github-http-handler.ts";
+
 export {
   GitHubOperationAlreadyRegisteredError,
   GitHubOperationDefinitionError,
