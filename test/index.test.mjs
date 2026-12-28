@@ -11,5 +11,12 @@ describe("package root export", () => {
     expect(typeof entry.GitHubApiValidationError).toBe("function");
     expect(typeof entry.GitHubGraphQLError).toBe("function");
     expect(typeof entry.GitHubRateLimitError).toBe("function");
+    expect(typeof entry.GitHubOperationRegistry).toBe("function");
+    expect(typeof entry.GitHubOperationInputError).toBe("function");
+    expect(typeof entry.GitHubOperationNotFoundError).toBe("function");
+    expect(typeof entry.GitHubOperationAlreadyRegisteredError).toBe("function");
+    expect(typeof entry.GitHubOperationDefinitionError).toBe("function");
+    expect(typeof entry.validateGitHubJsonSchema).toBe("function");
+    expect(typeof entry.GitHubJsonSchemaDefinitionError).toBe("function");
   });
 });
