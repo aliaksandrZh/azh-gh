@@ -17,7 +17,7 @@ import type {
 } from "./operation.ts";
 import { GitHubOperationRegistry } from "./operation-registry.ts";
 
-interface EchoInput extends object {
+interface EchoInput {
   readonly value: string;
 }
 
@@ -104,7 +104,7 @@ describe("GitHubOperationRegistry", () => {
 
     mutableSchema.properties.value.minLength = 8;
     mutableSchema.required.push("added-after-registration");
-    mutableOutputSchema.properties.id.type = "string";
+    Object.assign(mutableOutputSchema.properties.id, { type: "string" });
 
     const descriptor = registry.get("github_test_echo");
     const listed = registry.list();
@@ -133,7 +133,7 @@ describe("GitHubOperationRegistry", () => {
     ).catch(value => value);
 
     expect(error).toBeInstanceOf(GitHubOperationInputError);
-    expect(error.issues).toEqual(expect.arrayContaining([
+    expect((error as GitHubOperationInputError).issues).toEqual(expect.arrayContaining([
       { path: "$.value", message: "Must contain at least 1 characters" },
       { path: "$.extra", message: "Additional properties are not allowed" },
     ]));
@@ -245,7 +245,7 @@ describe("GitHubOperationRegistry", () => {
     registry.register({
       ...echoDefinition,
       name: "github_test_sync",
-      execute: input => ({ value: input.value }),
+      execute: (input: EchoInput) => ({ value: input.value }),
     });
 
     await expect(registry.invoke("github_test_sync", { value: "sync" }))
@@ -255,7 +255,7 @@ describe("GitHubOperationRegistry", () => {
   it("rejects invalid descriptors and non-object input schemas", () => {
     const registry = new GitHubOperationRegistry({ github });
 
-    const invalidDefinitions: readonly [Partial<GitHubOperationDefinition<object>>, string][] = [
+    const invalidDefinitions: readonly [Partial<GitHubOperationDefinition<EchoInput>>, string][] = [
       [{ ...echoDefinition, name: "bad-name" }, "Invalid GitHub operation name"],
       [{ ...echoDefinition, domain: "Bad Domain" }, "Invalid domain"],
       [{ ...echoDefinition, action: "Bad Action" }, "Invalid action"],
@@ -268,7 +268,7 @@ describe("GitHubOperationRegistry", () => {
     ];
 
     for (const [definition, message] of invalidDefinitions) {
-      expect(() => registry.register(definition as GitHubOperationDefinition<object>))
+      expect(() => registry.register(definition as GitHubOperationDefinition<EchoInput>))
         .toThrow(GitHubOperationDefinitionError);
       expect(() => registry.register(definition as GitHubOperationDefinition<object>))
         .toThrow(message);
