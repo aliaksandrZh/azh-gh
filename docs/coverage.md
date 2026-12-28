@@ -37,18 +37,20 @@ GitHub restricts Checks API write operations to GitHub Apps with the repository 
 
 ## Legacy Commit Statuses
 
-All three legacy Commit Statuses operations are registered in the canonical operation registry and are available through \`github.commitStatuses\` and \`github.operations\`.
+All three legacy Commit Statuses operations are registered in the canonical operation registry and are available through `github.commitStatuses` and `github.operations`.
 
 | Operation | Access | API surface |
 | --- | --- | --- |
-| \`github_commit_status_get_combined\` | Read | Combined commit status and latest context values |
-| \`github_commit_status_list\` | Read | Individual status history, newest first |
-| \`github_commit_status_create\` | Write | Create a status context for a commit |
+| `github_commit_status_get_combined` | Read | Combined commit status and latest context values |
+| `github_commit_status_list` | Read | Individual status history, newest first |
+| `github_commit_status_create` | Write | Create a status context for a commit |
 
-Both read methods support GitHub's \`per_page\` (1-100) and \`page\` parameters. The combined-status endpoint also paginates its embedded \`statuses\` collection. Creating a status supports the legacy \`error\`, \`failure\`, \`pending\`, and \`success\` states; \`target_url\` and \`description\` may be null, and \`description\` is limited to 140 characters.
+Both read methods support GitHub's `per_page` (1-100) and `page` parameters. The combined-status endpoint also paginates its embedded `statuses` collection. Creating a status supports the legacy `error`, `failure`, `pending`, and `success` states; `target_url` and `description` may be null, and `description` is limited to 140 characters.
 
-Commit Statuses are distinct from the Checks API: they expose four legacy states and context strings, while Checks provide check runs, suites, annotations, and richer lifecycle data. Reads require repository pull access (or no authentication for public repositories). Fine-grained personal access tokens and GitHub App tokens require the repository \`Commit statuses: read\` permission. Writes require push access and \`Commit statuses: write\`; OAuth Apps may use the \`repo:status\` scope for targeted status access.
+Commit Statuses are distinct from the Checks API: they expose four legacy states and context strings, while Checks provide check runs, suites, annotations, and richer lifecycle data. Reads require repository pull access (or no authentication for public repositories). Fine-grained personal access tokens and GitHub App tokens require the repository `Commit statuses: read` permission. Writes require push access and `Commit statuses: write`; OAuth Apps may use the `repo:status` scope for targeted status access.
 
+
+## Issues
 
 All 39 operations are registered in the canonical operation registry and are available through `github.issues` and `github.operations`.
 
