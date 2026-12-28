@@ -14,6 +14,24 @@ This document tracks typed operations implemented by this package. Generic REST 
 | Search | 6 | Repository, code, issue, pull-request, commit, and user search |
 | Discussions | 15 | Discussion categories, discussions, comments/replies, accepted answers, and reactions |
 | Projects V2 | 23 | Organization/user projects, fields, items, field values, repository links, and templates |
+| Checks | 12 | Check runs and suites, annotations, suite runs, rerequests, and automatic-trigger preferences |
+
+
+## Checks
+
+All 12 operations are registered in the canonical operation registry and are available through `github.checks.runs`, `github.checks.suites`, and `github.operations`.
+
+| Operation | Access | API surface |
+| --- | --- | --- |
+| `github_check_run_list_for_ref`, `github_check_run_get`, `github_check_run_list_annotations` | Read | Check run lookup, ref listing, and annotations |
+| `github_check_run_create`, `github_check_run_update`, `github_check_run_rerequest` | Write | Check run creation, updates, and reruns |
+| `github_check_suite_list_for_ref`, `github_check_suite_get`, `github_check_suite_list_runs` | Read | Check suite lookup, ref listing, and suite run listing |
+| `github_check_suite_create`, `github_check_suite_rerequest`, `github_check_suite_update_preferences` | Write | Manual suite creation, reruns, and automatic-trigger preferences |
+
+The domain uses the configured shared REST client and propagates the caller's `AbortSignal`. List methods expose GitHub's `per_page` and `page` parameters (up to 100 items per page); annotation writes are limited to 50 per check-run update, and column ranges are accepted only for single-line annotations.
+
+GitHub restricts Checks API write operations to GitHub Apps with the repository `Checks: write` permission. OAuth Apps and authenticated user tokens cannot perform these writes. Read operations require repository access; GitHub App tokens need `Checks: read`. Access labels are registry metadata and do not replace consumer authorization.
+
 
 ## Issues
 
