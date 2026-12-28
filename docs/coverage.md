@@ -1,6 +1,132 @@
 # GitHub API coverage
 
+The typed registry currently contains **216 operations across 11 domains**. These counts are read from the current source modules; unimplemented namespaces are explicitly classified below. Generic REST/GraphQL are transport fallbacks, not typed coverage.
+
 This document tracks typed operations implemented by this package. Generic REST and GraphQL remain available for documented endpoints without a typed operation.
+
+## Roadmap status and typed coverage boundary
+
+The current registry exposes **216 typed operations in 11 namespaces**. The count is the sum of operation definitions currently registered by `createGitHubClient`; generic REST/GraphQL requests do not count as typed operations. This is not a claim of full GitHub API or `gh` CLI parity.
+
+| Roadmap issue | Domain | Status in this package | Closest `gh` command family | Remaining work / boundary |
+|---:|---|---|---|---|
+| #27 | Repositories | **Built-in — 46 operations** | `gh repo` | Repository, ref, content, collaborator, key, autolink and branch-protection surfaces. Full administration/security configuration is not included. |
+| #28 | Issues | **Built-in — 39 operations** | `gh issue` | Issue, comment, label/assignee assignment, reaction, hierarchy, dependency and issue-type surfaces. Milestone resource CRUD is not included. |
+| #29 | Pull requests | **Built-in — 26 operations** | `gh pr` | Pull request lifecycle, files, commits, diff/patch, review requests, head checks and GraphQL lifecycle helpers. |
+| #30 | Reviews and review comments | **Built-in — 13 operations** | `gh pr` | Inline comments, review threads, reactions, dismissal and thread resolution. Overall review submission/requested-reviewer operations stay in Pull requests. |
+| #31 | Search | **Built-in — 6 operations** | `gh search` | Repository, code, issue, pull request, commit and public-user search; not a full Users domain. |
+| #32 | Actions | **Built-in — 28 operations** | `gh run`, `gh workflow` | Workflows, runs, jobs, attempts, logs, artifacts and selected approvals/deployment-review actions. No Actions secrets/variables namespace. |
+| #33 | Discussions | **Built-in — 15 operations** | No one-to-one command; generic `gh api` | GraphQL discussion/category/comment/answer/reaction operations. |
+| #34 | Gists | **Generic-only; planned** | `gh gist` | No typed Gists namespace or registered gist operations. Generic REST may call supported gist endpoints. |
+| #35 | Releases and assets | **Generic-only; planned** | `gh release` | No typed release or release-asset lifecycle namespace. Generic REST can address supported release endpoints; binary upload still uses the configured upload client. |
+| #36 | Projects V2 | **Built-in — 23 operations; partial** | `gh project` | Core projects, fields, items, links and templates exist. Views, status updates, teams and collaborators remain tracked by #6. Classic Projects is excluded. |
+| #37 | Users | **Generic-only; planned** | No complete `gh` family mapping | Public user search exists in Search; no typed user profile, emails, SSH/GPG key or user administration namespace. |
+| #38 | Organizations and teams | **Generic-only; planned** | `gh org` | No typed organization/team namespace. Generic REST/GraphQL only where the host exposes the public API. |
+| #39 | SSH keys | **Generic-only; planned** | No one-to-one command | No typed user/organization SSH-key operations. |
+| #40 | GPG keys | **Generic-only; planned** | No one-to-one command | No typed GPG-key operations. |
+| #41 | Actions variables | **Generic-only; planned** | `gh variable` | No typed repository/organization Actions variable namespace. |
+| #42 | Actions secrets | **Generic-only; planned** | `gh secret` | No typed secret CRUD or synchronization namespace. Generic access remains subject to GitHub's secrecy/permission model. |
+| #43 | Rulesets | **Generic-only; planned** | No complete `gh` family mapping | No typed ruleset API or strongly typed ruleset builders. |
+| #44 | Codespaces | **Generic-only; planned** | `gh codespace` | No typed Codespaces namespace. |
+| #45 | Notifications | **Generic-only; planned** | `gh notifications` | No typed notification inbox/subscription namespace. |
+| #46 | Labels | **Built-in — 5 operations** | `gh api` | Repository label resource list/get/create/update/delete; issue label assignment is in Issues. |
+| #52 | Milestones | **Generic-only; planned** | No one-to-one command | Issues can reference milestone numbers, but no typed milestone CRUD/list namespace exists. |
+| #53 | Webhooks | **Generic-only; planned** | `gh api` | No typed repository/organization webhook lifecycle or delivery management. |
+| #54 | Deployments | **Generic-only; planned** | `gh api` | Actions has selected pending-deployment review operations; no general deployment/status namespace. |
+| #55 | Environments and branch policies | **Generic-only; planned** | `gh api` | No typed environment protection-rule or branch-policy namespace. |
+| #56 | Checks API | **Built-in — 12 operations** | `gh api` | Check runs/suites, annotations, rerequests and automatic-trigger preferences. Write operations are GitHub App restricted. |
+| #57 | Commit statuses | **Built-in — 3 operations** | `gh api` | Legacy combined status, status history and status creation; separate from Checks. |
+| #58 | GitHub Packages metadata | **Generic-only; planned** | `gh api` | Package publishing/release automation is not typed GitHub Packages metadata coverage. |
+| #59 | Artifact Attestations metadata and bundle access | **Generic-only; planned** | `gh attestation` (not parity) | No typed attestation metadata/bundle access or trust-verification implementation. |
+
+### Additional roadmap gaps
+
+These are not implemented by the current typed registry and remain separate follow-up work:
+
+| Issue | Area | Status |
+|---:|---|---|
+| #2 | Dependabot alert records | Planned; no typed alert namespace |
+| #3 | Code Scanning alerts/autofix | Planned; no typed code-scanning namespace |
+| #4 | Secret Scanning alerts, locations and bypass requests | Planned; no typed secret-scanning namespace |
+| #5 | Repository/organization security configuration | Planned; current repository operations expose only limited vulnerability-alert and automated-security-fix state/toggles |
+| #6 | Remaining Projects V2 operations | Planned; core Projects V2 support is partial |
+| #7 | Enterprise and organization/repository administration | Planned; no typed enterprise/admin namespace |
+| #8 | Actions secret synchronization | Planned; Actions secrets are not typed |
+| #9 | Strongly typed ruleset builders | Planned; no typed rulesets domain |
+| #10 | Attestation signature and trust verification | Planned; no verification implementation |
+| #11 | Public Copilot and agent-task API audit | Audit required; implement only verified public APIs |
+| #12 | `gh status` aggregation and remaining remote CLI parity | Planned; current domains do not provide full status aggregation |
+| #13 | Full `gh`, REST, GraphQL and Enterprise coverage audit | Planned; the current package must not be described as complete |
+
+### Meaning of status labels
+
+- **Built-in** means an operation is registered in the current package, exposed through the composed client and included in the MCP catalog. It does not imply the supplied token has permission or that every GitHub host/version supports it.
+- **Generic-only** means a caller can attempt the endpoint/query through the generic REST or GraphQL client when that API is public and supported by the configured GitHub host; there is no corresponding typed domain method.
+- **Planned** means the rebuild roadmap tracks dedicated typed work that has not been implemented here.
+- **Excluded** means deliberately outside the package boundary, rather than a missing public API method.
+
+The closest `gh` family column is an orientation aid only. It does not promise CLI flag parity, identical output, shell behavior, local Git operations, interactive login, or private/undocumented CLI endpoints. Use `gh api` only for public GitHub API capabilities, not for private `gh` implementation details.
+
+## Typed operation to GitHub API mapping
+
+The tables below map the operation groups listed in the domain sections to their REST endpoint families or named GraphQL operations. When a row groups operation names, each name in the group uses the indicated surface; helper functions only construct/encode the path and do not change the route family. REST paths are relative to the configured REST base URL.
+
+| Typed operation group | GitHub API method / endpoint or GraphQL operation |
+|---|---|
+| `github_issue_get/list/create/update/close/reopen/delete` | REST `GET/POST /repos/{owner}/{repo}/issues`, `GET/PATCH/DELETE /repos/{owner}/{repo}/issues/{issue_number}`; `delete` completes with GraphQL `DeleteIssue` |
+| `github_issue_list_comments/create_comment/update_comment/delete_comment` | REST `GET/POST /repos/{owner}/{repo}/issues/{issue_number}/comments`, `PATCH/DELETE /repos/{owner}/{repo}/issues/comments/{comment_id}` |
+| `github_issue_list_labels/add_labels/replace_labels/remove_label/remove_all_labels` | REST `GET/POST/PUT/DELETE /repos/{owner}/{repo}/issues/{issue_number}/labels[/{name}]` |
+| `github_issue_list_available_assignees/add_assignees/remove_assignees` | REST `GET /repos/{owner}/{repo}/assignees`, `POST/DELETE /repos/{owner}/{repo}/issues/{issue_number}/assignees` |
+| `github_issue_lock/unlock`, reactions | REST `PUT/DELETE /repos/{owner}/{repo}/issues/{issue_number}/lock`, `GET/POST /issues/{issue_number}/reactions`, `DELETE /issues/{issue_number}/reactions/{reaction_id}` |
+| `github_issue_transfer`, parent/sub-issue and dependency methods | REST `POST /issues/{issue_number}/transfer`, `GET /issues/{issue_number}/parent`, `GET/POST /issues/{issue_number}/sub_issues`, `DELETE /issues/{issue_number}/sub_issue`, `POST /issues/{issue_number}/sub_issues/priority`, `GET /issues/{issue_number}/dependencies/blocked_by`, `GET /issues/{issue_number}/dependencies/blocking`, `POST /issues/{issue_number}/dependencies/blocked_by`, and `DELETE /issues/{issue_number}/dependencies/blocked_by/{issue_id}` |
+| `github_issue_pin/unpin`, `github_issue_set_issue_type` | GraphQL mutations `PinIssue`, `UnpinIssue`, `UpdateIssueIssueType`; issue-type discovery uses REST `GET /repos/{owner}/{repo}/issue-types` and `GET /user/issue-types` |
+| `github_pull_request_get/list/create/update/close/reopen/merge` | REST `/repos/{owner}/{repo}/pulls[/{pull_number}]` and `/pulls/{pull_number}/merge` |
+| `github_pull_request_list_files/list_commits/list_reviews/create_review/request_reviewers/remove_reviewers` | REST `/pulls/{pull_number}/files`, `/commits`, `/reviews`, and `/requested_reviewers` |
+| `github_pull_request_get_diff/get_patch` | REST raw response for `GET /pulls/{pull_number}` with the appropriate diff/patch Accept header; body is returned as a raw `Response` |
+| `github_pull_request_mark_ready/convert_to_draft/revert/enable_auto_merge/disable_auto_merge` | GraphQL mutations `MarkPullRequestReadyForReview`, `ConvertPullRequestToDraft`, `RevertPullRequest`, `EnablePullRequestAutoMerge`, `DisablePullRequestAutoMerge` |
+| `github_pull_request_update_branch` | REST `PUT /repos/{owner}/{repo}/pulls/{pull_number}/update-branch` |
+| PR head check/status methods | REST `GET /repos/{owner}/{repo}/pulls/{pull_number}` to resolve the head SHA, then `GET /commits/{sha}/check-runs`, `/status`, or `/check-suites`; merge metadata and status rollup use GraphQL `PullRequestMergeMetadata` and `PullRequestStatusCheckRollup` |
+| `github_repository_get/create/update/delete/fork/rename/archive/unarchive/sync_fork` | REST `/repos/{owner}/{repo}`, `POST /user/repos` or `/orgs/{org}/repos`, `POST /forks`, `POST /merge-upstream` |
+| repository branches/tags/commits/comparison | REST `GET /branches[/{branch}]`, `GET /tags`, `GET /commits[/{ref}]`, `GET /compare/{base}...{head}` |
+| repository refs and content | REST `POST/PATCH/DELETE /git/refs[/{ref}]`, `GET/PUT/DELETE /contents/{path}` |
+| repository topics, collaborators, deploy keys, autolinks, languages and contributors | REST `/topics`, `/collaborators[/{username}]`, `/keys[/{key_id}]`, `/autolinks[/{autolink_id}]`, `/languages`, `/contributors` |
+| repository branch protection and limited security state | REST `GET/PUT/DELETE /branches/{branch}/protection`, `GET/PUT/DELETE /vulnerability-alerts`, `GET/PUT/DELETE /automated-security-fixes` |
+| `github_review_*` comments and reactions | REST `/pulls/{pull_number}/comments`, `/pulls/comments/{comment_id}`, and `/pulls/comments/{comment_id}/reactions[/{reaction_id}]` |
+| review dismissal, threads and thread comments | GraphQL `DismissPullRequestReview`, `PullRequestReviewThreads`, `ResolveReviewThread`, `UnresolveReviewThread`, `PullRequestReviewThreadComments`; comment reactions use REST pull-request-comment reaction routes |
+| `github_search_repositories/code/issues/pull_requests/commits/users` | REST `GET /search/repositories`, `/search/code`, `/search/issues` (for issues and pull requests), `/search/commits`, `/search/users` |
+| `github_label_list/get/create/update/delete` | REST `GET/POST /repos/{owner}/{repo}/labels` and `GET/PATCH/DELETE /repos/{owner}/{repo}/labels/{name}` |
+| `github_check_run_*` | REST `/commits/{ref}/check-runs`, `/check-runs/{check_run_id}`, `/check-runs/{check_run_id}/annotations`, `/check-runs/{check_run_id}/rerequest` |
+| `github_check_suite_*` | REST `/commits/{ref}/check-suites`, `/check-suites/{check_suite_id}`, `/check-suites/{check_suite_id}/check-runs`, `/check-suites/{check_suite_id}/rerequest`, `/check-suites/preferences` |
+| `github_commit_status_get_combined/list/create` | REST `GET /commits/{ref}/status`, `GET /commits/{ref}/statuses`, `POST /statuses/{sha}` |
+| `github_actions_*` workflow operations | REST `/actions/workflows[/{workflow_id}]`, workflow `/dispatches`, `/enable`, and `/disable` |
+| `github_actions_*` run operations | REST `/actions/runs[/{run_id}]`, `/cancel`, `/rerun`, `/rerun-failed-jobs`, `/force-cancel`, `/approve`, `/approvals`, and `/pending_deployments` |
+| `github_actions_*` job and attempt operations | REST `/actions/runs/{run_id}/jobs`, `/actions/jobs/{job_id}`, `/rerun`, and `/actions/runs/{run_id}/attempts/{attempt_number}[/jobs|/logs]` |
+| `github_actions_*` artifact/log operations | REST `/actions/artifacts[/{artifact_id}/zip]`, `/actions/runs/{run_id}/artifacts`, `/actions/runs/{run_id}/logs`, `/actions/jobs/{job_id}/logs` |
+| `github_discussion_*` | GraphQL operations `DiscussionCategories`, `RepositoryDiscussions`, `RepositoryDiscussion`, `CreateDiscussion`, `UpdateDiscussion`, `DiscussionComments`, `AddDiscussionComment`, `MarkDiscussionCommentAsAnswer`, `UnmarkDiscussionCommentAsAnswer`, `DiscussionReactions`, `AddReaction`, `UpdateDiscussionComment`, `DeleteDiscussionComment`, `RemoveReaction` |
+| `github_project_*` | GraphQL operations `OwnerProjects`, `OwnerProject`, `OwnerNodeId`, `CreateProjectV2`, `CopyProjectV2`, `UpdateProjectV2`, `CloseProjectV2`, `DeleteProjectV2`, `ProjectFields`, `CreateProjectV2Field`, `UpdateProjectV2Field`, `DeleteProjectV2Field`, `ProjectItems`, `AddProjectV2Item`, `UpdateProjectV2ItemFieldValue`, `UpdateProjectV2ItemPosition`, `ArchiveProjectV2Item`, `UnarchiveProjectV2Item`, `DeleteProjectV2Item`, `AddProjectV2DraftIssue`, `LinkProjectV2ToRepository`, `UnlinkProjectV2FromRepository`, `MarkProjectV2AsTemplate`, `UnmarkProjectV2AsTemplate` |
+
+### Permission and host limitations
+
+The package does not infer a user's GitHub permissions or guarantee that an operation is available to every token. Required permissions depend on the exact GitHub endpoint and target resource.
+
+| Domain/API family | Permission and host notes |
+|---|---|
+| Issues, Pull requests, Repositories, Reviews, Labels | GitHub enforces repository/resource access and the endpoint-specific fine-grained token permissions. Reads and writes may require different access. A successful type/schema validation does not imply authorization. |
+| Actions | Read methods require repository access and typically `Actions: read`; workflow/run/job writes require `Actions: write`. Pending deployment review additionally requires the caller to be an eligible required reviewer and `Deployments: write`. |
+| Checks | Reads require repository access and typically `Checks: read`. Checks API writes are restricted by GitHub to GitHub Apps with `Checks: write`; OAuth Apps and authenticated user tokens cannot create/update/rerequest checks. |
+| Commit statuses | Reads require repository pull access (public status can be read anonymously); writes require push access and `Commit statuses: write`. OAuth Apps can use the `repo:status` scope for targeted access. |
+| Discussions and Projects V2 | GraphQL schema and feature availability depend on the target repository/organization/user, its settings, and the token's access. Unsupported fields/mutations remain GitHub GraphQL errors. |
+| Generic REST/GraphQL | The generic clients do not create new API permissions or bypass endpoint restrictions. The configured host, credential, GitHub plan, API version, and public API support determine the result. |
+
+For Enterprise, all primary endpoints must be configured explicitly. This project tests the client using mocked Fetch and does not maintain a host-version compatibility matrix. Verify GHES version/API availability and organization policy separately. GitHub.com behavior must not be generalized to every Enterprise installation.
+
+## Deliberate exclusions
+
+- **Classic Projects**: retired API surface; Projects V2 is the supported project domain.
+- Local Git operations, local repository inspection, shell completion, interactive CLI login, local credential storage, and private/undocumented `gh` services.
+- Any API not available on the configured GitHub host or not exposed as a supported public endpoint.
+- Unimplemented typed domains and roadmap gaps listed above. Generic access does not change their typed status.
+
 
 ## Domain coverage
 

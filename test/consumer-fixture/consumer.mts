@@ -66,6 +66,21 @@ const issue: GitHubIssue = await github.issues.get({
 assert.equal(issue.number, 42);
 assert.equal(issue.title, "Consumer fixture issue");
 
+
+// The README quick-start flow is also executed against the installed package.
+// This uses a fixture token and mocked Fetch; no GitHub credential is required.
+const quickStartClient = createGitHubClient({
+  token: "fixture-static-token",
+  fetch: mockFetch,
+  retry: false,
+});
+const quickStartIssue = await quickStartClient.issues.get({
+  owner: "fixture-owner",
+  repo: "fixture-repo",
+  issueNumber: 42,
+});
+assert.equal(quickStartIssue.number, 42);
+
 const restRequest: GitHubRestRequest = { path: "/user" };
 const restResult = await github.rest.request<{ login: string }>(restRequest);
 assert.equal(restResult.data?.login, "fixture-user");
