@@ -131,3 +131,67 @@ All request paths are relative to the configured REST base path and must start w
 All network calls use the injected Fetch implementation, consumer token source, and request `AbortSignal`. A single timeout budget covers credential resolution, network attempts, and retry backoff. Caller cancellation is propagated through the same phases. The caller owns consumption of a raw REST response body after `requestRaw` returns.
 
 Errors expose request IDs and rate-limit metadata when GitHub supplies them. HTTP messages, validation details, GraphQL error messages/extensions, and transport URLs are normalized to prevent configured credentials, sensitive request header/variable values, and signed URL query strings from leaking through errors.
+
+## Operation registry
+
+The operation registry is the canonical execution and metadata layer for direct operations and future adapters. It is intentionally independent of the composed client factory: provide the REST and GraphQL clients already configured by the consumer.
+
+```ts
+import {
+  GitHubOperationRegistry,
+  type GitHubOperationDefinition,
+} from "@aliaksandrzh/azh-gh";
+
+interface RepositoryInput {
+  readonly owner: string;
+  readonly repo: string;
+}
+
+const operations = new GitHubOperationRegistry({
+  github: { rest, graphql },
+});
+
+const getRepository: GitHubOperationDefinition<
+  RepositoryInput,
+  { id: number; full_name: string }
+> = {
+  name: "github_repository_get",
+  domain: "repository",
+  action: "get",
+  description: "Get a repository by owner and name.",
+  access: "read",
+  inputSchema: {
+    type: "object",
+    properties: {
+      owner: { type: "string", minLength: 1 },
+      repo: { type: "string", minLength: 1 },
+    },
+    required: ["owner", "repo"],
+    additionalProperties: false,
+  },
+  execute: async (input, context) => {
+    const response = await context.github.rest.request<{ id: number; full_name: string }>({
+      path: `/repos/${input.owner}/${input.repo}`,
+      signal: context.signal,
+    });
+    if (response.data === undefined) throw new Error("GitHub returned no repository data");
+    return response.data;
+  },
+};
+
+operations.register(getRepository);
+
+const descriptors = operations.list();
+const repository = await operations.invoke<{ id: number; full_name: string }>(
+  "github_repository_get",
+  { owner: "octo-org", repo: "octo-repo" },
+);
+```
+
+Definitions contain a stable `name`, `domain`, `action`, `description`, access classification (`read`, `write`, or `destructive`), an object `inputSchema`, an optional `outputSchema`, and an `execute` handler. `registerMany` composes definitions from separate domain modules atomically. Duplicate names and invalid definitions are rejected with typed errors.
+
+`list()` and `get()` return frozen descriptor snapshots. Nested schemas are cloned when registered and deeply frozen; executable handlers remain private to the registry and are never included in descriptor metadata. Access classifications are metadata for consumers and adapters; the registry does not decide whether a caller is authorized to perform an operation.
+
+Before a handler runs, `invoke()` clones and validates a plain JSON object against its input schema. Unsupported JavaScript values such as `undefined`, non-finite numbers, `BigInt`, functions, symbols, dates, accessors, sparse arrays, and cyclic references are rejected. Invalid input, unknown operations, duplicate operations, and invalid definitions have distinct error classes. Both synchronous and asynchronous handlers are supported; the invocation API always returns a promise.
+
+The supported JSON Schema subset is `type` (including type unions), `enum`, `properties`, `required`, `additionalProperties`, `items`, `nullable`, `minLength`, `maxLength`, `minimum`, `maximum`, `minItems`, and `maxItems`. This is not a full JSON Schema implementation; unsupported keywords and malformed schema definitions are rejected during registration. An optional output schema is retained as immutable metadata and is not currently used to validate handler results.
