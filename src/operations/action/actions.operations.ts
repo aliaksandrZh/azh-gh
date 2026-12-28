@@ -18,6 +18,7 @@ import type {
   GitHubActionsRepositoryCoordinates,
   GitHubActionsWorkflowIdentity,
   GitHubActionsRunIdentity,
+  GitHubActionsJobIdentity,
   GitHubActionsRunAttemptIdentity,
   GitHubActionsRunGetInput,
   GitHubActionsRunRerunInput,
