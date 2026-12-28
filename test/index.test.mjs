@@ -8,5 +8,8 @@ describe("package root export", () => {
     expect(typeof entry).toBe("object");
     expect(typeof entry.createGitHubRestClient).toBe("function");
     expect(typeof entry.createGitHubGraphQLClient).toBe("function");
+    expect(typeof entry.GitHubApiValidationError).toBe("function");
+    expect(typeof entry.GitHubGraphQLError).toBe("function");
+    expect(typeof entry.GitHubRateLimitError).toBe("function");
   });
 });

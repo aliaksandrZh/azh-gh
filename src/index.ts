@@ -1,6 +1,9 @@
 export {
   GitHubConfigurationError,
   GitHubCredentialError,
+  GitHubApiValidationError,
+  GitHubGraphQLError,
+  GitHubRateLimitError,
 } from "./client/github-errors.ts";
 
 export type {
