@@ -8,6 +8,7 @@ This document tracks typed operations implemented by this package. Generic REST 
 | --- | ---: | --- |
 | Issues | 39 | Issue lifecycle, comments, labels/assignees, locks, reactions, transfer, pinning, milestone references, sub-issues, blocking relationships, and issue types |
 | Pull requests | 26 | Pull request lifecycle/merge, files/commits/diff/patch, reviews/reviewers, draft/ready, branch update, revert, auto-merge, and head checks/status |
+| Repositories | 46 | Repository lifecycle, branches/refs/tags/commits, contents, topics, collaborators, deploy keys, autolinks, statistics, branch protection, and security-feature state |
 
 ## Issues
 
@@ -57,3 +58,33 @@ All 26 operations are registered in the canonical operation registry and are ava
 | `github_pull_request_get_merge_metadata`, `github_pull_request_list_status_check_rollup_contexts` | Read | GraphQL merge metadata and paginated status rollup contexts |
 
 The namespace uses the configured REST and GraphQL clients and the shared operation registry. REST collection methods use bounded pagination. Inline review threads, comments, reactions, and thread resolution are deliberately excluded and belong to the separate Reviews domain (#30).
+
+
+## Repositories
+
+All 46 operations are registered in the canonical operation registry and are available through `github.repositories` and `github.operations`.
+
+| Operation names | Access | Coverage |
+|---|---|---|
+| `github_repository_get`, `github_repository_list_for_authenticated_user`, `github_repository_search` | Read | Repository lookup, authenticated-user listing, and repository search |
+| `github_repository_create`, `github_repository_update`, `github_repository_rename`, `github_repository_fork`, `github_repository_archive`, `github_repository_unarchive`, `github_repository_sync_fork` | Write | Repository creation, settings, rename, fork, archive state, and fork synchronization |
+| `github_repository_delete` | Destructive | Permanent repository deletion |
+| `github_repository_list_branches`, `github_repository_get_branch`, `github_repository_list_tags`, `github_repository_list_commits`, `github_repository_get_commit`, `github_repository_compare` | Read | Branches, tags, commits, and comparisons |
+| `github_repository_create_branch`, `github_repository_create_ref`, `github_repository_update_ref` | Write | Branch and Git ref creation or update |
+| `github_repository_delete_ref` | Destructive | Git ref deletion |
+| `github_repository_get_content` | Read | File and directory contents |
+| `github_repository_create_or_update_file` | Write | Repository file creation and update |
+| `github_repository_delete_file` | Destructive | Repository file deletion |
+| `github_repository_get_topics` | Read | Repository topic lookup |
+| `github_repository_replace_topics` | Write | Replace repository topics |
+| `github_repository_list_collaborators`, `github_repository_list_deploy_keys`, `github_repository_list_autolinks`, `github_repository_get_languages`, `github_repository_list_contributors` | Read | Collaborators, deploy keys, autolinks, languages, and contributors |
+| `github_repository_add_collaborator`, `github_repository_add_deploy_key`, `github_repository_create_autolink` | Write | Collaborator, deploy-key, and autolink additions |
+| `github_repository_remove_collaborator`, `github_repository_delete_deploy_key`, `github_repository_delete_autolink` | Destructive | Collaborator, deploy-key, and autolink removal |
+| `github_repository_get_branch_protection` | Read | Branch protection lookup |
+| `github_repository_update_branch_protection` | Write | Branch protection replacement |
+| `github_repository_delete_branch_protection` | Destructive | Remove branch protection |
+| `github_repository_are_vulnerability_alerts_enabled`, `github_repository_are_automated_security_fixes_enabled` | Read | Vulnerability-alert and Dependabot security-fix state |
+| `github_repository_enable_vulnerability_alerts`, `github_repository_enable_automated_security_fixes` | Write | Enable repository security features |
+| `github_repository_disable_vulnerability_alerts`, `github_repository_disable_automated_security_fixes` | Destructive | Disable repository security features |
+
+REST collection methods use bounded Link-header pagination. Repository rulesets remain in the separate Rulesets domain. Dependabot alert records and broader security configuration are excluded from this baseline namespace and remain tracked by their dedicated follow-up issues.

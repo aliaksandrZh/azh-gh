@@ -99,3 +99,55 @@ The namespace covers pull request lifecycle and merge, files/commits/diff/patch,
 Inline review threads, inline review comments/reactions, and review-thread resolution belong to the separate `reviews` domain. Pull request review submission here is limited to the overall review event and summary body.
 
 Every method is also registered as a `github_pull_request_*` operation. The registry metadata identifies read, write, and destructive actions; caller authorization remains the consumer's responsibility. The package does not create credentials or perform live API requests in its unit tests.
+
+
+## GitHub repositories
+
+The `github.repositories` namespace exposes typed repository, branch, ref, contents, topic, collaborator, deploy-key, autolink, language, contributor, and repository-security operations through the same configured REST client and canonical operation registry.
+
+```ts
+const repository = await github.repositories.get({
+  owner: "octo-org",
+  repo: "octo-repo",
+});
+
+const branches = await github.repositories.listBranches({
+  owner: "octo-org",
+  repo: "octo-repo",
+  protected: true,
+});
+
+const comparison = await github.repositories.compare({
+  owner: "octo-org",
+  repo: "octo-repo",
+  base: "main",
+  head: "feature/my-change",
+});
+
+const content = await github.repositories.getContent({
+  owner: "octo-org",
+  repo: "octo-repo",
+  path: "docs/guide.md",
+  ref: "main",
+});
+
+await github.repositories.createOrUpdateFile({
+  owner: "octo-org",
+  repo: "octo-repo",
+  path: "docs/generated.md",
+  content: "# Generated documentation",
+  message: "Add generated documentation",
+});
+
+const protection = await github.repositories.getBranchProtection({
+  owner: "octo-org",
+  repo: "octo-repo",
+  branch: "main",
+});
+```
+
+The namespace includes repository lookup/list/create/update/delete/fork; rename, archive/unarchive, and fork synchronization; branch lookup/list/creation; commit lookup/list and comparison; Git ref create/update/delete; file and directory contents; repository topics; collaborator, deploy-key, and autolink management; languages and contributors; branch protection; vulnerability-alert state; and Dependabot security-fix state.
+
+Repository collection methods follow GitHub `Link` pagination with a bounded traversal of at most 10 pages and 1,000 items. Repository search preserves GitHub's search-result envelope and accepts explicit `page` and `per_page` values. Methods accept an optional final `AbortSignal`.
+
+Every method is registered as a `github_repository_*` operation and can be invoked through `github.operations`. Access metadata distinguishes reads, writes, and destructive operations; caller authorization remains the consumer's responsibility. Repository rulesets remain in the separate Rulesets domain. Dependabot alert records and broader repository/organization security configuration remain in their follow-up coverage issues.
