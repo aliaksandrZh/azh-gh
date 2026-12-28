@@ -132,6 +132,10 @@ Operation access annotations (`read`, `write`, `destructive`) describe impact; t
 
 Read [the security guide](docs/security.md) before exposing the client to another service or agent.
 
+## Publish a release
+
+Maintainers publish a package version by pushing a tag named `v<package.json version>` (for example `v0.0.1`), or by manually dispatching the Publish workflow with the exact `package.json` version. The workflow validates the version, runs the full CI checks and clean consumer fixture, then publishes to GitHub Packages using the repository `GITHUB_TOKEN` and `packages: write`. No PAT or committed `.npmrc` is used for publishing. See [the release guide](docs/releasing.md).
+
 ## Limitations
 
 Typed coverage is deliberately incomplete. Some domains are generic-only and additional gaps are tracked by the rebuild roadmap. GitHub.com and GitHub Enterprise support depends on the APIs and capabilities available on the configured host and the permissions of the supplied credential. The package does not claim complete REST/GraphQL or `gh` CLI parity. Classic Projects and local CLI behavior are excluded.
@@ -141,6 +145,7 @@ Typed coverage is deliberately incomplete. Some domains are generic-only and add
 - [Public API reference](docs/api.md)
 - [Exact typed and generic coverage matrix](docs/coverage.md)
 - [Security and deployment guide](docs/security.md)
+- [Maintainer release guide](docs/releasing.md)
 - [HTTP adapter reference](docs/http.md)
 - [MCP integration guide](docs/mcp.md)
 - [MCP tool catalog and argument index](docs/mcp-tools.md)
