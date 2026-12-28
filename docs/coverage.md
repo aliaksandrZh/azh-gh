@@ -7,6 +7,7 @@ This document tracks typed operations implemented by this package. Generic REST 
 | Domain | Typed operations | Coverage |
 | --- | ---: | --- |
 | Issues | 39 | Issue lifecycle, comments, labels/assignees, locks, reactions, transfer, pinning, milestone references, sub-issues, blocking relationships, and issue types |
+| Labels | 5 | Repository label list/get/create/update/delete with bounded pagination and input validation |
 | Pull requests | 26 | Pull request lifecycle/merge, files/commits/diff/patch, reviews/reviewers, draft/ready, branch update, revert, auto-merge, and head checks/status |
 | Reviews | 13 | Inline review comments, review dismissal, review threads, reactions, and nested thread comments |
 | Repositories | 46 | Repository lifecycle, branches/refs/tags/commits, contents, topics, collaborators, deploy keys, autolinks, statistics, branch protection, and security-feature state |
@@ -155,3 +156,15 @@ All 23 operations are registered in the canonical operation registry and are ava
 Classic Projects is retired and is not included. Projects V2 methods use the configured shared GraphQL client. List methods use bounded cursor pagination (up to 10 pages and 1,000 items) and return `items`, `pages`, `hasMore`, `truncated`, `nextCursor`, and partial GraphQL errors. Owner-scoped list/get/create methods support both organizations and users; `ownerType` defaults to `organization`.
 
 Project field schemas cover custom text, number, date, single-select, multi-select, and iteration fields. Item field updates support exactly one of text, number, date, single-select option ID, multi-select option IDs, or iteration ID. GitHub does not allow `updateProjectV2ItemFieldValue` to update issue-owned Assignees, Labels, Milestone, or Repository properties; those remain managed by their owning issue/repository APIs. Template mutations apply only to organization-owned projects. Remaining views, status updates, teams, and collaborators are excluded here and tracked by #6.
+
+## Labels
+
+All 5 operations are registered in the canonical operation registry and are available through `github.labels` and `github.operations`.
+
+| Operation | Access | API surface |
+| --- | --- | --- |
+| `github_label_list`, `github_label_get` | Read | Paginated repository label listing and lookup by current name |
+| `github_label_create`, `github_label_update` | Write | Label creation, rename, and color/description updates |
+| `github_label_delete` | Destructive | Repository label deletion |
+
+Label listing follows REST `Link` pagination with a bounded traversal of up to 10 pages and 1,000 labels. The first request defaults to 100 labels per page; callers may set `per_page` (1-100) and `page`. Label names must not be empty or whitespace-only, colors must be six-digit hexadecimal RGB values without a leading `#`, and descriptions are limited to 100 characters. Rename requests keep the current label name in the URL path and send the replacement name as `new_name`. Issue label assignment remains in the Issues domain.

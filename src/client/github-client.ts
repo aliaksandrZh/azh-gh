@@ -18,6 +18,7 @@ import { registerRepositoryOperations, type GitHubRepositoriesApi } from "../ope
 import { registerReviewOperations, type GitHubReviewsApi } from "../operations/review/review.operations.ts";
 import { registerDiscussionOperations, type GitHubDiscussionsApi } from "../operations/discussion/discussion.operations.ts";
 import { registerProjectOperations, type GitHubProjectsApi } from "../operations/project/project.operations.ts";
+import { registerLabelOperations, type GitHubLabelsApi } from "../operations/label/label.operations.ts";
 import { registerSearchOperations, type GitHubSearchApi } from "../operations/search/search.operations.ts";
 
 export interface GitHubClientEndpoints {
@@ -42,6 +43,7 @@ export interface GitHubClient {
   readonly search: GitHubSearchApi;
   readonly discussions: GitHubDiscussionsApi;
   readonly projects: GitHubProjectsApi;
+  readonly labels: GitHubLabelsApi;
   readonly endpoints: GitHubClientEndpoints;
 }
 
@@ -61,6 +63,7 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
   const search = registerSearchOperations(operations);
   const discussions = registerDiscussionOperations(operations);
   const projects = registerProjectOperations(operations);
+  const labels = registerLabelOperations(operations);
 
   return Object.freeze({
     rest,
@@ -73,6 +76,7 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
     search,
     discussions,
     projects,
+    labels,
     endpoints: createEndpointSnapshot(normalized),
   });
 }
