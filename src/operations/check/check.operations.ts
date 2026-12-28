@@ -11,6 +11,7 @@ import { repositoryPath } from "../github-paths.ts";
 import type {
   GitHubCheckAnnotation,
   GitHubCheckRun,
+  GitHubCheckRunIdentity,
   GitHubCheckRunAnnotationsInput,
   GitHubCheckRunCreateInput,
   GitHubCheckRunList,
@@ -115,7 +116,7 @@ const checkRunWritableStatusSchema = {
 };
 
 const checkConclusionSchema = {
-  type: "string" as const,
+  type: ["string", "null"] as const,
   enum: [
     "action_required",
     "cancelled",
@@ -125,8 +126,9 @@ const checkConclusionSchema = {
     "skipped",
     "timed_out",
     "startup_failure",
+    null,
   ],
-  description: "Final check conclusion. GitHub alone can set stale.",
+  description: "Final check conclusion. GitHub alone can set stale; null clears a conclusion before completion.",
 };
 
 const annotationInputSchema = {
@@ -410,7 +412,7 @@ const checkOperations = [
     access: "write",
     inputSchema: objectInput(checkRunIdentityProperties, ["owner", "repo", "checkRunId"]),
     execute: async (
-      input: GitHubCheckRunAnnotationsInput,
+      input: GitHubCheckRunIdentity,
       { github, signal },
     ): Promise<void> => {
       await github.rest.request({
@@ -608,13 +610,13 @@ function assertRunLifecycle(
   operationName: string,
   input: {
     readonly status?: string;
-    readonly conclusion?: string;
+    readonly conclusion?: string | null;
     readonly completed_at?: string;
   },
 ): void {
   if (
     (input.status === "completed" || input.completed_at !== undefined) &&
-    input.conclusion === undefined
+    input.conclusion == null
   ) {
     throw inputError(
       operationName,
