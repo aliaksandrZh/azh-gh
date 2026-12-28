@@ -53,3 +53,4 @@ export type {
 } from "./client/github-errors.ts";
 
 export { createGitHubRestClient } from "./client/rest-client.ts";
+export { createGitHubGraphQLClient } from "./client/graphql-client.ts";
