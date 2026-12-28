@@ -217,8 +217,7 @@ const viewer = await github.graphql.request({
   query: "query Viewer { viewer { login } }",
 });
 
-// Register domain operations on this same registry as domain modules become available.
-github.operations.registerMany(domainOperationDefinitions);
+// Domain modules can register their operations on this shared registry.
 
 // Normalized, read-only endpoint strings:
 console.log(github.endpoints.restBaseUrl);
