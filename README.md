@@ -310,3 +310,40 @@ const status = await github.commitStatuses.create({
 ```
 
 Reads require repository pull access; public repository statuses can be read anonymously. Fine-grained personal access tokens and GitHub App tokens require the repository `Commit statuses: read` permission. Creating statuses requires push access and `Commit statuses: write`. OAuth Apps can request the `repo:status` scope for targeted status access. Use `github.checks` for check runs and suites; it is a separate API.
+
+## GitHub Actions API
+
+The `github.actions` namespace covers workflow dispatch and configuration, workflow runs and jobs, run attempts, review approvals, pending deployments, artifacts, and run/job logs:
+
+```ts
+const workflows = await github.actions.listWorkflows({
+  owner: "octo-org",
+  repo: "octo-repo",
+  per_page: 100,
+});
+
+await github.actions.dispatchWorkflow({
+  owner: "octo-org",
+  repo: "octo-repo",
+  workflowId: "ci.yml",
+  ref: "main",
+  inputs: { environment: "staging" },
+});
+
+const runs = await github.actions.listRuns({
+  owner: "octo-org",
+  repo: "octo-repo",
+  workflowId: "ci.yml",
+  branch: "main",
+  per_page: 20,
+});
+
+const run = await github.actions.watchRun({
+  owner: "octo-org",
+  repo: "octo-repo",
+  runId: runs.workflow_runs[0]!.id,
+});
+```
+
+Read operations require repository access and fine-grained GitHub App/PAT credentials need `Actions: read`. Workflow/run/job writes require `Actions: write`. Reviewing pending deployments requires required-reviewer access and `Deployments: write`; GitHub requires a comment. Artifact and log downloads return a raw `Response`; consume or cancel its body. The shared download client does not forward GitHub credentials to external storage hosts. Actions secrets and variables are exposed separately.
+

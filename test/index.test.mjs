@@ -29,12 +29,15 @@ describe("package root export", () => {
     expect(typeof github.discussions.list).toBe("function");
     expect(typeof github.projects.list).toBe("function");
     expect(typeof github.labels.list).toBe("function");
+    expect(typeof github.actions.listWorkflows).toBe("function");
+    expect(typeof github.actions.watchRun).toBe("function");
     expect(typeof entry.registerLabelOperations).toBe("function");
     expect(typeof entry.registerProjectOperations).toBe("function");
     expect(typeof entry.GitHubProjectGraphQLError).toBe("function");
     expect(typeof entry.registerDiscussionOperations).toBe("function");
     expect(typeof entry.GitHubDiscussionGraphQLError).toBe("function");
     expect(typeof entry.registerSearchOperations).toBe("function");
+    expect(typeof entry.registerActionsOperations).toBe("function");
     expect(github.operations.list().filter(operation => operation.domain === "issue")).toHaveLength(39);
     expect(github.operations.list().filter(operation => operation.domain === "pull-request")).toHaveLength(26);
     expect(github.operations.list().filter(operation => operation.domain === "review")).toHaveLength(13);
@@ -43,5 +46,6 @@ describe("package root export", () => {
     expect(github.operations.list().filter(operation => operation.domain === "discussion")).toHaveLength(15);
     expect(github.operations.list().filter(operation => operation.domain === "project")).toHaveLength(23);
     expect(github.operations.list().filter(operation => operation.domain === "label")).toHaveLength(5);
+    expect(github.operations.list().filter(operation => operation.domain === "actions")).toHaveLength(28);
   });
 });

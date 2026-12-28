@@ -22,6 +22,8 @@ import { registerLabelOperations, type GitHubLabelsApi } from "../operations/lab
 import { registerSearchOperations, type GitHubSearchApi } from "../operations/search/search.operations.ts";
 import { registerChecksOperations, type GitHubChecksApi } from "../operations/check/check.operations.ts";
 import { registerCommitStatusesOperations, type GitHubCommitStatusesApi } from "../operations/status/status.operations.ts";
+import { registerActionsOperations } from "../operations/action/actions.operations.ts";
+import type { GitHubActionsApi } from "../operations/action/actions.types.ts";
 
 export interface GitHubClientEndpoints {
   readonly restBaseUrl: string;
@@ -48,6 +50,7 @@ export interface GitHubClient {
   readonly labels: GitHubLabelsApi;
   readonly checks: GitHubChecksApi;
   readonly commitStatuses: GitHubCommitStatusesApi;
+  readonly actions: GitHubActionsApi;
   readonly endpoints: GitHubClientEndpoints;
 }
 
@@ -70,6 +73,7 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
   const labels = registerLabelOperations(operations);
   const checks = registerChecksOperations(operations);
   const commitStatuses = registerCommitStatusesOperations(operations);
+  const actions = registerActionsOperations(operations);
 
   return Object.freeze({
     rest,
@@ -85,6 +89,7 @@ export function createGitHubClient(options: GitHubClientOptions): GitHubClient {
     labels,
     checks,
     commitStatuses,
+    actions,
     endpoints: createEndpointSnapshot(normalized),
   });
 }
