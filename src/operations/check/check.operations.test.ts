@@ -319,6 +319,16 @@ describe("GitHub Checks operations", () => {
     ).rejects.toBeInstanceOf(GitHubOperationInputError);
 
     await expect(
+      github.checks.runs.update({
+        owner: "octo-org",
+        repo: "octo-repo",
+        checkRunId: 21,
+        status: "completed",
+        conclusion: null,
+      }),
+    ).rejects.toBeInstanceOf(GitHubOperationInputError);
+
+    await expect(
       github.checks.runs.get({
         owner: "octo-org",
         repo: "octo-repo",
