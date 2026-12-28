@@ -181,7 +181,7 @@ describe("GitHub JSON Schema validation", () => {
     };
     const snapshot = snapshotGitHubJsonSchema(mutable);
 
-    mutable.properties.options.items.type = "boolean";
+    Object.assign(mutable.properties.options.items, { type: "boolean" });
     mutable.required.push("extra");
 
     expect(snapshot.properties?.options.items?.type).toBe("string");
