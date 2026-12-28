@@ -286,7 +286,7 @@ const querySchema = {
       type: "string" as const,
       enum: ["asc", "desc"],
     },
-    per_page: integerProperty("Number of repositories per page.", 1),
+    per_page: pageSizeProperty("Number of repositories per page."),
     page: integerProperty("Page number.", 1),
   },
   additionalProperties: false,

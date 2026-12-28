@@ -633,4 +633,15 @@ describe("GitHub repository operations", () => {
     await expect(github.repositories.get({ owner: "octo-org", repo: "octo-repo" }, controller.signal)).rejects.toMatchObject({ name: "GitHubAbortError" });
     expect(fetch).not.toHaveBeenCalled();
   });
+  it("validates the authenticated repository page size before requesting GitHub", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>();
+    const github = createGitHubClient({ ...options, fetch });
+
+    await expect(
+      github.repositories.listForAuthenticatedUser({ per_page: 101 }),
+    ).rejects.toBeInstanceOf(GitHubOperationInputError);
+
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
 });
