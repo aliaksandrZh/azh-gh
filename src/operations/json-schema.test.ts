@@ -88,7 +88,7 @@ describe("GitHub JSON Schema validation", () => {
     });
 
     expect(issues).toEqual([
-      { path: "$.headers.if-none-match", message: "Expected string, received number" },
+      { path: '$.headers["if-none-match"]', message: "Expected string, received number" },
     ]);
   });
 
