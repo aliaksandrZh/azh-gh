@@ -11,7 +11,8 @@ This document tracks typed operations implemented by this package. Generic REST 
 | Reviews | 13 | Inline review comments, review dismissal, review threads, reactions, and nested thread comments |
 | Repositories | 46 | Repository lifecycle, branches/refs/tags/commits, contents, topics, collaborators, deploy keys, autolinks, statistics, branch protection, and security-feature state |
 | Search | 6 | Repository, code, issue, pull-request, commit, and user search |
-| Discussions | 15 | Discussion categories, discussions, comments/replies, accepted answers, and reactions |\n| Projects V2 | 23 | Organization/user projects, fields, items, field values, repository links, and templates |
+| Discussions | 15 | Discussion categories, discussions, comments/replies, accepted answers, and reactions |
+| Projects V2 | 23 | Organization/user projects, fields, items, field values, repository links, and templates |
 
 ## Issues
 

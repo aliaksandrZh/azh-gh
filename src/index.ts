@@ -320,6 +320,7 @@ export type {
   GitHubProjectItemPositionInput,
   GitHubProjectV2SingleSelectFieldOptionInput,
   GitHubProjectV2Iteration,
+  GitHubProjectV2IterationInput,
   GitHubProjectV2IterationFieldConfigurationInput,
   GitHubProjectFieldCreateInput,
   GitHubProjectFieldIdentity,

@@ -33,13 +33,6 @@ import type {
   GitHubProjectV2,
   GitHubProjectV2FieldConfiguration,
   GitHubProjectV2Item,
-  GitHubProjectV2IterationFieldConfigurationInput,
-  GitHubProjectV2SingleSelectFieldOptionInput,
-  GitHubProjectV2Field,
-  GitHubProjectV2SingleSelectField,
-  GitHubProjectV2MultiSelectField,
-  GitHubProjectV2IterationField,
-  GitHubProjectV2Iteration,
   GitHubProjectOwnerType,
   GitHubProjectsPaginationResult,
 } from "./project.types.ts";
