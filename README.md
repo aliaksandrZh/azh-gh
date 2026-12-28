@@ -90,7 +90,7 @@ Endpoints must be absolute HTTPS URLs without embedded credentials, query string
 - `retry`: defaults to two retries, a 250 ms base delay, a 5,000 ms maximum delay, and status codes 408, 429, 500, 502, 503, and 504. Set it to `false` to disable retries. REST retries only `GET` and `HEAD`; GraphQL retries only one explicitly declared read-only `query` operation. Mutations, other REST methods, and ambiguous GraphQL documents are never replayed automatically. Retries are bounded by `maxRetries`; ordinary failures use capped exponential backoff. Primary rate limits wait until their reset time, while secondary rate limits honor `Retry-After` or wait at least one minute when GitHub identifies the secondary limit.
 - `downloadHosts`: exact hostnames or DNS suffixes (prefixed with `.`) allowed for external download redirects. Defaults include `objects.githubusercontent.com`, `release-assets.githubusercontent.com`, `.blob.core.windows.net`, and `.s3.amazonaws.com`.
 
-The public request, response, pagination, REST client, and GraphQL client contracts are exported from the package root. The REST and GraphQL transports, followed by the composed `createGitHubClient` factory, are delivered in the subsequent implementation blocks; this package version does not yet expose a client factory.
+The public request, response, pagination, REST client, GraphQL client, and composed client factory contracts are exported from the package root.
 
 ## Security boundary
 
@@ -195,3 +195,33 @@ Definitions contain a stable `name`, `domain`, `action`, `description`, access c
 Before a handler runs, `invoke()` clones and validates a plain JSON object against its input schema. Unsupported JavaScript values such as `undefined`, non-finite numbers, `BigInt`, functions, symbols, dates, accessors, sparse arrays, and cyclic references are rejected. Invalid input, unknown operations, duplicate operations, and invalid definitions have distinct error classes. Both synchronous and asynchronous handlers are supported; the invocation API always returns a promise.
 
 The supported JSON Schema subset is `type` (including type unions), `enum`, `properties`, `required`, `additionalProperties`, `items`, `nullable`, `minLength`, `maxLength`, `minimum`, `maximum`, `minItems`, and `maxItems`. This is not a full JSON Schema implementation; unsupported keywords and malformed schema definitions are rejected during registration. An optional output schema is retained as immutable metadata and is not currently used to validate handler results.
+
+
+## Composed GitHub client
+
+Use `createGitHubClient` to construct both API clients and the shared operation registry from one validated configuration:
+
+```ts
+import { createGitHubClient } from "@aliaksandrzh/azh-gh";
+
+const github = createGitHubClient({
+  tokenProvider: ({ api, host, signal }) =>
+    tokenService.getToken({ api, host, signal }),
+});
+
+const repository = await github.rest.request({
+  path: "/repos/octo-org/octo-repo",
+});
+
+const viewer = await github.graphql.request({
+  query: "query Viewer { viewer { login } }",
+});
+
+// Register domain operations on this same registry as domain modules become available.
+github.operations.registerMany(domainOperationDefinitions);
+
+// Normalized, read-only endpoint strings:
+console.log(github.endpoints.restBaseUrl);
+```
+
+The factory validates the configuration once and shares the normalized configuration, Fetch implementation, and credential source between REST and GraphQL. The returned `operations` registry is the canonical registry used by subsequent domain modules and adapters. The `endpoints` snapshot contains normalized REST, GraphQL, web, and upload endpoint strings. The factory does not discover credentials, retain token state, or start HTTP/MCP servers.
