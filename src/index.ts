@@ -428,3 +428,14 @@ export type {
   GitHubActionsRunApproval,
   GitHubActionsPendingDeployment,
 } from "./operations/action/actions.types.ts";
+
+export { createGitHubMcpTools, registerGitHubMcpTools } from "./mcp/github-mcp-tools.ts";
+export type {
+  GitHubMcpContent,
+  GitHubMcpToolAnnotations,
+  GitHubMcpToolDefinition,
+  GitHubMcpToolRegistrar,
+  GitHubMcpToolResult,
+  GitHubMcpTools,
+  GitHubMcpToolsOptions,
+} from "./mcp/github-mcp-tools.ts";
