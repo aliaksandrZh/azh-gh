@@ -1,5 +1,192 @@
 # Public API reference
 
+This document describes the package-root exports in the built `@aliaksandrzh/azh-gh` artifact. Domain operation inventories and API endpoint mappings are in [coverage.md](coverage.md); the package root is the supported import boundary.
+
+## Runtime requirements and imports
+
+The package is ESM and requires Node.js 26 or newer. Import from `@aliaksandrzh/azh-gh`; internal `src/*` paths are not part of the export map.
+
+```ts
+import {
+  createGitHubClient,
+  createGitHubRestClient,
+  createGitHubGraphQLClient,
+  createGitHubHttpHandler,
+  createGitHubMcpTools,
+  registerGitHubMcpTools,
+  GitHubOperationRegistry,
+} from "@aliaksandrzh/azh-gh";
+
+import type {
+  GitHubClient,
+  GitHubClientOptions,
+  GitHubTokenProvider,
+  GitHubRestRequest,
+  GitHubGraphQLRequest,
+  GitHubPaginationResult,
+} from "@aliaksandrzh/azh-gh";
+```
+
+## Composed client contract
+
+`createGitHubClient(options)` validates one `GitHubClientOptions` object and returns a `GitHubClient` containing:
+
+| Property | Contract |
+|---|---|
+| `rest` | Configured `GitHubRestClient` |
+| `graphql` | Configured `GitHubGraphQLClient` |
+| `operations` | Canonical `GitHubOperationRegistry` |
+| `repositories`, `issues`, `pullRequests`, `reviews`, `search`, `actions`, `discussions`, `projects`, `labels`, `checks`, `commitStatuses` | Typed domain APIs |
+| `endpoints` | Read-only normalized REST, GraphQL, web, and upload endpoint strings |
+
+Standalone `createGitHubRestClient(options)` and `createGitHubGraphQLClient(options)` create one API client without the domain registry. They accept the same credential, endpoint, timeout, Fetch, and retry options.
+
+## Configuration types and defaults
+
+The package exports `GitHubClientOptions`, `GitHubClientBaseOptions`, `GitHubEndpoints`, `GitHubApiKind`, `GitHubTokenProvider`, `GitHubTokenProviderContext`, and `GitHubRetryOptions`.
+
+`GitHubClientOptions` requires exactly one of:
+
+- `token: string` — static consumer-supplied token;
+- `tokenProvider: (context) => string | Promise<string>` — credential source invoked for REST or GraphQL requests. The context contains `api`, configured `host`, and an optional `AbortSignal`.
+
+These fields are mutually exclusive. The library does not read environment variables or discover machine credentials.
+
+| Option | Default / behavior |
+|---|---|
+| `endpoints` | GitHub.com REST `https://api.github.com`, GraphQL `https://api.github.com/graphql`, web `https://github.com`, upload `https://uploads.github.com` |
+| `apiVersion` | `2022-11-28` |
+| `userAgent` | `azh-gh` |
+| `fetch` | `globalThis.fetch` |
+| `timeoutMs` | `30_000` |
+| `retry` | 2 retries, 250 ms base delay, 5,000 ms maximum delay, statuses 408/429/500/502/503/504 |
+| `downloadHosts` | `objects.githubusercontent.com`, `release-assets.githubusercontent.com`, `.blob.core.windows.net`, `.s3.amazonaws.com` |
+
+For GitHub Enterprise Server, supply `restBaseUrl`, `graphqlUrl`, and `webBaseUrl`; `uploadBaseUrl` is optional and defaults to the REST base. Endpoints must be absolute HTTPS URLs without embedded credentials, query strings, or fragments. HTTP is allowed only for loopback hosts used in local tests.
+
+## REST contract
+
+Public request and response types include `GitHubRestRequest`, `GitHubRestResponse<T>`, `GitHubHttpMethod`, `GitHubQuery`, `GitHubQueryValue`, `GitHubRequestBody`, `GitHubResponseMetadata`, `GitHubRateLimit`, and `GitHubRestUploadRequest`.
+
+- `request<T>(request)` parses a JSON API response and returns `api`, `status`, `headers`, `requestId`, `rateLimit`, and optional `data`.
+- `requestRaw(request)` returns the unconsumed Fetch `Response`. The caller must consume or cancel its body.
+- `upload<T>(request)` sends binary content to the configured upload endpoint; provide API-relative `path`, `contentType`, and binary `body`.
+- `download(request)` handles GitHub API download redirects and applies external-host policy.
+- `downloadUrl({ url, signal })` requests an external URL without sending GitHub credentials.
+- `paginate<TPage, TItem>(request, options)` follows REST `Link` `rel="next"` URLs using an optional `getItems` extractor.
+
+REST paths must begin with `/` and are relative to the configured API base path. Absolute URLs, traversal, encoded separators, and control characters are rejected. Query values may be strings, numbers, booleans, arrays of those primitives, or `URLSearchParams`. Object/array bodies are JSON-serialized; binary, `FormData`, `URLSearchParams`, and stream bodies are passed to Fetch. Protected headers (including Authorization, Host, User-Agent, Content-Length, proxy authorization, and GitHub API version) cannot be overridden.
+
+### REST request example
+
+```ts
+const response = await github.rest.request<{ full_name: string }>({
+  path: "/repos/octo-org/octo-repo",
+  signal,
+});
+
+if (response.data === undefined) throw new Error("Repository response was empty");
+console.log(response.data.full_name, response.requestId);
+```
+
+## Pagination contract
+
+REST and GraphQL pagination default to a maximum of 10 pages and 1,000 items. Supply `maxPages` and/or `maxItems` to lower or raise those bounds. The returned `GitHubPaginationResult<T>` includes:
+
+- `items`: accumulated items;
+- `pages`: number of pages read;
+- `hasMore`: whether the server reports a next page;
+- `truncated`: whether a configured bound stopped traversal;
+- `nextUrl`: REST continuation URL, otherwise `null`;
+- `nextCursor`: optional GraphQL cursor;
+- `errors`: optional GraphQL errors accumulated alongside partial data.
+
+A collection that is truncated, has more pages, or includes GraphQL errors must not be presented as complete without further handling. Search endpoints have their own GitHub limit of 1,000 results per query and their typed methods return one requested page.
+
+## GraphQL contract
+
+Public types include `GitHubGraphQLRequest`, `GitHubGraphQLResponse<T>`, `GitHubGraphQLErrorDetail`, `GitHubGraphQLErrorLocation`, `GitHubGraphQLPageInfo`, and `GitHubGraphQLPaginationOptions<TData, TItem>`.
+
+`request<T>({ query, operationName, variables, headers, signal })` returns the HTTP metadata, `data` (which can be `null`), and an `errors` array. Partial data is retained when GitHub returns both `data` and `errors`. `paginate` uses caller-provided data/item/page-info extractors and a cursor-injection function.
+
+```ts
+const result = await github.graphql.request<{ viewer: { login: string } }>({
+  query: "query Viewer { viewer { login } }",
+  operationName: "Viewer",
+  signal,
+});
+
+if (result.data === null || result.errors.length > 0) {
+  throw new Error("GraphQL query did not complete without errors");
+}
+console.log(result.data.viewer.login);
+```
+
+## Retry and cancellation policy
+
+The default retry policy is bounded to two retries. Ordinary retry delays use capped exponential backoff; primary rate limits wait until their reset time, and secondary rate limits honor `Retry-After` or wait at least one minute when GitHub identifies a secondary limit.
+
+- REST retries only `GET` and `HEAD`.
+- GraphQL retries only one explicitly declared read-only `query` operation.
+- Mutations, other REST methods, and ambiguous GraphQL documents are not replayed.
+- Set `retry: false` to disable retries, or pass a partial `retry` object to override the defaults.
+
+A single timeout budget covers credential resolution, network attempts, and retry delay. Caller cancellation is passed through the request and retry phases using `AbortSignal`.
+
+## Operation registry
+
+The composed client's `operations` is a `GitHubOperationRegistry`. Public metadata types are `GitHubOperationAccess`, `GitHubOperationDefinition`, `GitHubOperationDescriptor`, `GitHubOperationContext`, `GitHubOperationClient`, and `GitHubOperationRegistryOptions`.
+
+- `list()` returns immutable operation descriptors;
+- `get(name)` returns one descriptor or no result;
+- `register(definition)` registers one operation;
+- `registerMany(definitions)` atomically registers a group;
+- `invoke(name, input, signal)` validates a JSON input object and invokes the registered handler.
+
+Access is `read`, `write`, or `destructive`. It is metadata for a consumer's authorization layer, not a security check. Input schemas support a defined subset of JSON Schema: `type`, `enum`, `properties`, `required`, `additionalProperties`, `items`, `nullable`, `minLength`, `maxLength`, `minimum`, `maximum`, `minItems`, and `maxItems`. This is not a full JSON Schema validator. An optional output schema is immutable metadata and does not currently validate handler results.
+
+## Error types
+
+The package root exports these client errors:
+
+| Error | Meaning |
+|---|---|
+| `GitHubConfigurationError` | Invalid endpoint or client option |
+| `GitHubCredentialError` | Token provider failed or returned an invalid token |
+| `GitHubAbortError` | Caller cancelled the request |
+| `GitHubTimeoutError` | The request exceeded `timeoutMs` |
+| `GitHubTransportError` | No HTTP response was received |
+| `GitHubHttpError` | GitHub returned a non-success HTTP response |
+| `GitHubApiValidationError` | GitHub returned API validation errors |
+| `GitHubRateLimitError` | GitHub primary or secondary rate limit |
+| `GitHubGraphQLError` | GraphQL execution returned errors |
+| `GitHubResponseError` | A JSON request received an invalid/non-JSON response |
+| `GitHubPaginationError` | Pagination response or continuation was invalid |
+| `GitHubRedirectError` | A redirect violated the configured host policy |
+
+Registry/schema failures are represented by `GitHubOperationAlreadyRegisteredError`, `GitHubOperationDefinitionError`, `GitHubOperationInputError`, `GitHubOperationNotFoundError`, `GitHubOperationRegistryError`, and `GitHubJsonSchemaDefinitionError`.
+
+HTTP and MCP adapters normalize errors separately; their public error contracts are documented in [http.md](http.md) and [mcp.md](mcp.md).
+
+## Uploads and downloads
+
+Upload requests accept a non-empty MIME `contentType` and a binary `BodyInit`. The upload endpoint is configured separately on GitHub.com and may use the REST base on Enterprise.
+
+Downloads can yield a raw `Response` whose body is owned by the caller. Consume or cancel it. Redirects to external storage require HTTPS and an allowlisted hostname; GitHub credentials and caller headers are removed before an external request. The default allowlist is described in [security.md](security.md).
+
+## HTTP and MCP exports
+
+- `createGitHubHttpHandler({ github, basePath?, maxBodyBytes? })` returns a Node.js `RequestListener`.
+- `createGitHubMcpTools({ github, maxOutputBytes?, maxBinaryBytes? })` returns `list()` and `call()`.
+- `registerGitHubMcpTools(registrar, options)` registers every descriptor with the consumer's tool registrar and returns the dispatcher.
+- Corresponding option and result types are exported from the package root.
+
+These adapters reuse the composed client's operation registry and do not start a server or select a transport.
+
+---
+
+## Domain API examples
+
 ## GitHub issues
 
 ```ts
