@@ -16,6 +16,12 @@ export type {
   GitHubTokenProviderContext,
 } from "./client/github-client-options.ts";
 
+export { createGitHubClient } from "./client/github-client.ts";
+export type {
+  GitHubClient,
+  GitHubClientEndpoints,
+} from "./client/github-client.ts";
+
 export type {
   GitHubExternalDownloadRequest,
   GitHubGraphQLClient,
