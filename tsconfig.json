@@ -11,8 +11,7 @@
     "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "types": [
-      "node",
-      "vitest/globals"
+      "node"
     ]
   },
   "include": [
