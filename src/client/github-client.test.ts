@@ -55,7 +55,7 @@ describe("createGitHubClient", () => {
     expect(client.endpoints).toEqual({
       restBaseUrl: "https://api.example.test/api/v3",
       graphqlUrl: "https://api.example.test/api/graphql",
-      webBaseUrl: "https://example.test",
+      webBaseUrl: "https://example.test/",
       uploadBaseUrl: "https://api.example.test/api/v3",
     });
   });
