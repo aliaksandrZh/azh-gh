@@ -45,7 +45,7 @@ The registrar is an integration contract only. The consumer creates the server, 
 
 ## Catalog and access annotations
 
-Every descriptor in `github.operations.list()` becomes a tool with the same stable name, description, and JSON input schema. The catalog also contains:
+The complete tool catalog, including descriptions and required/optional arguments for every registered tool, is documented in [MCP tool catalog](./mcp-tools.md). The exact JSON input schema for each tool is available from `tools.list()`. Every descriptor in `github.operations.list()` becomes a tool with the same stable name, description, and JSON input schema. The catalog also contains:
 
 - `github_rest_request`: generic REST fallback against the configured host.
 - `github_graphql_query`: generic GraphQL query/mutation fallback.
