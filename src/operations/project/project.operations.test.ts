@@ -330,13 +330,13 @@ describe("GitHub Projects V2 operations", () => {
       projectId: "PROJECT_NODE",
       name: "Priority",
       dataType: "SINGLE_SELECT",
-      singleSelectOptions: [{ name: "High", description: "", color: "RED" }],
+      singleSelectOptions: [{ name: "High", description: "Highest priority", color: "RED" }],
     });
     await github.projects.createField({
       projectId: "PROJECT_NODE",
       name: "Areas",
       dataType: "MULTI_SELECT",
-      multiSelectOptions: [{ name: "API", description: "", color: "BLUE" }],
+      multiSelectOptions: [{ name: "API", description: "API work", color: "BLUE" }],
     });
     await github.projects.createField({
       projectId: "PROJECT_NODE",
@@ -359,10 +359,10 @@ describe("GitHub Projects V2 operations", () => {
       "ITERATION",
     ]);
     expect(payloads[0]?.variables.singleSelectOptions).toEqual([
-      { name: "High", description: "", color: "RED" },
+      { name: "High", description: "Highest priority", color: "RED" },
     ]);
     expect(payloads[1]?.variables.multiSelectOptions).toEqual([
-      { name: "API", description: "", color: "BLUE" },
+      { name: "API", description: "API work", color: "BLUE" },
     ]);
     expect(payloads[2]?.variables.iterationConfiguration).toMatchObject({
       startDate: "2026-01-01",
@@ -381,7 +381,7 @@ describe("GitHub Projects V2 operations", () => {
       name: "Areas",
       dataType: "MULTI_SELECT",
       multiSelectOptions: [],
-    })).rejects.toBeInstanceOf(GitHubConfigurationError);
+    })).rejects.toBeInstanceOf(GitHubOperationInputError);
     await expect(github.projects.createField({
       projectId: "PROJECT_NODE",
       name: "Iteration",
@@ -424,8 +424,8 @@ describe("GitHub Projects V2 operations", () => {
     })).rejects.toBeInstanceOf(GitHubConfigurationError);
     await expect(github.projects.updateField({
       fieldId: "FIELD_NODE",
-      singleSelectOptions: [{ name: "High", description: "", color: "RED" }],
-      multiSelectOptions: [{ name: "API", description: "", color: "BLUE" }],
+      singleSelectOptions: [{ name: "High", description: "Highest priority", color: "RED" }],
+      multiSelectOptions: [{ name: "API", description: "API work", color: "BLUE" }],
     })).rejects.toBeInstanceOf(GitHubConfigurationError);
 
     expect(payloads[0]?.variables.multiSelectOptions).toEqual([{
@@ -672,7 +672,7 @@ describe("GitHub Projects V2 operations", () => {
 
     const error = await github.projects.update({
       projectId: "PROJECT_NODE",
-      title: "",
+      title: "Invalid title",
     }).catch(value => value);
 
     expect(error).toBeInstanceOf(GitHubProjectGraphQLError);
