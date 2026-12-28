@@ -365,6 +365,19 @@ export type {
   GitHubCheckSuitePreferencesUpdateInput,
 } from "./operations/check/check.types.ts";
 
+export { registerCommitStatusesOperations } from "./operations/status/status.operations.ts";
+export type {
+  GitHubCommitStatusesApi,
+} from "./operations/status/status.operations.ts";
+export type {
+  GitHubCommitCombinedStatus,
+  GitHubCommitStatus,
+  GitHubCommitStatusCreateInput,
+  GitHubCommitStatusListInput,
+  GitHubCommitStatusState,
+  GitHubCommitStatusTarget,
+} from "./operations/status/status.types.ts";
+
 export type {
   GitHubLabelsApi,
 } from "./operations/label/label.operations.ts";

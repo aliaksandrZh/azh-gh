@@ -15,6 +15,7 @@ This document tracks typed operations implemented by this package. Generic REST 
 | Discussions | 15 | Discussion categories, discussions, comments/replies, accepted answers, and reactions |
 | Projects V2 | 23 | Organization/user projects, fields, items, field values, repository links, and templates |
 | Checks | 12 | Check runs and suites, annotations, suite runs, rerequests, and automatic-trigger preferences |
+| Commit statuses | 3 | Legacy combined status, status history, and status creation |
 
 
 ## Checks
@@ -31,6 +32,22 @@ All 12 operations are registered in the canonical operation registry and are ava
 The domain uses the configured shared REST client and propagates the caller's `AbortSignal`. List methods expose GitHub's `per_page` and `page` parameters (up to 100 items per page); annotation writes are limited to 50 per check-run update, and column ranges are accepted only for single-line annotations.
 
 GitHub restricts Checks API write operations to GitHub Apps with the repository `Checks: write` permission. OAuth Apps and authenticated user tokens cannot perform these writes. Read operations require repository access; GitHub App tokens need `Checks: read`. Access labels are registry metadata and do not replace consumer authorization.
+
+
+
+## Legacy Commit Statuses
+
+All three legacy Commit Statuses operations are registered in the canonical operation registry and are available through `github.commitStatuses` and `github.operations`.
+
+| Operation | Access | API surface |
+| --- | --- | --- |
+| `github_commit_status_get_combined` | Read | Combined commit status and latest context values |
+| `github_commit_status_list` | Read | Individual status history, newest first |
+| `github_commit_status_create` | Write | Create a status context for a commit |
+
+Both read methods support GitHub's `per_page` (1-100) and `page` parameters. The combined-status endpoint also paginates its embedded `statuses` collection. Creating a status supports the legacy `error`, `failure`, `pending`, and `success` states; `target_url` and `description` may be null, and `description` is limited to 140 characters.
+
+Commit Statuses are distinct from the Checks API: they expose four legacy states and context strings, while Checks provide check runs, suites, annotations, and richer lifecycle data. Reads require repository pull access (or no authentication for public repositories). Fine-grained personal access tokens and GitHub App tokens require the repository `Commit statuses: read` permission. Writes require push access and `Commit statuses: write`; OAuth Apps may use the `repo:status` scope for targeted status access.
 
 
 ## Issues
