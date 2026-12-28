@@ -71,10 +71,11 @@ async function request<TData>(
   input: GitHubGraphQLRequest,
 ): Promise<GitHubGraphQLResponse<TData>> {
   validateRequest(input);
-  const retry = options.retry;
-  const safeToRetry = retry !== false && retry.maxRetries > 0 &&
-    isExplicitReadOnlyQuery(input.query, input.operationName);
-  const maxRetries = safeToRetry && retry !== false ? retry.maxRetries : 0;
+  const retryOptions = options.retry === false ? undefined : options.retry;
+  const maxRetries = retryOptions !== undefined &&
+    isExplicitReadOnlyQuery(input.query, input.operationName)
+    ? retryOptions.maxRetries
+    : 0;
   let attempt = 0;
 
   while (true) {
@@ -85,23 +86,24 @@ async function request<TData>(
       const rateLimit = parseRateLimit(result.response.headers);
       const isRateLimited = result.response.status === 403 &&
         rateLimit?.remaining === 0;
-      const canRetry = attempt < maxRetries &&
-        retry !== false &&
-        (retry.retryableStatusCodes.includes(result.response.status) || isRateLimited);
-
-      if (!canRetry || retry === false) {
-        throw await createGitHubHttpError(
-          result.response,
-          "POST",
-          sanitizeUrl(options.graphqlUrl),
-          [result.token],
-        );
+      if (retryOptions !== undefined && attempt < maxRetries) {
+        const canRetry = retryOptions.retryableStatusCodes.includes(result.response.status) ||
+          isRateLimited;
+        if (canRetry) {
+          await result.response.body?.cancel().catch(() => undefined);
+          const delayMs = getRetryDelay(rateLimit, retryOptions, attempt);
+          attempt += 1;
+          await delay(delayMs, input.signal);
+          continue;
+        }
       }
 
-      await result.response.body?.cancel().catch(() => undefined);
-      const delayMs = getRetryDelay(rateLimit, retry, attempt);
-      attempt += 1;
-      await delay(delayMs, input.signal);
+      throw await createGitHubHttpError(
+        result.response,
+        "POST",
+        sanitizeUrl(options.graphqlUrl),
+        [result.token],
+      );
     } catch (error) {
       if (
         error instanceof GitHubHttpError ||
@@ -118,9 +120,9 @@ async function request<TData>(
         error instanceof GitHubTransportError &&
         attempt < maxRetries &&
         input.signal?.aborted !== true &&
-        retry !== false
+        retryOptions !== undefined
       ) {
-        const delayMs = getRetryDelay(null, retry, attempt);
+        const delayMs = getRetryDelay(null, retryOptions, attempt);
         attempt += 1;
         await delay(delayMs, input.signal);
         continue;
