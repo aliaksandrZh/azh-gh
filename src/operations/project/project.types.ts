@@ -28,6 +28,13 @@ export interface GitHubProjectV2SingleSelectOption extends GitHubApiRecord {
   readonly color: string;
 }
 
+export interface GitHubProjectV2SingleSelectFieldOptionInput {
+  readonly id?: string;
+  readonly name: string;
+  readonly description: string;
+  readonly color: string;
+}
+
 export interface GitHubProjectV2Field extends GitHubProjectV2BaseField {
   readonly __typename: "ProjectV2Field";
   readonly dataType: "TEXT" | "NUMBER" | "DATE" | string;
@@ -40,7 +47,7 @@ export interface GitHubProjectV2SingleSelectField extends GitHubProjectV2BaseFie
 
 export interface GitHubProjectV2MultiSelectField extends GitHubProjectV2BaseField {
   readonly __typename: "ProjectV2MultiSelectField";
-  readonly options: readonly GitHubProjectV2SingleSelectOption[];
+  readonly multiSelectOptions: readonly GitHubProjectV2SingleSelectOption[];
 }
 
 export interface GitHubProjectV2Iteration extends GitHubApiRecord {
@@ -161,13 +168,18 @@ export interface GitHubProjectItemPositionInput extends GitHubProjectItemIdentit
   readonly afterId?: string;
 }
 
-export type GitHubProjectV2SingleSelectFieldOptionInput =
-  GitHubProjectV2SingleSelectOption;
+
+export interface GitHubProjectV2IterationInput {
+  readonly id?: string;
+  readonly title: string;
+  readonly startDate: string;
+  readonly duration: number;
+}
 
 export interface GitHubProjectV2IterationFieldConfigurationInput {
   readonly startDate: string;
   readonly duration: number;
-  readonly iterations?: readonly GitHubProjectV2Iteration[];
+  readonly iterations: readonly GitHubProjectV2IterationInput[];
 }
 
 export interface GitHubProjectFieldCreateInput extends GitHubProjectNodeIdentity {

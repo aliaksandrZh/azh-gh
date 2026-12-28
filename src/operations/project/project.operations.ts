@@ -194,7 +194,7 @@ const PROJECT_FIELDS =
 const PROJECT_FIELD_DETAILS = [
   "... on ProjectV2Field { __typename id name dataType }",
   "... on ProjectV2SingleSelectField { __typename id name options { id name description color } }",
-  "... on ProjectV2MultiSelectField { __typename id name options { id name description color } }",
+  "... on ProjectV2MultiSelectField { __typename id name multiSelectOptions { id name description color } }",
   "... on ProjectV2IterationField { __typename id name configuration { startDate duration iterations { id title startDate duration } } }",
 ].join(" ");
 const PROJECT_ITEM_CONTENT_FIELDS = [
@@ -253,11 +253,11 @@ const projectIterationConfigurationSchema = objectInput(
     duration: integerProperty("Duration of each iteration in days.", 1),
     iterations: {
       type: "array",
-      description: "Optional explicit iteration schedule.",
+      description: "Zero or more explicit iterations in the schedule.",
       items: projectIterationSchema,
     },
   },
-  ["startDate", "duration"],
+  ["startDate", "duration", "iterations"],
 );
 
 const projectOwnerSchema = objectInput(
