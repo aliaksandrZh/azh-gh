@@ -6,6 +6,7 @@ import type {
 import { GitHubOperationRegistry } from "../operation-registry.ts";
 import {
   integerProperty,
+  objectArrayProperty,
   objectInput,
   ownerRepoProperties,
   stringArrayProperty,
@@ -75,10 +76,22 @@ export type PullRequestMergeInput = PullRequestIdentity & {
   readonly sha?: string;
 };
 
+export interface GitHubPullRequestReviewCommentDraft {
+  readonly path: string;
+  readonly line: number;
+  readonly body: string;
+  readonly side?: "LEFT" | "RIGHT";
+  readonly start_line?: number;
+  readonly start_side?: "LEFT" | "RIGHT";
+}
+
 export type PullRequestReviewInput = PullRequestIdentity & {
   readonly body?: string;
   readonly event: "APPROVE" | "REQUEST_CHANGES" | "COMMENT";
   readonly commit_id?: string;
+  // Inline findings attached to the submitted review itself: posting them as
+  // standalone comments instead wraps each one in its own empty COMMENTED review.
+  readonly comments?: readonly GitHubPullRequestReviewCommentDraft[];
 };
 
 export type PullRequestReviewersInput = PullRequestIdentity & {
@@ -524,6 +537,20 @@ const pullRequestOperations = [
         body: stringProperty("Review summary comment.", 0),
         event: { type: "string", enum: ["APPROVE", "REQUEST_CHANGES", "COMMENT"] },
         commit_id: stringProperty("Optional commit SHA to review."),
+        comments: objectArrayProperty(
+          "Inline findings attached to the submitted review itself — one review on the PR instead of an empty review wrapper per standalone comment.",
+          objectInput(
+            {
+              path: stringProperty("Repository-relative path of the changed file."),
+              line: integerProperty("Line number in the diff."),
+              body: stringProperty("Inline comment body."),
+              side: { type: "string", enum: ["LEFT", "RIGHT"], description: "Diff side the line number refers to." },
+              start_line: integerProperty("Optional first line for a multi-line comment."),
+              start_side: { type: "string", enum: ["LEFT", "RIGHT"], description: "Diff side the start_line refers to." },
+            },
+            ["path", "line", "body"],
+          ),
+        ),
       },
       ["owner", "repo", "pullRequestNumber", "event"],
     ),
@@ -538,6 +565,7 @@ const pullRequestOperations = [
           event: input.event,
           ...(input.body === undefined ? {} : { body: input.body }),
           ...(input.commit_id === undefined ? {} : { commit_id: input.commit_id }),
+          ...(input.comments === undefined ? {} : { comments: input.comments }),
         },
         signal,
       });

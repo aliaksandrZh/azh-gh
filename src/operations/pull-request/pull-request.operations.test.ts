@@ -251,6 +251,46 @@ describe("GitHub pull request operations", () => {
     expect(review.state).toBe("APPROVED");
   });
 
+  // azh-gh#97: posting inline comments as standalone POSTs wraps each one in its own
+  // empty COMMENTED review; one POST with the comments array attaches them to the
+  // submitted review instead.
+  it("creates a review with inline comments attached in the same submission", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async (_input, init) => {
+      expect(init?.method).toBe("POST");
+      expect(JSON.parse(String(init?.body))).toEqual({
+        event: "COMMENT",
+        body: "Review summary",
+        commit_id: "head-sha",
+        comments: [
+          { path: "src/a.ts", line: 12, body: "inline finding" },
+          { path: "src/b.ts", line: 30, start_line: 28, start_side: "RIGHT", side: "RIGHT", body: "range finding" },
+        ],
+      });
+      return Response.json({
+        id: 82,
+        state: "COMMENTED",
+        body: "Review summary",
+        html_url: "https://example.test/reviews/82",
+      });
+    });
+    const github = createGitHubClient({ ...options, fetch });
+
+    const review = await github.pullRequests.createReview({
+      owner: "octo-org",
+      repo: "octo-repo",
+      pullRequestNumber: 8,
+      event: "COMMENT",
+      body: "Review summary",
+      commit_id: "head-sha",
+      comments: [
+        { path: "src/a.ts", line: 12, body: "inline finding" },
+        { path: "src/b.ts", line: 30, start_line: 28, start_side: "RIGHT", side: "RIGHT", body: "range finding" },
+      ],
+    });
+
+    expect(review.state).toBe("COMMENTED");
+  });
+
   it("requests and removes user/team reviewers", async () => {
     const fetch = vi.fn<typeof globalThis.fetch>()
       .mockImplementationOnce(async (_input, init) => {
