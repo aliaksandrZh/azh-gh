@@ -1,7 +1,18 @@
+import { readFileSync } from "node:fs";
 import type { GitHubOperationDescriptor } from "../operations/operation.ts";
 import type { GitHubJsonSchema } from "../operations/json-schema.ts";
 
 type OpenApiObject = Record<string, unknown>;
+
+/** The OpenAPI info.version tracks the package manifest instead of drifting from it. */
+function readPackageVersion(): string {
+  try {
+    const packageJson = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { version?: string };
+    return typeof packageJson.version === "string" && packageJson.version !== "" ? packageJson.version : "0.0.0";
+  } catch {
+    return "0.0.0";
+  }
+}
 
 const ERROR_SCHEMA = {
   type: "object",
@@ -324,7 +335,7 @@ export function createGitHubHttpOpenApiDocument(
     openapi: "3.1.0",
     info: {
       title: "azh-gh HTTP API",
-      version: "0.0.1",
+      version: readPackageVersion(),
       description: "HTTP adapter contract generated from the configured GitHub operation registry. Authentication and authorization are provided by the consumer.",
     },
     jsonSchemaDialect: "https://json-schema.org/draft/2020-12/schema",

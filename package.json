@@ -1,6 +1,6 @@
 {
   "name": "@aliaksandrzh/azh-gh",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Typed GitHub API client with HTTP and MCP adapters",
   "type": "module",
   "files": [
