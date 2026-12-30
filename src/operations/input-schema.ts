@@ -34,6 +34,17 @@ export function stringArrayProperty(description: string): GitHubJsonSchema {
   };
 }
 
+export function objectArrayProperty(
+  description: string,
+  items: GitHubJsonSchema,
+): GitHubJsonSchema {
+  return {
+    type: "array",
+    description,
+    items,
+  };
+}
+
 export function objectInput(
   properties: Readonly<Record<string, GitHubJsonSchema>>,
   required: readonly string[],
