@@ -15,6 +15,9 @@
     "registry": "https://npm.pkg.github.com"
   },
   "types": "./dist/index.d.ts",
+  "bin": {
+    "azh-gh-mcp": "./dist/mcp/stdio-bin.js"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

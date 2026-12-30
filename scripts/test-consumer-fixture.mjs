@@ -1,8 +1,10 @@
 import { mkdtemp, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import assert from "node:assert/strict";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const temporaryRoot = await mkdtemp(join(tmpdir(), "azh-gh-consumer-"));
@@ -54,8 +56,16 @@ try {
     throw new Error("pnpm pack did not produce exactly one package archive");
   }
 
+  if (packed[0].filename === undefined || typeof packed[0].filename !== "string") {
+    throw new Error("pnpm pack did not report the archive filename");
+  }
+  const manifest = JSON.parse(await readFile(join(repositoryRoot, "package.json"), "utf8"));
+  if (manifest.bin?.["azh-gh-mcp"] !== "./dist/mcp/stdio-bin.js") {
+    throw new Error("Package manifest does not declare the azh-gh-mcp bin");
+  }
+
   const packedFiles = new Set((packed[0].files ?? []).map(file => file.path));
-  for (const requiredPath of ["README.md", "dist/index.js", "dist/index.d.ts"]) {
+  for (const requiredPath of ["README.md", "dist/index.js", "dist/index.d.ts", "dist/mcp/stdio-bin.js"]) {
     if (!packedFiles.has(requiredPath)) {
       throw new Error("Package archive is missing " + requiredPath);
     }
@@ -106,6 +116,69 @@ try {
   ) {
     throw new Error("Installed package root exports do not target the published ESM and declaration files");
   }
+
+  const binShim = join(consumerRoot, "node_modules", ".bin", "azh-gh-mcp");
+  await requireFile(binShim, "Installed azh-gh-mcp bin shim");
+
+  const installedBin = join(installedPackageRoot, "dist", "mcp", "stdio-bin.js");
+
+  // The bin refuses to start without a credential, on stderr, with exit code 1.
+  const refusal = spawnSync(process.execPath, [installedBin], {
+    encoding: "utf8",
+    env: { ...process.env, GITHUB_TOKEN: "", GITHUB_TOKEN_FILE: "" },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  if (refusal.status !== 1 || !refusal.stderr.includes("GITHUB_TOKEN")) {
+    throw new Error(
+      "azh-gh-mcp without credentials did not refuse cleanly: status " + refusal.status
+      + "\n" + refusal.stderr,
+    );
+  }
+
+  // One-shot session over the shipped stdio transport: initialize, ping,
+  // tools/list, tools/call — network-free calls only, no live credential used.
+  const binSession = spawn(
+    process.execPath,
+    [installedBin],
+    { env: { ...process.env, GITHUB_TOKEN: "fixture-token" }, stdio: ["pipe", "pipe", "inherit"] },
+  );
+  const binResponses = [];
+  let binOutput = "";
+  binSession.stdout.setEncoding("utf8");
+  binSession.stdout.on("data", chunk => {
+    binOutput += chunk;
+    for (;;) {
+      const newline = binOutput.indexOf("\n");
+      if (newline === -1) break;
+      const line = binOutput.slice(0, newline).trim();
+      binOutput = binOutput.slice(newline + 1);
+      if (line.length > 0) binResponses.push(JSON.parse(line));
+    }
+  });
+  binSession.stdin.write(JSON.stringify({
+    jsonrpc: "2.0", id: 1, method: "initialize",
+    params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "fixture", version: "0.0.0" } },
+  }) + "\n");
+  binSession.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 2, method: "ping" }) + "\n");
+  binSession.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 3, method: "tools/list" }) + "\n");
+  binSession.stdin.write(JSON.stringify({
+    jsonrpc: "2.0", id: 4, method: "tools/call",
+    params: { name: "github_unknown_tool", arguments: {} },
+  }) + "\n");
+  binSession.stdin.end();
+  const binExit = await new Promise((resolve, reject) => {
+    binSession.on("error", reject);
+    binSession.on("close", code => resolve(code));
+  });
+  if (binResponses.length !== 4 || binExit !== 0) {
+    throw new Error(
+      "azh-gh-mcp one-shot session failed: exit " + binExit + ", responses " + binResponses.length,
+    );
+  }
+  assert.equal(binResponses[0].result.protocolVersion, "2025-06-18");
+  assert.deepEqual(binResponses[1].result, {});
+  assert.ok(binResponses[2].result.tools.length >= 218);
+  assert.equal(binResponses[3].result.isError, true);
 
   await writeFile(
     join(consumerRoot, "consumer.mts"),
