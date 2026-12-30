@@ -50,7 +50,7 @@ GITHUB_TOKEN=ghp_... azh-gh-mcp
 GITHUB_TOKEN_FILE=/run/secrets/github-token azh-gh-mcp
 ```
 
-`GITHUB_TOKEN` wins; otherwise the first non-empty line of the `GITHUB_TOKEN_FILE` file is used. Without a credential the bin refuses to start (exit code 1, message on stderr). `resolveGitHubToken` exports the same resolution for custom launchers. The token still reaches the server only through the client the caller (or the bin, from the caller's environment) builds; no credential is read beyond this resolution.
+`GITHUB_TOKEN` wins; otherwise the first non-empty line of the `GITHUB_TOKEN_FILE` file is used. Without a credential the bin refuses to start (exit code 1, message on stderr). This credential resolution lives in the bin module, not in the client library. The token still reaches the server only through the client the caller (or the bin, from the caller's environment) builds; no credential is read beyond this resolution.
 
 ## Registrar integration
 

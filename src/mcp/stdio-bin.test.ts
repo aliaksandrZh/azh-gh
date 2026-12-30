@@ -5,6 +5,7 @@ import { PassThrough } from "node:stream";
 import { describe, expect, it, vi } from "vitest";
 import { createGitHubClient } from "../client/github-client.ts";
 import { resolveGitHubToken, runGitHubMcpStdioBin } from "./stdio-bin.ts";
+import { appendNdjson, createNdjsonState } from "./ndjson.test-utils.ts";
 
 const clientOptions = {
   token: "consumer-token",
@@ -24,24 +25,16 @@ async function writeTokenFile(content: string): Promise<string> {
 }
 
 async function collectResponses(output: PassThrough, count: number): Promise<Record<string, unknown>[]> {
-  const responses: Record<string, unknown>[] = [];
-  let text = "";
+  const ndjson = createNdjsonState();
   output.setEncoding("utf8");
   for await (const chunk of output) {
-    text += chunk;
-    for (;;) {
-      const newline = text.indexOf("\n");
-      if (newline === -1) break;
-      const line = text.slice(0, newline).trim();
-      text = text.slice(newline + 1);
-      if (line.length > 0) responses.push(JSON.parse(line) as Record<string, unknown>);
-    }
-    if (responses.length >= count) break;
+    appendNdjson(ndjson, chunk);
+    if (ndjson.responses.length >= count) break;
   }
-  return responses;
+  return ndjson.responses;
 }
 
-function refuseSession(env: Record<string, string | undefined>, github?: ReturnType<typeof createGitHubClient>, endInput = true) {
+function startBinSession(env: Record<string, string | undefined>, github?: ReturnType<typeof createGitHubClient>, endInput = true) {
   const stderr = new PassThrough();
   const stderrChunks: string[] = [];
   stderr.on("data", chunk => stderrChunks.push(String(chunk)));
@@ -91,7 +84,7 @@ describe("resolveGitHubToken", () => {
 
 describe("runGitHubMcpStdioBin", () => {
   it("refuses without credentials, writes to stderr, and returns 1 without starting the server", async () => {
-    const session = refuseSession({});
+    const session = startBinSession({});
     expect(await session.exitCode).toBe(1);
     expect(session.stderr()).toContain("GITHUB_TOKEN");
   });
@@ -123,13 +116,13 @@ describe("runGitHubMcpStdioBin", () => {
 
   it("reads the token from the file pointer", async () => {
     const tokenFile = await writeTokenFile("token-from-file\n");
-    const session = refuseSession({ GITHUB_TOKEN_FILE: tokenFile }, createGitHubClient(clientOptions));
+    const session = startBinSession({ GITHUB_TOKEN_FILE: tokenFile }, createGitHubClient(clientOptions));
     // The server starts (no refusal); ending stdin closes it with exit code 0.
     expect(await session.exitCode).toBe(0);
   });
 
   it("refuses with exit code 1 when the token file is missing", async () => {
-    const session = refuseSession({ GITHUB_TOKEN_FILE: join(tmpdir(), "azh-gh-missing-token") }, createGitHubClient(clientOptions));
+    const session = startBinSession({ GITHUB_TOKEN_FILE: join(tmpdir(), "azh-gh-missing-token") }, createGitHubClient(clientOptions));
     expect(await session.exitCode).toBe(1);
     expect(session.stderr()).toContain("GITHUB_TOKEN_FILE");
   });

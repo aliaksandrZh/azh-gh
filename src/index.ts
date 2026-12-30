@@ -440,7 +440,7 @@ export type {
   GitHubMcpToolsOptions,
 } from "./mcp/github-mcp-tools.ts";
 
-export { resolveGitHubToken, runGitHubMcpStdioBin } from "./mcp/stdio-bin.ts";
+export { runGitHubMcpStdioBin } from "./mcp/stdio-bin.ts";
 export type {
   GitHubMcpStdioBinOptions,
 } from "./mcp/stdio-bin.ts";

@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 import { Readable, Writable } from "node:stream";
 import { createGitHubClient } from "../client/github-client.ts";
 import type { GitHubClient } from "../client/github-client.ts";
-import { startGitHubMcpStdioServer } from "./stdio-server.ts";
+import { SERVER_NAME, startGitHubMcpStdioServer } from "./stdio-server.ts";
 
 export interface GitHubMcpStdioBinOptions {
   readonly env?: Readonly<Record<string, string | undefined>>;
@@ -18,7 +18,6 @@ export interface GitHubMcpStdioBinOptions {
   readonly serverInfo?: { name: string; version?: string };
 }
 
-const SERVER_NAME = "azh-gh";
 const TOKEN_ENV = "GITHUB_TOKEN";
 const TOKEN_FILE_ENV = "GITHUB_TOKEN_FILE";
 
@@ -80,12 +79,14 @@ export async function runGitHubMcpStdioBin(options: GitHubMcpStdioBinOptions = {
 
   try {
     await server.closed;
-    // Let pending stdout writes flush before signaling a clean exit; a zero-
-    // length write is a barrier whose callback fires after earlier writes.
-    await new Promise<void>(resolve => { (options.output ?? process.stdout).write("", () => resolve()); });
     return 0;
   } catch {
+    // The server already wrote the failure to errorOutput before rejecting.
     return 1;
+  } finally {
+    // Let pending output writes flush before signaling exit on either path; a
+    // zero-length write is a barrier whose callback fires after earlier writes.
+    await new Promise<void>(resolve => { (options.output ?? process.stdout).write("", () => resolve()); });
   }
 }
 

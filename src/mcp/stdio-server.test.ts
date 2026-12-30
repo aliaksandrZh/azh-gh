@@ -1,6 +1,7 @@
 import { PassThrough } from "node:stream";
 import { describe, expect, it, vi } from "vitest";
 import { createGitHubClient } from "../client/github-client.ts";
+import { appendNdjson, createNdjsonState } from "./ndjson.test-utils.ts";
 import { startGitHubMcpStdioServer } from "./stdio-server.ts";
 import type { GitHubClient } from "../client/github-client.ts";
 
@@ -37,25 +38,14 @@ function startSession(github: GitHubClient, serverInfo?: { name: string; version
     ...(serverInfo === undefined ? {} : { serverInfo }),
   });
 
-  let outputText = "";
-  const responses: Record<string, unknown>[] = [];
+  const ndjson = createNdjsonState();
   const pending: Array<() => void> = [];
   const notifyReader = () => {
     const next = pending.shift();
     if (next !== undefined) next();
   };
-  const drainOutput = () => {
-    for (;;) {
-      const newline = outputText.indexOf("\n");
-      if (newline === -1) return;
-      const line = outputText.slice(0, newline).trim();
-      outputText = outputText.slice(newline + 1);
-      if (line.length > 0) responses.push(JSON.parse(line) as Record<string, unknown>);
-    }
-  };
   output.on("data", chunk => {
-    outputText += chunk;
-    drainOutput();
+    appendNdjson(ndjson, chunk);
     notifyReader();
   });
   const stderrChunks: string[] = [];
@@ -67,10 +57,10 @@ function startSession(github: GitHubClient, serverInfo?: { name: string; version
       const finish = () => {
         if (settled) return;
         settled = true;
-        resolve(responses.splice(0, count));
+        resolve(ndjson.responses.splice(0, count));
       };
       const check = () => {
-        if (responses.length >= count) {
+        if (ndjson.responses.length >= count) {
           finish();
           return;
         }
@@ -236,6 +226,24 @@ describe("GitHub MCP stdio server", () => {
 
     expect(response?.error).toBeUndefined();
     expect(result.isError).toBe(true);
+  });
+
+  it("reassembles lines split mid multi-byte character across chunks", async () => {
+    const session = startSession(createGitHubClient(clientOptions));
+    const first = JSON.stringify({
+      jsonrpc: "2.0", id: 11, method: "tools/call",
+      params: { name: "github_issue_get", arguments: { owner: "o", repo: "r", issueNumber: 1, labels: ["café"] } },
+    });
+    // café is 5 bytes; split inside the é sequence (0xC3 | 0xA9).
+    const splitAt = first.indexOf("ca") + 2;
+    session.input.write(first.slice(0, splitAt));
+    session.input.write(`${first.slice(splitAt)}\n`);
+    session.input.write(`${JSON.stringify({ jsonrpc: "2.0", id: 12, method: "ping" })}\n`);
+    const responses = await session.readResponses(2);
+    const byId = new Map(responses.map(response => [response.id, response]));
+
+    expect(byId.get(11)).toMatchObject({ id: 11, result: { isError: true } });
+    expect(byId.get(12)).toEqual({ jsonrpc: "2.0", id: 12, result: {} });
   });
 
   it("drains an in-flight tools/call after stdin ends and then closes", async () => {

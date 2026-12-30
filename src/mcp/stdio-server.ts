@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { StringDecoder } from "node:string_decoder";
 import { Readable, Writable } from "node:stream";
 import { createGitHubMcpTools } from "./github-mcp-tools.ts";
 import type { GitHubClient } from "../client/github-client.ts";
@@ -22,7 +23,7 @@ export interface GitHubMcpStdioServer {
   readonly closed: Promise<void>;
 }
 
-const SERVER_NAME = "azh-gh";
+export const SERVER_NAME = "azh-gh";
 const SERVER_VERSION = "0.0.0";
 
 function readServerVersion(): string {
@@ -55,7 +56,11 @@ export function startGitHubMcpStdioServer(options: GitHubMcpStdioServerOptions):
   const output = options.output ?? process.stdout;
   const errorOutput = options.errorOutput ?? process.stderr;
   const serverInfo = options.serverInfo ?? { name: SERVER_NAME, version: readServerVersion() };
-  const tools = createGitHubMcpTools(options);
+  const tools = createGitHubMcpTools({
+    github: options.github,
+    ...(options.maxOutputBytes === undefined ? {} : { maxOutputBytes: options.maxOutputBytes }),
+    ...(options.maxBinaryBytes === undefined ? {} : { maxBinaryBytes: options.maxBinaryBytes }),
+  });
 
   let resolveClosed: (() => void) | undefined;
   let rejectClosed: ((error: unknown) => void) | undefined;
@@ -135,8 +140,10 @@ export function startGitHubMcpStdioServer(options: GitHubMcpStdioServerOptions):
     if (stdinEnded && inFlight === 0) finishClosed();
   };
 
+  const decoder = new StringDecoder("utf8");
   input.on("data", (chunk: string | Buffer) => {
-    buffer += chunk.toString();
+    // Decode incrementally: a multi-byte UTF-8 character may straddle chunks.
+    buffer += decoder.write(typeof chunk === "string" ? Buffer.from(chunk) : chunk);
     for (;;) {
       const newline = buffer.indexOf("\n");
       if (newline === -1) return;
@@ -161,6 +168,10 @@ export function startGitHubMcpStdioServer(options: GitHubMcpStdioServerOptions):
           settle();
         },
         error => {
+          // A dispatcher failure must still answer the request and drain
+          // written responses before closed settles, or one-shot clients
+          // lose output — the failure class this server exists to prevent.
+          if (message.id !== undefined) respond(toProtocolError(message.id, -32603, "Internal error"));
           errorOutput.write(`${SERVER_NAME}-mcp: handler failed — ${error instanceof Error ? error.message : String(error)}\n`);
           failClosed(error);
           settle();
@@ -169,6 +180,7 @@ export function startGitHubMcpStdioServer(options: GitHubMcpStdioServerOptions):
     }
   });
   input.on("end", () => {
+    buffer += decoder.end();
     stdinEnded = true;
     if (inFlight === 0) finishClosed();
   });
