@@ -1,6 +1,6 @@
 # MCP tools
 
-The package exposes a transport-independent MCP tool catalog and dispatcher. It does not start an MCP process, create or connect a transport, bind a port, or depend on a particular MCP SDK version. The consumer owns the MCP server, transport, caller authentication and authorization, and lifecycle.
+The package exposes a transport-independent MCP tool catalog and dispatcher. It does not depend on a particular MCP SDK version. A transport-only stdio server is shipped ([below](#stdio-server)); HTTP or other transports stay consumer-owned. The consumer owns caller authentication and authorization, credential injection, and server lifecycle.
 
 ## Create and dispatch tools
 
@@ -22,6 +22,35 @@ const result = await tools.call("github_issue_get", {
 ```
 
 The consumer adapts its chosen SDK's list/call request handlers to `list()` and `call()`. The package does not import MCP SDK types.
+
+## Stdio server
+
+For the stdio transport the package ships the whole JSON-RPC layer so consumers do not hand-roll it: `startGitHubMcpStdioServer` wires the tool catalog to newline-delimited JSON-RPC 2.0 over streams, and the `azh-gh-mcp` bin runs it over stdin/stdout.
+
+```ts
+import { createGitHubClient, startGitHubMcpStdioServer } from "@aliaksandrzh/azh-gh";
+
+const token = process.env.GITHUB_TOKEN;
+if (!token) throw new Error("GITHUB_TOKEN is required");
+const server = startGitHubMcpStdioServer({ github: createGitHubClient({ token }) });
+await server.closed; // resolves after stdin ends and in-flight responses drained
+```
+
+The server speaks MCP `initialize` (echoing the client's `protocolVersion`), `ping`, `tools/list`, and `tools/call`. Unknown methods answer `-32601`, malformed lines answer `-32700`, non-JSON-RPC objects answer `-32600`, and notifications (requests without an `id`) stay silent. Each `tools/call` is awaited before its response is written, and the server drains in-flight responses before `closed` resolves, so one-shot clients never lose answers. Tool failures are tool results (`isError`), not protocol errors.
+
+`startGitHubMcpStdioServer` accepts injectable `input`, `output`, and `errorOutput` streams (defaulting to `process.stdin`, `process.stdout`, `process.stderr`), optional `maxOutputBytes`/`maxBinaryBytes`, and `serverInfo` (defaulting to the package name and version). It reads no credentials and exits nothing: the caller owns the process, and `closed` rejects only if the dispatcher itself fails.
+
+### The `azh-gh-mcp` bin
+
+The `azh-gh-mcp` bin (equivalently `runGitHubMcpStdioBin()`) builds the client from the environment and runs the stdio server until stdin ends:
+
+```sh
+GITHUB_TOKEN=ghp_... azh-gh-mcp
+# or
+GITHUB_TOKEN_FILE=/run/secrets/github-token azh-gh-mcp
+```
+
+`GITHUB_TOKEN` wins; otherwise the first non-empty line of the `GITHUB_TOKEN_FILE` file is used. Without a credential the bin refuses to start (exit code 1, message on stderr). This credential resolution lives in the bin module, not in the client library. The token still reaches the server only through the client the caller (or the bin, from the caller's environment) builds; no credential is read beyond this resolution.
 
 ## Registrar integration
 

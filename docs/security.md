@@ -1,6 +1,6 @@
 # Security and deployment guide
 
-This package is a GitHub API client. It is not a credential manager, authorization gateway, HTTP server, MCP server, or secret store. The application embedding it remains the security boundary for its users and agents.
+This package is a GitHub API client. It is not a credential manager, authorization gateway, HTTP server, MCP SDK, or secret store. The only MCP server surface it ships is a transport-only stdio adapter (see [HTTP and MCP lifecycle](#http-and-mcp-lifecycle)); it is never an authorization gateway. The application embedding it remains the security boundary for its users and agents.
 
 ## Credential ownership
 
@@ -13,6 +13,8 @@ Supply exactly one of `token` or `tokenProvider` in `GitHubClientOptions`.
 - `signal`: the request's optional abort signal.
 
 The library does not read `process.env`, `.env`, the `gh` authentication store, local configuration files, keychains, or credential stores. It does not cache, refresh, or persist provider results. A token provider can integrate with an application vault, workload identity, GitHub App installation-token service, or another credential system. The application owns provider retries, refresh policy, secret access, and audit logging.
+
+The one exception is the `azh-gh-mcp` bin module: as an executable entrypoint it reads `GITHUB_TOKEN`/`GITHUB_TOKEN_FILE` from the caller's environment and a pointed-to token file. The client library itself never reads credentials.
 
 Never log a token, authorization header, credential-provider return value, or full signed URL. Use short-lived, least-privilege credentials appropriate to the operation. GitHub will enforce the actual permission; registry access labels do not grant it.
 
@@ -80,6 +82,8 @@ Do not expose generic REST or GraphQL endpoints to an untrusted caller without a
 `createGitHubHttpHandler` creates a Node.js request listener only. The consumer creates the server/socket, binds it to an intended interface, configures TLS or a trusted reverse proxy, handles authentication/authorization, and closes it.
 
 `createGitHubMcpTools` creates a catalog and dispatcher; `registerGitHubMcpTools` adapts that catalog to a supplied registrar. The consumer selects and connects the MCP SDK/transport, authenticates the client, authorizes tools, handles server lifecycle, and implements shutdown. The package intentionally has no dependency on a specific MCP SDK transport.
+
+For stdio, the package additionally ships a transport-only server: `startGitHubMcpStdioServer` speaks JSON-RPC 2.0 over supplied or default streams, and the `azh-gh-mcp` bin runs it over stdin/stdout with credentials resolved from the caller's environment. The stdio transport carries no authentication beyond what the caller wires into the client, so the caller remains responsible for deciding which processes may reach that stdin/stdout pair, and for authorizing the tools the catalog exposes.
 
 For TCP, bind to a private interface where possible and put authentication and TLS at the server or trusted proxy. For Unix sockets, set filesystem permissions to restrict access. Never assume a loopback listener or a tool annotation is an access-control policy.
 

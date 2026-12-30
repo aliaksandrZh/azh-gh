@@ -99,8 +99,10 @@ The composed client also exposes:
 - `github.operations`: inspect and invoke the canonical typed operation registry.
 - `createGitHubHttpHandler`: a Node.js HTTP request listener exposing typed operations, generic REST/GraphQL routes, and a generated OpenAPI 3.1 document.
 - `createGitHubMcpTools` / `registerGitHubMcpTools`: a transport-independent MCP tool catalog and dispatcher.
+- `startGitHubMcpStdioServer`: a transport-only MCP stdio server wiring the tool catalog to stdin/stdout (newline-delimited JSON-RPC 2.0, no MCP SDK).
+- the `azh-gh-mcp` bin: a ready-to-run stdio server reading the GitHub token from `GITHUB_TOKEN` or the file named by `GITHUB_TOKEN_FILE`.
 
-The HTTP and MCP adapters use the same operation registry as the typed client. They do not start servers or transports. See [HTTP integration](docs/http.md), [MCP integration](docs/mcp.md), and the [complete MCP tool catalog](docs/mcp-tools.md).
+The HTTP and MCP adapters use the same operation registry as the typed client. The HTTP adapter does not start a server; the MCP adapters do not select transports other than stdio. See [HTTP integration](docs/http.md), [MCP integration](docs/mcp.md), and the [complete MCP tool catalog](docs/mcp-tools.md).
 
 ## Configuration and defaults
 
@@ -124,7 +126,7 @@ Retries are restricted to safe reads: REST `GET`/`HEAD` and explicitly recognize
 
 ## Security and ownership boundaries
 
-The application embedding this package owns token issuance, refresh, storage, and permission selection; authentication and authorization of its callers; HTTP/MCP server creation and shutdown; secret storage; and operational limits.
+The application embedding this package owns token issuance, refresh, storage, and permission selection; authentication and authorization of its callers; HTTP server creation and MCP server shutdown (the `azh-gh-mcp` bin supplies only the stdio transport); secret storage; and operational limits.
 
 REST paths are constrained to the configured API host. Protected headers cannot be overridden. External download redirects require HTTPS and an allowlisted hostname; GitHub credentials and caller headers are not forwarded to external storage hosts. Error objects are normalized to reduce credential and signed-URL leakage.
 
